@@ -57,7 +57,7 @@ export class Coureur {
       const m = x as Mesh; if (!m.isMesh) return; if (m.visible && m.castShadow) this.ombres.push(m); const a = m.material as MeshStandardMaterial, avant = a.onBeforeCompile;
       a.onBeforeCompile = (s, q) => { avant.call(a, s, q); s.uniforms.uFondu = this.fondu; s.uniforms.uPres = this.pres; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uFondu,uPres;${TRAME}\nvoid main() {`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uFondu<.999&&trame()>=uFondu)discard;{float dO=length(vBrume);if(dO<2.1&&trame()>smoothstep(uPres*.48,uPres,dO))discard;}'); };
     });
-    this.foulee = new Foulee(o);
+    unSquelette(o); this.foulee = new Foulee(o);
     // La foulée travaille dans le repère de `racine`.
     o.position.set(0, 0, 0);
   }
@@ -78,4 +78,19 @@ export class Coureur {
   debout(dt: number, joie: number, regard: number) { this.geste('debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); }
   /** Plié en deux, mains sur les cuisses. */
   plie(dt: number) { this.geste('plie', dt, () => this.foulee.pose(0.3, { course: 0, vitesse: 0.4, pente: 0.12, fatigue: 1, mains: 1 }, 0.12)); this.balance.value.set(0, 0); }
+}
+
+/**
+ * Un seul squelette par personnage. Le modèle en donne un par vêtement, identiques à une matrice près (la mise à l'échelle des points) :
+ * cette matrice passe dans `bindMatrix`, et la carte graphique ne reçoit les os qu'une fois par image.
+ */
+export function unSquelette(o: Object3D): void {
+  let chef: SkinnedMesh | null = null; const X = new Matrix4(), Y = new Matrix4();
+  o.traverse(x => {
+    const m = x as SkinnedMesh; if (!m.isSkinnedMesh) return; if (!chef) { chef = m; return; } const a = chef.skeleton, b = m.skeleton;
+    if (a.bones.length !== b.bones.length || a.bones.some((q, i) => q !== b.bones[i])) return;
+    X.copy(a.boneInverses[0]).invert().multiply(b.boneInverses[0]);
+    if (a.boneInverses.some((q, i) => Y.multiplyMatrices(q, X).elements.some((v, k) => Math.abs(v - b.boneInverses[i].elements[k]) > 2e-4))) return;
+    m.skeleton = a; m.bindMatrix.premultiply(X); b.dispose();
+  });
 }

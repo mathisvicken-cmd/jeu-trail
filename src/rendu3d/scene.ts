@@ -72,7 +72,15 @@ export class Monde {
     this.public_(c.public_); for (let i = 0; i < R.peloton; i++) this.autres.push(this.coureurAuHasard()); await souffler(0.93, 'On règle la lumière');
     this.regler(this.ambiance); this.repartir(l.depart ?? 3); await souffler(0.96, 'Dernier lacet');
     // Première image complète pendant le chargement : rien ne se prépare plus sous les yeux du joueur.
-    const e: Etat = { s: l.depart ?? 3, allure: { course: 1, vitesse: 3, pente: 0.05, fatigue: 0, mains: 0 } }; this.image(e, 0.016); await this.rendu.compileAsync(this.scene, this.camera).catch(() => {}); this.image(e, 0.016); this.couper(); avance(1, 'Prêt');
+    const e: Etat = { s: l.depart ?? 3, allure: { course: 1, vitesse: 3, pente: 0.05, fatigue: 0, mains: 0 } }; this.image(e, 0.016); await this.rendu.compileAsync(this.scene, this.camera).catch(() => {}); this.chauffer(); this.image(e, 0.016); this.couper(); avance(1, 'Prêt');
+  }
+  /** Dessine une fois tous les personnages et objets, ombres comprises : sinon la carte graphique les prépare en pleine course et l'image se bloque. */
+  private chauffer() {
+    const objets = (['tronc', 'table', 'pancarte'] as const).map(k => objet(k, this.textures)), tous = [...this.autres.map(o => o.c), ...this.fixes.map(u => u.c), this.heros], avant: [Object3D, boolean, boolean][] = [], garde = (o: Object3D) => { avant.push([o, o.frustumCulled, o.castShadow]); o.frustumCulled = false; };
+    const vus = tous.map(c => [c.racine.visible, c.fondu.value] as const); this.scene.add(...objets);
+    for (const c of tous) { c.racine.visible = true; c.fondu.value = 1; c.racine.traverse(garde); c.ombrer(true); } for (const o of objets) o.traverse(garde);
+    this.rendu.render(this.scene, this.camera);
+    for (const [o, f, c] of avant) { o.frustumCulled = f; o.castShadow = c; } tous.forEach((c, i) => { [c.racine.visible, c.fondu.value] = vus[i]; }); this.scene.remove(...objets);
   }
   private vitesse = 3;
   private creer(l: Allures) { const c = new Coureur(this.modeles[l.femme ? 'female_loin' : 'male_loin'], this.textures, l); c.foulee.sol = (x, z) => this.parcours.poser(x, z); c.fondu.value = 0; c.racine.visible = false; this.scene.add(c.racine); return c; }
@@ -126,8 +134,9 @@ export class Monde {
     for (const o of this.herbes) o.maj(h.x, h.z, saut ? 1e9 : 700);
     // L'œil s'habitue à l'ombre des arbres.
     const but2 = this.ambiance.exposition * (1 + 0.75 * p.lire(p.foret, e.s + 4)); this.rendu.toneMappingExposure += (but2 - this.rendu.toneMappingExposure) * (this.neuve ? 1 : 1 - Math.exp(-1.2 * d)); this.neuve = false; this.scene.environmentIntensity = this.ambiance.ciel * (1 + 0.5 * p.lire(p.foret, e.s));
+    // Changer la définition efface l'écran : toujours juste avant de dessiner, jamais après. Une image isolée (onglet caché, chargement) ne compte pas.
+    if (dt > 0 && dt < 0.25) { this.ips += (1 / dt - this.ips) * 0.04; if (this.ips < 32) this.lent += dt; else this.lent = Math.max(0, this.lent - dt); if (this.lent > 3 && this.echelle > 0.55) { this.lent = 0; this.echelle -= 0.12; this.taille(); } }
     this.rendu.render(this.scene, this.camera);
-    if (dt > 0) { this.ips += (1 / dt - this.ips) * 0.04; if (this.ips < 32) this.lent += dt; else this.lent = Math.max(0, this.lent - dt); if (this.lent > 3 && this.echelle > 0.55) { this.lent = 0; this.echelle -= 0.12; this.taille(); } }
   }
 
   /** Les autres coureurs : ils doublent, se font doubler, se rabattent, et n'apparaissent jamais d'un coup. */
