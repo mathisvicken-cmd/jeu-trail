@@ -1,5 +1,5 @@
 import { ALIMENTS, CHAUSSURES, DEJEUNERS, OBJETS } from '../donnees/materiel';
-import { EFFICACITE, EVENEMENTS, REMEDES, SIGNES, type Effet } from '../donnees/evenementsCourse';
+import { AMBIANCES_RAVITO, EFFICACITE, EVENEMENTS, REMEDES, SIGNES, type Effet } from '../donnees/evenementsCourse';
 import { TEMPERAMENTS } from '../donnees/competences';
 import { borner, cloche, tirage } from './alea';
 import { coutCourse, coutMarche, dureeTenable, partGlucides, partTenable, vitesseCourse, vitesseMarche, vma } from './physio';
@@ -113,13 +113,20 @@ export class MoteurCourse {
     const pris = new Set<string>(), sections = this.e.course.sections;
     // Les rencontres sont écrites pour les Mélèzes ; un autre parcours (les tests) n'en a pas.
     if (!this.e.course.rencontres) return;
+    // 0 = jamais croisé ; plus le nombre est grand, plus c'est récent.
+    const vieux = (id: string) => (this.e.dejaVus ?? []).lastIndexOf(id) + 1;
     sections.forEach((s, i) => {
       const ici = Object.values(EVENEMENTS).filter(ev => ev.sections.includes(i));
-      for (const ev of ici) if (ev.fixe !== undefined) this.rencontres.push({ id: ev.id, section: i, position: ev.fixe });
+      const ordre = (l: typeof ici) => [...l].sort((a, b) => vieux(a.id) - vieux(b.id) || tirage(this.e.graine, `rencontre:${a.id}`) - tirage(this.e.graine, `rencontre:${b.id}`));
+      const groupes = new Set<string>();
+      for (const ev of ordre(ici.filter(x => x.fixe !== undefined))) {
+        if (ev.groupe && groupes.has(ev.groupe)) continue;
+        if (ev.groupe) groupes.add(ev.groupe);
+        this.rencontres.push({ id: ev.id, section: i, position: ev.fixe! });
+      }
       // Conditions connues dès le départ filtrées ici ; les autres sont revues sur place.
-      const depart = { ...this.contexte(), eau: 1000, decisions: { 'ev:rival': 'laisser' } };
-      const tires = ici.filter(ev => ev.fixe === undefined && !pris.has(ev.id) && (!ev.condition || ev.condition(depart)))
-        .sort((a, b) => tirage(this.e.graine, `rencontre:${a.id}`) - tirage(this.e.graine, `rencontre:${b.id}`))
+      const depart = { ...this.contexte(), eau: 1000, decisions: { 'ev:rival': 'laisser' }, reserve: 0.4 };
+      const tires = ordre(ici.filter(ev => ev.fixe === undefined && !pris.has(ev.id) && (!ev.condition || ev.condition(depart))))
         .slice(0, s.longueur >= 1600 && i < sections.length - 1 ? 2 : 1);
       tires.forEach((ev, n) => { pris.add(ev.id); this.rencontres.push({ id: ev.id, section: i, position: tires.length === 2 ? [0.3, 0.65][n] : 0.5 }); });
     });
@@ -166,7 +173,7 @@ export class MoteurCourse {
     if (sec.ravito && s.x >= sec.longueur - PAS * 1.5 && !this.vus.has(`ravito:${i}`)) {
       this.vus.add(`ravito:${i}`);
       return {
-        cle: `ravito:${i}`, genre: 'ravito', titre: sec.ravito.nom, texte: 'Une bénévole tend un gobelet. Derrière elle, un banc au soleil et un saladier de quartiers d’orange. Le banc est dangereux.', index: i,
+        cle: `ravito:${i}`, genre: 'ravito', titre: sec.ravito.nom, texte: AMBIANCES_RAVITO[Math.floor(tirage(this.e.graine, `ambiance:${i}`) * AMBIANCES_RAVITO.length)], index: i,
         options: [
           { id: 'traverser', nom: 'Traverser en disant merci', detail: '4 s' },
           { id: 'boire', nom: 'Boire et remplir', detail: '25 s' },
@@ -214,7 +221,7 @@ export class MoteurCourse {
       let ef = ch.effet;
       if (ch.rate) {
         const niv = ch.rate.competence ? this.e.coureur.comp[ch.rate.competence] : 0;
-        const vide = id === 'sprint' ? Math.max(0, 0.35 - s.reserve) : 0;
+        const vide = ev.groupe === 'final' ? Math.max(0, 0.35 - s.reserve) : 0;
         if (tirage(this.e.graine, `ev:${id}:rate`) < ch.rate.chance * (1.15 - niv / 100) + vide) ef = ch.rate.effet;
       }
       this.appliquer(ef);

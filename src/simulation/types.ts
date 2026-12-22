@@ -57,6 +57,8 @@ export interface Sac { chaussures: string; objets: string[]; eau: number; alimen
 export type Decisions = Record<string, string>;
 export interface EntreeCourse {
   coureur: Coureur; course: Course; meteo: Meteo; sac: Sac; dejeuner: string; graine: number;
+  /** Rencontres des courses précédentes : elles laissent la place aux nouvelles. */
+  dejaVus?: string[];
 }
 export interface Option { id: string; nom: string; detail?: string }
 /** Une décision prise, avec ce qui était proposé : c'est ce que relit le bilan. */

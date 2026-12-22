@@ -55,7 +55,7 @@ export const ecranCompteRendu = (k: Carriere) => {
 };
 
 /* ---------- La veille : un budget, et peu de place ---------- */
-export const entreeDe = (k: Carriere): EntreeCourse => ({ coureur: structuredClone(k.coureur), course: courseDe(k), meteo: meteoDe(k), sac: structuredClone(k.sac), dejeuner: k.dejeuner, graine: graineCourse(k) });
+export const entreeDe = (k: Carriere): EntreeCourse => ({ coureur: structuredClone(k.coureur), course: courseDe(k), meteo: meteoDe(k), sac: structuredClone(k.sac), dejeuner: k.dejeuner, graine: graineCourse(k), dejaVus: [...(k.rencontresVues ?? [])] });
 const occupees = (k: Carriere) => k.sac.objets.reduce((a, o) => a + (OBJETS.find(x => x.id === o)?.places ?? 0), 0) + ALIMENTS.reduce((a, x) => a + k.sac.aliments[x.id], 0) + (k.sac.eau - 250) / 250;
 const jaugeNote = (n: string, v: number) => html`<div class="comp"><span class="petit">${n}</span><span></span><span class="n petit">${v}</span><div class="jauge"><i style="width:${v}%"></i></div></div>`;
 

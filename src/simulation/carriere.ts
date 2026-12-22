@@ -24,6 +24,8 @@ export interface Prepa {
 export interface Carriere extends Prepa {
   version: 2; courseId: string; phase: 'orientation' | 'semaine' | 'compte-rendu' | 'materiel' | 'course' | 'bilan' | 'reussite';
   depart: Prepa; rendu: CompteRendu | null; sac: Sac; dejeuner: string; objectif: string;
+  /** Absent des sauvegardes d'avant cette fonction. */
+  rencontresVues?: string[];
   historique: { tentative: number; temps: number | null; place: number | null; valide: boolean }[];
 }
 export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; temperament: TemperamentId; passe: string; graine: number }): Carriere {
@@ -135,6 +137,7 @@ export function encaisserCourse(k: Carriere, r: ResultatCourse): void {
   // La grotte s'agrandit : chaque creux traversé laisse de la place pour le suivant.
   for (const x of r.etat.creuxPasses) c.comp.mental = borner(c.comp.mental + (r.fini ? 1.6 : 0.6) + x.efficacite, 0, 100);
   c.comp.allure = borner(c.comp.allure + 1.5, 0, 100);
+  k.rencontresVues = [...(k.rencontresVues ?? []), ...r.journal.filter(j => j.genre === 'evenement').map(j => j.cle.slice(3))].slice(-60);
   k.historique.push({ tentative: k.tentative, temps: r.fini ? r.temps : null, place: r.fini ? r.place : null, valide: ok });
   k.phase = ok ? 'reussite' : 'bilan';
 }

@@ -172,6 +172,11 @@ describe('données', () => {
       expect(ev.choix.some(c => c.id === ev.defaut && !c.besoin)).toBe(true);
     }
   });
+  it('d’une course à la suivante, presque tout change', () => {
+    const vus = (g: number, dejaVus: string[]) => courir({ ...entree(preparer(EQUILIBRE, g)), dejaVus }, SAGE).journal.filter(j => j.genre === 'evenement').map(j => j.cle.slice(3));
+    const repris = GRAINES.map(g => { const a = vus(g, []), b = vus(g + 1, a); return b.filter(x => a.includes(x)).length; });
+    expect(moyenne(repris)).toBeLessThan(1.5);
+  });
   it('deux courses ne font pas les mêmes rencontres', () => {
     const vues = GRAINES.map(g => courir(entree(preparer(EQUILIBRE, g)), SAGE).journal.filter(j => j.genre === 'evenement').map(j => j.cle).join());
     expect(new Set(vues).size).toBeGreaterThan(12);

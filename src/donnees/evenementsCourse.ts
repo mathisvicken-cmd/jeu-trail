@@ -7,6 +7,8 @@ export interface EvenementCourse {
   sections: number[];
   /** Toujours présent, à cette position (0 à 1) de la section. Sinon : tiré au sort. */
   fixe?: number;
+  /** Un seul événement du groupe a lieu par course. */
+  groupe?: string;
   condition?: (x: Contexte) => boolean;
   choix: { id: string; nom: string; detail?: string; besoin?: string; effet: Effet; rate?: { chance: number; competence?: 'orientation' | 'mental' | 'technique'; effet: Effet } }[];
   defaut: string;
@@ -62,9 +64,71 @@ const L: EvenementCourse[] = [
   { id: 'ines', sections: [5], fixe: 0.2, titre: 'Un prénom crié trop fort', texte: 'C’est Inès, debout sur une barrière, avec une pancarte. L’orthographe de « courage » est discutable.', condition: x => x.coureur.proches >= 58, defaut: 'signe', choix: [
     { id: 'bras', nom: 'Aller la prendre dans tes bras', detail: '8 secondes', effet: { secondes: 8, moral: 22, fraicheur: 0.05, gens: true, ton: 'bien', texte: '« Tu pues », dit-elle. Tu repars avec d’autres jambes.' } },
     { id: 'signe', nom: 'Lui faire signe et accélérer', effet: { secondes: -6, moral: 11, fraicheur: -0.015, gens: true, ton: 'bien', texte: 'Elle court à côté de toi sur vingt mètres, pancarte au vent.' } } ] },
-  { id: 'sprint', sections: [5], fixe: 0.72, titre: 'Dernière ligne droite', texte: 'L’arche est là. Devant toi, un dossard qui faiblit.', defaut: 'tenir', choix: [
+  { id: 'lacet', sections: [0], titre: 'Un lacet qui bat la mesure', texte: 'Gauche, droite, clac. Gauche, droite, clac. Tu avais pourtant fait un double nœud. Un double nœud de touriste.', defaut: 'refaire', choix: [
+    { id: 'refaire', nom: 'S’arrêter et le refaire', detail: '14 secondes', effet: { secondes: 14, moral: 1, texte: 'Un genou à terre, on croit que tu demandes la montagne en mariage.' } },
+    { id: 'laisser', nom: 'Courir avec', effet: { moral: -1, texte: 'Clac, clac, clac. Il tient. Tu n’as pas pensé à autre chose depuis deux kilomètres.' }, rate: { chance: 0.6, competence: 'technique', effet: { secondes: 24, moral: -9, casse: 0.07, ton: 'mal', texte: 'Tu marches dessus. Le sol arrive vite, la fanfare s’arrête par respect.' } } } ] },
+  { id: 'fanfare', sections: [0], titre: 'La grosse caisse', texte: 'La fanfare du village joue un air trop rapide. Tout le peloton cale sa foulée dessus, sans s’en rendre compte.', defaut: 'rythme', choix: [
+    { id: 'suivre', nom: 'Te laisser porter par le tempo', detail: 'Ça va coûter des jambes', effet: { secondes: -18, fraicheur: -0.05, moral: 7, texte: 'Le trombone t’a fait gagner quinze places. Le trombone ne monte pas au col.' } },
+    { id: 'rythme', nom: 'Compter tes propres pas', effet: { moral: 1, texte: 'Un, deux, trois, quatre. Tu cours à contretemps de tout un village.' } } ] },
+  { id: 'debutant', sections: [0, 1], titre: 'Dossard 239', texte: 'Un gars en short de foot souffle comme un phoque. « C’est encore loin, l’arrivée ? » Vous avez fait douze minutes.', defaut: 'sourire', choix: [
+    { id: 'conseil', nom: 'Lui dire de marcher dans les côtes', detail: '10 secondes', effet: { secondes: 10, moral: 8, gens: true, ton: 'bien', texte: 'Il ralentit, soulagé d’avoir la permission. Au passage, tu écoutes ton propre conseil.', fraicheur: 0.012 } },
+    { id: 'sourire', nom: '« On y est presque »', effet: { moral: 2, texte: 'Il accélère. Tu portes désormais une responsabilité.' } } ] },
+  { id: 'chien', sections: [1, 5], titre: 'Un chien sans dossard', texte: 'Un border collie a rejoint la course. Il court à côté de toi, frais, impeccable, un peu déçu par ton allure.', defaut: 'ignorer', choix: [
+    { id: 'suivre', nom: 'Prendre son rythme', detail: 'Il a quatre pattes', effet: { secondes: -15, fraicheur: -0.06, moral: 10, texte: 'Tu tiens quatre cents mètres. Il se retourne deux fois pour vérifier que tu vas bien.' } },
+    { id: 'rendre', nom: 'Le ramener à son maître', detail: '20 secondes', effet: { secondes: 20, moral: 9, gens: true, texte: 'Il s’appelle Bernard. Bernard est désolé. Son maître aussi.' } },
+    { id: 'ignorer', nom: 'Le laisser trotter à côté', effet: { moral: 4, texte: 'Il bifurque vers un troupeau. Lui aussi avait un objectif.' } } ] },
+  { id: 'arbre', sections: [1, 4], titre: 'Un mélèze en travers', texte: 'Un tronc barre le sentier, à hauteur de hanche. Trop haut pour l’enjamber dignement, trop bas pour l’ignorer.', defaut: 'contourner', choix: [
+    { id: 'sauter', nom: 'Le passer d’un appui', effet: { secondes: 1, moral: 6, texte: 'Une main, un appui, une réception parfaite. Tu regardes autour de toi. Personne. Évidemment.' }, rate: { chance: 0.5, competence: 'technique', effet: { secondes: 18, casse: 0.08, moral: -7, ton: 'mal', texte: 'Le tibia a touché le tronc. Le tronc n’a rien.' } } },
+    { id: 'dessous', nom: 'Ramper dessous', effet: { secondes: 9, fraicheur: -0.008, moral: 2, texte: 'De la résine sur le dos et une dignité à reconstruire.' } },
+    { id: 'contourner', nom: 'Faire le tour par le talus', detail: '15 secondes', effet: { secondes: 15, texte: 'Une file se forme derrière toi. Tu ouvres la route, comme un explorateur prudent.' } } ] },
+  { id: 'batonscoup', sections: [1, 2], titre: 'Des bâtons dans les tibias', texte: 'Le coureur de devant plante ses bâtons loin derrière lui. Très loin. Dans tes tibias, en fait.', defaut: 'dire', choix: [
+    { id: 'dire', nom: 'Le lui dire gentiment', effet: { secondes: 4, moral: 3, gens: true, texte: '« Oh, pardon ! » Il se retourne pour s’excuser, et ses bâtons avec lui.' } },
+    { id: 'doubler', nom: 'Le doubler dans le raide', detail: 'Ça va coûter des jambes', effet: { secondes: -10, fraicheur: -0.045, moral: 4, texte: 'Devant, plus de bâtons. Derrière, un petit « tic, tic, tic » menaçant.' } },
+    { id: 'distance', nom: 'Laisser trois mètres', effet: { secondes: 9, moral: -2, texte: 'Trois personnes se glissent dans tes trois mètres.' } } ] },
+  { id: 'isard', sections: [2, 3], titre: 'Un chamois, immobile', texte: 'À vingt mètres, sur un rocher de la taille d’une chaise. Il mâche. Il te regarde monter comme on regarde un film lent.', defaut: 'monter', choix: [
+    { id: 'imiter', nom: 'Faire comme lui : petits pas, dos droit', effet: { secondes: 5, fraicheur: 0.022, moral: 6, ton: 'bien', texte: 'Petits pas, dos droit. Ça marche. Il hoche la tête, ou bien il mâche.' } },
+    { id: 'monter', nom: 'Continuer sans le quitter des yeux', effet: { moral: 5, texte: 'Trois bonds, il est au sommet. Il t’a montré le temps de passage.' } } ] },
+  { id: 'photographe', sections: [2, 3], titre: 'Le photographe de la course', texte: 'Il est couché dans l’herbe, juste après le passage le plus raide. Il y a toujours un photographe juste après le passage le plus raide.', defaut: 'marcher', choix: [
+    { id: 'courir', nom: 'Courir pour la photo', detail: 'Ça va coûter des jambes', effet: { secondes: -7, fraicheur: -0.035, moral: 8, texte: 'Dix mètres de foulée de rêve. Puis tu t’accroches à tes genoux, hors cadre.' } },
+    { id: 'marcher', nom: 'Marcher et assumer', effet: { moral: 2, texte: 'Sur la photo, tu auras l’air de chercher tes clés. Mais tu auras l’air vrai.' } } ] },
+  { id: 'genoupierre', sections: [2], titre: 'Pierre !', texte: 'Quelqu’un crie au-dessus. Un caillou de la taille d’un melon dévale en rebondissant.', defaut: 'abri', choix: [
+    { id: 'abri', nom: 'Te plaquer contre le rocher', detail: '10 secondes', effet: { secondes: 10, moral: 1, texte: 'Il passe en sifflant. Tu cries « Pierre ! » à ton tour. Un certain Pierre répond.' } },
+    { id: 'courir', nom: 'Traverser vite', effet: { secondes: -4, fraicheur: -0.02, moral: 3, texte: 'Passé. Ton cœur, lui, arrive une minute plus tard.' }, rate: { chance: 0.35, competence: 'technique', effet: { secondes: 30, casse: 0.12, moral: -10, ton: 'mal', texte: 'Il t’a frôlé la cuisse. Rien de cassé, mais elle s’en souviendra dans la descente.' } } } ] },
+  { id: 'brume', sections: [3], titre: 'Le nuage s’assoit sur la crête', texte: 'En trente secondes, plus rien. Tu vois tes pieds, une balise, et peut-être la suivante.', condition: x => x.meteo.pluie || x.meteo.temperature < 12, defaut: 'prudent', choix: [
+    { id: 'foncer', nom: 'Garder l’allure', effet: { secondes: -5, moral: 4, texte: 'Tu cours dans du lait. Les balises arrivent une par une, comme des amies.' }, rate: { chance: 0.42, competence: 'orientation', effet: { secondes: 80, moral: -11, froid: 8, ton: 'mal', texte: 'Plus de balises depuis un moment. Demi-tour, à tâtons, en parlant tout haut.' } } },
+    { id: 'attendre', nom: 'Attendre un autre coureur', detail: '20 secondes', effet: { secondes: 20, moral: 7, froid: 5, gens: true, texte: 'À deux, le brouillard fait moins de bruit.' } },
+    { id: 'prudent', nom: 'Ralentir d’une balise à l’autre', effet: { secondes: 16, texte: 'Une balise. Une autre. C’est lent, et c’est juste.' } } ] },
+  { id: 'veste2', sections: [3], titre: 'Une coureuse grelotte', texte: 'Elle est assise contre un cairn, bras nus, et répète qu’elle a « juste un peu frais ». Ses lèvres sont bleues.', condition: x => x.meteo.temperature < 12 || x.meteo.vent > 45, defaut: 'prevenir', honneur: { choix: 'preter', texte: 'Du temps donné, pas du temps perdu.' }, choix: [
+    { id: 'preter', nom: 'Lui laisser ta veste', besoin: 'veste', detail: '30 secondes, et tu auras froid', effet: { secondes: 30, froid: 14, moral: 16, ton: 'bien', texte: 'Elle te la rendra à l’arrivée, lavée, avec un mot plié dans la poche.' } },
+    { id: 'lever', nom: 'La relever et courir avec elle', detail: '50 secondes', effet: { secondes: 50, moral: 12, gens: true, texte: 'Au bout de cinq cents mètres elle recommence à se plaindre du parcours. Elle est sauvée.' } },
+    { id: 'prevenir', nom: 'Prévenir le poste de secours', detail: '15 secondes', effet: { secondes: 15, moral: 3, texte: 'Le secouriste part avec une couverture et un thermos. Tu regardes surtout le thermos.' } } ] },
+  { id: 'vaches', sections: [3, 5], titre: 'Le troupeau a priorité', texte: 'Quarante vaches traversent. La dernière s’arrête au milieu du chemin et te regarde avec beaucoup de calme.', defaut: 'attendre', choix: [
+    { id: 'attendre', nom: 'Attendre qu’elle ait fini de réfléchir', detail: '22 secondes', effet: { secondes: 22, moral: 3, fraicheur: 0.012, texte: 'Elle a réfléchi. Elle est partie de l’autre côté.' } },
+    { id: 'contourner', nom: 'Passer large, dans l’herbe haute', effet: { secondes: 11, ampoule: 9, texte: 'De l’herbe, de la boue, et autre chose que de la boue.' } },
+    { id: 'parler', nom: 'Lui demander poliment', effet: { secondes: 5, moral: 7, texte: '« Pardon madame. » Elle s’écarte. Tu ne raconteras ça à personne.' }, rate: { chance: 0.5, effet: { secondes: 30, moral: 2, texte: 'Elle s’assoit.' } } } ] },
+  { id: 'crampe', sections: [4], titre: 'Le mollet clignote', texte: 'Un petit coup sec, à droite. Puis un autre. La crampe n’est pas là. Elle visite.', condition: x => x.reserve < 0.55, defaut: 'raccourcir', choix: [
+    { id: 'etirer', nom: 'S’arrêter et étirer', detail: '25 secondes', effet: { secondes: 25, fraicheur: 0.015, casse: -0.05, moral: 2, texte: 'Le mollet râle, puis se tait. Vous avez un accord.' } },
+    { id: 'raccourcir', nom: 'Raccourcir la foulée', detail: 'Un peu moins vite', effet: { secondes: 14, texte: 'Petits pas, talons bas. Tu descends comme on ferme une porte la nuit.' } },
+    { id: 'pousser', nom: 'Faire comme si de rien n’était', effet: { secondes: -4, texte: 'Elle est repartie visiter quelqu’un d’autre.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 48, casse: 0.1, moral: -10, ton: 'mal', texte: 'Elle emménage. Tu te tiens à un arbre en expliquant ta vie à l’écorce.' } } } ] },
+  { id: 'train', sections: [4], titre: 'Le petit train', texte: 'Cinq coureurs descendent à la queue leu leu, foulées calées, sans un mot. Il reste une place dans le dernier wagon.', defaut: 'seul', choix: [
+    { id: 'monter', nom: 'Prendre le wagon', detail: 'À leur allure, qui est rapide', effet: { secondes: -16, fraicheur: -0.03, moral: 9, gens: true, texte: 'Tu ne regardes que les talons de devant. Les racines passent toutes seules.' }, rate: { chance: 0.32, competence: 'technique', effet: { secondes: 20, casse: 0.12, moral: -8, ton: 'mal', texte: 'Les talons de devant ont sauté une racine. Pas toi. Le train ne s’arrête pas en gare.' } } },
+    { id: 'seul', nom: 'Descendre à ta main', effet: { moral: -1, texte: 'Leurs pas s’éloignent. La forêt revient.' } } ] },
+  { id: 'verre', sections: [5], titre: 'Le ravito pirate', texte: 'Une mamie a installé une table de camping devant sa clôture : sirop, tarte aux myrtilles, parasol. Rien de tout ça n’est prévu au règlement.', defaut: 'merci', choix: [
+    { id: 'tarte', nom: 'Prendre une part de tarte', detail: '18 secondes', effet: { secondes: 18, moral: 14, glucides: 18, gens: true, ton: 'bien', texte: 'Tu finis la course avec les dents bleues. Aucun regret, dans aucune langue.' } },
+    { id: 'merci', nom: 'Remercier sans t’arrêter', effet: { moral: 4, gens: true, texte: '« Au retour, alors ! » C’est une boucle. Tu n’oses pas le lui dire.' } } ] },
+  { id: 'micro', sections: [5], titre: 'Le speaker parle de toi', texte: 'Le vent porte le micro. Il annonce ton dossard, ton prénom, et ton club. Tu n’as pas de club.', defaut: 'calme', choix: [
+    { id: 'relancer', nom: 'Relancer, il t’attend', detail: 'Ça va coûter des jambes', effet: { secondes: -14, fraicheur: -0.05, moral: 8, texte: 'Il reste plus d’un kilomètre. Le speaker a déjà changé de sujet.' } },
+    { id: 'calme', nom: 'Rester dans ta foulée', effet: { moral: 5, texte: 'Tu souris bêtement. Un club, quelle idée.' } } ] },
+  { id: 'sprint', groupe: 'final', sections: [5], fixe: 0.72, titre: 'Dernière ligne droite', texte: 'L’arche est là. Devant toi, un dossard qui faiblit.', defaut: 'tenir', choix: [
     { id: 'tout', nom: 'Tout lâcher', detail: 'S’il reste quelque chose', effet: { secondes: -14, fraicheur: -0.05, moral: 6, ton: 'bien', texte: 'Ralenti, zoom, bruit de tambour : dossard doublé. Il ne t’a pas vu arriver.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 9, moral: -4, texte: 'Tu appuies. Rien ne vient. L’arche a la politesse de t’attendre.' } } },
     { id: 'tenir', nom: 'Tenir l’allure et profiter', effet: { moral: 5, texte: 'Tu lèves la tête. Il y a du monde. C’est pour toi aussi.' } } ] },
+  { id: 'duel', groupe: 'final', sections: [5], fixe: 0.72, titre: 'Une ombre à côté de la tienne', texte: 'Quelqu’un revient. Tu entends son souffle, puis tu vois son ombre dépasser la tienne sur le goudron. L’arche est à trois cents mètres.', defaut: 'main', choix: [
+    { id: 'attaquer', nom: 'Attaquer le premier', detail: 'S’il reste quelque chose', effet: { secondes: -15, fraicheur: -0.05, moral: 7, ton: 'bien', texte: 'Ralenti, zoom, tambour. L’ombre recule, recule, disparaît.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 7, moral: -4, texte: 'Parti trop tôt. L’ombre repasse, avec le bruit de tambour qui était prévu pour toi.' } } },
+    { id: 'coller', nom: 'Rester dans sa foulée, sprinter à la fin', effet: { secondes: -9, fraicheur: -0.03, moral: 6, texte: 'Vingt mètres de l’arche, tu déboîtes. Une demi-chaussure d’avance.' }, rate: { chance: 0.35, competence: 'mental', effet: { secondes: -4, moral: 2, texte: 'Une demi-chaussure de retard. Vous vous tombez dans les bras quand même.' } } },
+    { id: 'main', nom: 'Lui tendre la main', effet: { secondes: 3, moral: 14, gens: true, ton: 'bien', texte: 'Vous passez l’arche ensemble. Le speaker se trompe dans les deux prénoms.' } } ] },
+  { id: 'chrono', groupe: 'final', sections: [5], fixe: 0.72, titre: 'L’horloge de l’arche', texte: 'Des chiffres rouges, énormes, qui avancent plus vite que toi. Tu fais le calcul. Tu refais le calcul.', defaut: 'regulier', choix: [
+    { id: 'fixer', nom: 'Fixer les chiffres et tout donner', detail: 'S’il reste quelque chose', effet: { secondes: -16, fraicheur: -0.05, moral: 5, ton: 'bien', texte: 'Tu passes l’arche en regardant une horloge. Il y aura une photo de ça.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 10, moral: -5, texte: 'Les jambes font grève à cent mètres. Les chiffres, eux, sont en pleine forme.' } } },
+    { id: 'regulier', nom: 'Oublier l’horloge, finir propre', effet: { secondes: -3, moral: 5, texte: 'Dos droit, bras souples. Tu passes la ligne comme si tu n’avais rien fait.' } } ] },
 ];
 export const EVENEMENTS: Record<string, EvenementCourse> = Object.fromEntries(L.map(e => [e.id, e]));
 export const REMEDES: { id: string; nom: string; detail: string }[] = [
@@ -96,3 +160,12 @@ export const SIGNES: Record<Cause, string[]> = {
   ventre: ['L’estomac fait des vagues. La simple idée du sucré te ferme la gorge.', 'Tu n’es pas bien. Une sueur froide, la bouche pâteuse, plus envie de rien.'],
 };
 export const NOM_CAUSE: Record<Cause, string> = { depart: 'un départ trop rapide', energie: 'un manque de glucides', froid: 'le froid', chaleur: 'la chaleur', solitude: 'la solitude', montee: 'une montée qui n’en finit pas', ventre: 'un ventre surchargé' };
+
+/** Le ravito change de visage à chaque passage. */
+export const AMBIANCES_RAVITO = [
+  'Une bénévole tend un gobelet. Derrière elle, un banc au soleil et un saladier de quartiers d’orange. Le banc est dangereux.',
+  'Un haut-parleur crache un tube des années 80. Le bénévole au Coca connaît toutes les paroles, et les vit. Il y a aussi un banc. Il a l’air moelleux.',
+  'Trois ados servent la soupe avec un sérieux de chirurgien. « Vous êtes le premier ! » Vous êtes le premier depuis deux minutes. Un banc attend.',
+  'Le berger a sorti son fromage et son avis sur le trail. Le fromage est excellent. Son banc aussi, dit-il, et il n’en part jamais.',
+  'Une petite fille tamponne les dossards avec un tampon en forme de marmotte. Personne ne le lui a demandé. Le banc est déjà pris à moitié.',
+];
