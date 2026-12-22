@@ -23,6 +23,13 @@ export function preparer(semaines: string[], graine: number, o: { passe?: string
   semaines.forEach((s, i) => vivreSemaine(k.coureur, { jours: TYPE[s] ?? Array(7).fill('repos'), chaussures: 'placard', aliment: 'compote' }, graine, `s${i}`));
   return k;
 }
+/** Un joueur sensé : il protège son corps, sa tête et ses proches, sans sacrifier l'entraînement. */
+export const reflechi = (l: number[], carte: string): number => {
+  const note = (i: number) => { const e = CARTE[carte].choix[i].effet, r = CARTE[carte].choix[i].rate;
+    const v = (x: typeof e) => (x.moral ?? 0) + (x.sommeil ?? 0) + (x.proches ?? 0) * 0.4 - (x.casse ?? 0) - (x.fatigue ?? 0) * 0.5 + 4 * Object.values(x.comp ?? {}).reduce((a, b) => a + b, 0) + 25 * ((x.charge ?? 1) * (x.progres ?? 1) - 1) + (x.chaussure ? 20 : 0);
+    return r ? v(e) * (1 - r.chance) + v(r.effet) * r.chance : v(e); };
+  return l.reduce((a, b) => (note(b) > note(a) ? b : a));
+};
 /** Joue une préparation complète avec les vraies cartes. `choix` reçoit les réponses payables. */
 export function jouerPrepa(k: Carriere, orientation: string, choix: (possibles: number[], carte: string) => number): Carriere {
   choisirOrientation(k, orientation);

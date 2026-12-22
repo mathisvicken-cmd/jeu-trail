@@ -36,7 +36,7 @@ export function vivreJour(c: Coureur, idActivite: string, consigne: ConsigneSema
   const chocs = a.casse > 0 ? a.casse * dose * (1.35 - c.comp.renfo / 140) * (1.25 - amorti / 200) * (1 + exces * 0.02) : a.casse;
   c.casse = borner(c.casse + chocs - recup * 0.5, 0, 100);
   c.moral = borner(cible(c.moral, 38 + c.proches * 0.25 + c.sommeil * 0.12, 0.04) + a.moral * 0.35, 0, 100);
-  c.sommeil = borner(cible(c.sommeil, 68, 0.08) + (a.sommeil ?? 0), 0, 100);
+  c.sommeil = borner(cible(c.sommeil, 67, 0.045) + (a.sommeil ?? 0), 0, 100);
   c.proches = borner(c.proches + (50 - c.proches) * 0.012 - a.heures * (a.charge > 0 ? 0.42 : 0) + (a.proches ?? 0), 0, 100);
   c.argent += a.argent ?? 0;
   if (a.km) c.chaussures[chauss.id] = km + a.km * dose;

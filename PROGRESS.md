@@ -36,7 +36,7 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - « Course de nuit », « récupération » et « digestion » pèsent peu ou pas sur le 10 km : prévu pour les longues courses.
 - Ajouter une carte de vie : `donnees/cartesVie.ts` (toujours un choix gratuit en argent et en congés). Une rencontre : `donnees/evenementsCourse.ts`.
 - Sauvegarde en version 2 : les parties de la première version ne sont plus lues.
-- Équilibre mesuré : un joueur qui répond au hasard valide le 10 km du premier coup dans 2 à 55 % des cas selon le profil et l'orientation. « Parent de jumeaux » et « chaise de bureau » sont les plus durs.
+- Équilibre mesuré sur 200 parties (randonneur, « La chèvre », bonne gestion en course) : choix de vie réfléchis, environ 2 réussites sur 3 au premier essai ; au hasard, 1 sur 2 ; mauvais choix, moins de 1 sur 4. « Parent de jumeaux » et « chaise de bureau » sont les plus durs. Mesurer sur 150 parties au moins : 24 ne suffisent pas.
 - Le moteur avance par pas de 20 m ; l'écran interpole (`horloge` dans `affichage/course.ts`).
 - Animations pour l'étape 2 : https://opengameart.org/content/universal-animation-library (CC0, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, 53 os). Pas encore dans le dépôt.
 - Kenney, Poly Pizza et itch.io répondent 403 depuis la session.

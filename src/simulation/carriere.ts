@@ -56,7 +56,7 @@ export function tirerCarte(k: Prepa): string {
   if (k.tentative === 1 && k.semaine === 1) return 'chaussures';
   const urg = neuves(CARTES.filter(c => c.urgence && !c.seulementSuite));
   if (urg.length && k.semaine > 1) return urg[0].id;
-  if (k.semaine >= 2 && k.semaine <= k.semaines - 3 && !k.coureur.reperages && !k.vus.includes('reperage') && tirage(k.graine, cle + ':rep') < 0.45) return 'reperage';
+  if (k.semaine >= 2 && k.semaine <= k.semaines - 3 && !k.coureur.reperages && !k.vus.includes('reperage') && tirage(k.graine, cle + ':rep') < 0.18) return 'reperage';
   let l = neuves(CARTES.filter(c => !c.urgence && !c.seulementSuite && c.id !== 'chaussures'));
   if (!l.length) l = CARTES.filter(c => !c.urgence && !c.seulementSuite && jouable(c.id, k) && c.id !== k.vus.at(-1));
   return l[Math.floor(tirage(k.graine, cle) * l.length)].id;

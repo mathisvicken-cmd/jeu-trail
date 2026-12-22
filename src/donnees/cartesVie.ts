@@ -92,7 +92,7 @@ export const CARTES: CarteVie[] = [
     { nom: 'Prendre un train et la rejoindre', cout: { argent: 30 }, effet: { proches: 24, moral: 6, charge: 0.7, texte: 'Le piano est très joli au quatrième. Vous parlez longtemps.' } },
     { nom: 'Écrire un long message', effet: { proches: 9, sommeil: -6, moral: -2, texte: 'Tu l’effaces trois fois. Tu l’envoies à 1 h 40.' } },
     { nom: 'Aller te coucher', effet: { proches: -9, moral: -11, sommeil: 3, texte: 'Le frigo ronronne. C’est le seul.' } } ] },
-  { id: 'fatigue', qui: 'Ton corps', texte: 'Tu es sur une chaise, pour lacer tes chaussures. C’était il y a un quart d’heure.', condition: k => k.coureur.fatigue > Math.max(k.coureur.forme, 22) * 1.7, urgence: true, choix: [
+  { id: 'fatigue', qui: 'Ton corps', texte: 'Tu es sur une chaise, pour lacer tes chaussures. C’était il y a un quart d’heure.', condition: k => k.coureur.fatigue > Math.max(k.coureur.forme, 22) * 1.85, urgence: true, choix: [
     { nom: 'Lever le pied une semaine', effet: { charge: 0.45, sommeil: 5, moral: -1, texte: 'Le plus dur dans le repos, c’est de ne pas en parler comme d’une séance.' } },
     { nom: 'Lacer. Sortir.', effet: { casse: 8, comp: { mental: 1.2 }, progres: 0.8, sommeil: -4, texte: 'Séance faite. Personne ne sait dans quel but, toi compris.' } } ] },
   { id: 'gel', qui: 'Le tiroir de la cuisine', texte: 'Tu retrouves un gel « saveur pastèque ». La vidéo d’hier disait de toujours tester avant la course. La vidéo était sponsorisée par des gels.', choix: [

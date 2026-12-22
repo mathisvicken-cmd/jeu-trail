@@ -10,7 +10,7 @@ import { ACTIVITE } from '../src/donnees/entrainement';
 import { MELEZES } from '../src/donnees/courses/melezes';
 import { EVENEMENTS } from '../src/donnees/evenementsCourse';
 import type { Decisions, TemperamentId } from '../src/simulation/types';
-import { creer, jouerPrepa, efforts, entraine, entree, EQUILIBRE, GRAINES, LONGUE, mediane, moyenne, preparer, RIEN, TYPE, uni } from './outils';
+import { creer, jouerPrepa, reflechi, efforts, entraine, entree, EQUILIBRE, GRAINES, LONGUE, mediane, moyenne, preparer, RIEN, TYPE, uni } from './outils';
 
 const SAGE = efforts('modere', 'soutenu', 'soutenu', 'soutenu', 'dur', 'bloc');
 const temps = (sem: string[], d: Decisions, o = {}) => GRAINES.map(g => courir(entree(preparer(sem, g, o)), d).temps);
@@ -40,7 +40,9 @@ describe('la préparation compte', () => {
   it('sans entraînement la course n’est pas validée, avec une bonne préparation elle le devient souvent', () => {
     const part = (l: number[]) => l.filter(t => t <= MELEZES.qualification).length / l.length;
     expect(part(temps(RIEN, SAGE))).toBe(0);
-    expect(part(GRAINES.map(g => courir(entree(jouerPrepa(creer(g, { passe: 'rando' }), 'pente', l => l[0])), SAGE).temps))).toBeGreaterThan(0.4);
+const essais = (f: (l: number[], c: string) => number) => part(Array.from({ length: 150 }, (_, g) => courir(entree(jouerPrepa(creer(g * 77 + 5, { passe: 'rando' }), 'pente', f)), SAGE).temps));
+    const bien = essais(reflechi), mal = essais((l, c) => l.filter(x => x !== reflechi(l, c)).at(-1) ?? l[0]);
+    expect(bien).toBeGreaterThan(0.5); expect(mal).toBeLessThan(bien - 0.2);
   });
   it('trop charger blesse plus souvent', () => {
     const b = (s: string[]) => Array.from({ length: 120 }, (_, i) => preparer(s, 3000 + i * 13)).filter(k => k.coureur.blessure).length;
