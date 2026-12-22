@@ -31,14 +31,9 @@ export function arreter(): void { cancelAnimationFrame(image); image = 0; }
 export const enCours = () => image !== 0;
 
 function garder() { const p = jeu.partie!; if (moteur && p.course) { p.course = { t: moteur.etat.t, decisions: { ...moteur.decisions } }; ecrire(p); } }
-function preparerBrouillon() {
-  const d = moteur?.demande;
-  if (d?.genre === 'section') {
-    const pl = jeu.partie!.carriere.plan, i = d.index;
-    brouillon = { [`effort:${i}`]: pl[`effort:${i}`], [`manger:${i}`]: 'rien' };
-    if (pl[`style:${i}`]) brouillon[`style:${i}`] = pl[`style:${i}`];
-  }
-}
+/** Rien n'est coché d'avance : chaque étape se décide sur le moment. */
+function preparerBrouillon() { const d = moteur?.demande; brouillon = d?.genre === 'section' ? { [`manger:${d.index}`]: 'rien' } : {}; }
+const complet = (m: MoteurCourse) => { const i = m.demande!.index; return !!brouillon[`effort:${i}`] && (terrain(m.e.course.sections[i]) === 'plat' || !!brouillon[`style:${i}`]); };
 let derniereSauvegarde = 0;
 function boucle(t: number) {
   if (!moteur || !image) return;
@@ -63,7 +58,7 @@ export function touche(ev: KeyboardEvent): void {
   if (ev.code === 'Space' && !(ev.target instanceof HTMLButtonElement)) { ev.preventDefault(); pause = !pause; }
   const n = Number(ev.key) - 1, d = moteur.demande;
   if (d && d.genre !== 'section' && d.options[n]) repondre({ [d.cle]: d.options[n].id });
-  if (d?.genre === 'section') { if (EFFORTS[n]) brouillon[`effort:${d.index}`] = EFFORTS[n].id; if (ev.key === 'Enter' && !(ev.target instanceof HTMLButtonElement)) repondre(brouillon); }
+  if (d?.genre === 'section') { if (EFFORTS[n]) brouillon[`effort:${d.index}`] = EFFORTS[n].id; if (ev.key === 'Enter' && complet(moteur) && !(ev.target instanceof HTMLButtonElement)) repondre(brouillon); }
 }
 
 function sensations(m: MoteurCourse): string {
@@ -86,11 +81,11 @@ const decision = (m: MoteurCourse) => {
     <div class="cartes">${d.options.map((o, i) => html`<button class="carte" data-choix @click=${() => repondre({ [d.cle]: o.id })}><b>${i + 1}. ${o.nom}</b>${o.detail ? html`<span class="petit doux">${o.detail}</span>` : nothing}</button>`)}</div></section>`;
   const i = d.index, s = m.e.course.sections[i], t = terrain(s), dispo = ALIMENTS.filter(a => m.etat.aliments[a.id] > 0);
   const mettre = (c: string) => (id: string) => { brouillon[`${c}:${i}`] = id; jeu.dessiner(); };
-  return html`<section class="panneau decision"><div><h2>${d.titre}</h2><p class="doux">${nb(s.longueur / 1000, 1)} km · ${s.denivele > 0 ? '+' : '−'}${Math.abs(s.denivele)} m · ${NOM_PAYSAGE[s.paysage]}. Ton choix vaut pour toute cette partie.</p></div>
+  return html`<section class="panneau decision"><div><h2>Étape ${i + 1} : ${d.titre}</h2><p class="doux">${nb(s.longueur / 1000, 1)} km · ${s.denivele > 0 ? '+' : '−'}${Math.abs(s.denivele)} m · ${NOM_PAYSAGE[s.paysage]}. Ton choix vaut pour toute cette étape.</p>${i ? html`<p style="margin-top:6px">${sensations(m)} À ce rythme, arrivée vers <b>${chrono(Math.round(m.etat.t / m.avancement() / 60) * 60).slice(0, 4)}</b>. Il faut ${chrono(m.e.course.qualification).slice(0, 4)}.</p>` : nothing}</div>
     <div class="cartes efforts">${EFFORTS.map(e => html`<button class="carte ${brouillon[`effort:${i}`] === e.id ? 'pris' : ''}" aria-pressed=${brouillon[`effort:${i}`] === e.id} @click=${() => mettre('effort')(e.id)}><b>${e.nom}</b><span class="petit doux">${e.detail}</span></button>`)}</div>
     ${t === 'plat' ? nothing : html`<div class="rang"><span class="doux">${t === 'montee' ? 'Dans la montée' : 'Dans la descente'}</span>${boutons(t === 'montee' ? STYLES_MONTEE : STYLES_DESCENTE, brouillon[`style:${i}`], mettre('style'), 'Style')}</div>`}
     ${dispo.length ? html`<div class="rang"><span class="doux">Manger maintenant</span>${boutons([{ id: 'rien', nom: 'Rien' }, ...dispo], brouillon[`manger:${i}`], mettre('manger'), 'Manger')}</div>` : nothing}
-    <div class="rang entre"><span class="petit doux">Ton plan est déjà coché.</span><button class="btn or" data-valider @click=${() => repondre(brouillon)}>${i ? 'Continuer' : 'Partir'}</button></div></section>`;
+    <div class="rang entre"><span class="petit doux">${complet(m) ? '' : t === 'plat' ? 'Choisis ton allure.' : 'Choisis ton allure et ta façon de courir.'}</span><button class="btn or" data-valider ?disabled=${!complet(m)} @click=${() => repondre(brouillon)}>${i ? 'Continuer' : 'Partir'}</button></div></section>`;
 };
 
 export const ecranCourse = () => {
@@ -105,7 +100,7 @@ export const ecranCourse = () => {
       <div class="panneau grand"><div class="etiquette">${nb(d / 1000, 1)} km sur ${nb(longueurTotale(c) / 1000, 1)}</div><div class="chiffre">${chrono(t)}</div><div class="doux petit">À battre : ${chrono(c.qualification)}</div></div>
       <div class="panneau pile" style="gap:3px;text-align:right"><h3>${m.place()}e <span class="doux">sur ${c.peloton.taille}</span></h3><p class="doux">Eau : ${Math.round(e.eau)} mL</p><p class="doux">${ALIMENTS.filter(a => e.aliments[a.id]).map(a => `${e.aliments[a.id]} ${a.nom.toLowerCase()}`).join(', ') || 'Plus rien à manger'}</p></div>
     </header>
-    <section class="panneau">${profil(c, { d, actif: e.section, tenue: m.e.coureur.tenue, hauteur: 200 })}</section>
+    <section class="panneau">${profil(c, { d, actif: e.section, tenue: m.e.coureur.tenue, hauteur: m.demande?.genre === 'section' ? 130 : 170 })}</section>
     <div class="bas"><section class="panneau fil" aria-live="polite">${fil.map(x => html`<p class=${x.ton}>${x.texte}${x.km > 0.05 ? html` <small>km ${nb(x.km, 1)}</small>` : nothing}</p>`)}</section>
       ${m.demande ? decision(m) : html`<section class="panneau pile"><h3>${e.fini ? 'L’arche. C’est fait.' : e.abandon ? 'La course s’arrête ici.' : 'Ce que tu ressens'}</h3><p style="font-size:19px">${sensations(m)}</p>
         <div class="rang entre">${boutons(VITESSES, String(vitesse), id => { vitesse = +id; }, 'Vitesse du temps')}<div class="rang"><button class="btn" @click=${() => { pause = !pause; }}>${pause ? 'Reprendre' : 'Pause'}</button><button class="lien" @click=${() => { garder(); aller('menu'); }}>Menu</button><button class="lien" @click=${() => { sortie = true; }}>Abandonner</button></div></div></section>`}</div></div>

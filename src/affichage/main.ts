@@ -11,7 +11,7 @@ import { ecranBilan } from './bilan';
 import { arreter, ecranCourse, enCours, lancer, touche } from './course';
 import { decor, portrait } from './dessins';
 import { aller, jeu, maj } from './jeu';
-import { ecranPlan, ecranPreparation } from './preparation';
+import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine } from './preparation';
 import { exporter, importer } from './sauvegarde';
 
 const TENUES = ['#e4572e', '#2a9d8f', '#f2b632', '#5b6ee1', '#d6508b'], PEAUX = ['#f3cba8', '#dca37a', '#a86f48', '#6b4430'], COIFFURES = ['court', 'long', 'boucle', 'casquette'], NOMS = ['Court', 'Long', 'Bouclé', 'Casquette'];
@@ -19,7 +19,7 @@ const neuf = { prenom: '', tenue: TENUES[0], peau: PEAUX[1], coiffure: 'court', 
 
 function finDeCourse(m: MoteurCourse) {
   const p = jeu.partie!, k = p.carriere, r = m.resultat();
-  const bilan = analyser(m.e, r, { comp: k.compDebut, forme: k.formeDebut });
+  const bilan = analyser(m.e, r, { depart: k.depart, orientation: k.orientation!, journal: k.journal });
   encaisserCourse(k, r); p.fin = { resultat: r, bilan }; p.course = null;
   maj(); window.scrollTo(0, 0);
 }
@@ -35,7 +35,7 @@ const creation = () => {
   return html`<div class="page"><section class="panneau pile"><h2>Qui prend le départ ?</h2><div class="preparation creation">
     <div class="pile">${portrait(neuf)}${rond(TENUES, 'tenue', 'Tenue')}${rond(PEAUX, 'peau', 'Peau')}<div><p class="doux">Cheveux</p><div class="choix">${COIFFURES.map((c, i) => html`<button class=${neuf.coiffure === c ? 'pris' : ''} aria-pressed=${neuf.coiffure === c} @click=${() => { neuf.coiffure = c; red(); }}>${NOMS[i]}</button>`)}</div></div></div>
     <div class="pile"><label>Prénom<input type="text" maxlength="16" autocomplete="off" .value=${neuf.prenom} @input=${(e: Event) => { neuf.prenom = (e.target as HTMLInputElement).value; red(); }}></label>
-      <h3>Son passé sportif</h3><div class="cartes">${PASSES.map(p => html`<button class="carte ${neuf.passe === p.id ? 'pris' : ''}" aria-pressed=${neuf.passe === p.id} @click=${() => { neuf.passe = p.id; red(); }}><b>${p.nom}</b><span class="petit doux">${p.detail}</span></button>`)}</div>
+      <h3>Sa vie d’avant le trail</h3><div class="cartes cinq">${PASSES.map(p => html`<button class="carte ${neuf.passe === p.id ? 'pris' : ''}" aria-pressed=${neuf.passe === p.id} @click=${() => { neuf.passe = p.id; red(); }}><b>${p.nom}</b><span class="petit doux">${p.detail}</span><span class="petit bien">${p.plus}</span><span class="petit mal">${p.moins}</span><span class="petit doux">${p.vie.argent} € en poche</span></button>`)}</div>
       <div><h3>Son tempérament</h3><p class="doux petit">Il décide de ce qui l’use et de ce qui le relance en course.</p></div><div class="cartes">${Object.values(TEMPERAMENTS).map(t => html`<button class="carte ${neuf.temperament === t.id ? 'pris' : ''}" aria-pressed=${neuf.temperament === t.id} @click=${() => { neuf.temperament = t.id; red(); }}><b>${t.nom}</b><span class="petit bien">${t.force}</span><span class="petit mal">${t.faille}</span></button>`)}</div>
       ${jeu.partie ? html`<p class="mal">Commencer efface la carrière de ${jeu.partie.carriere.coureur.prenom}. Tu peux l’exporter avant, dans les options.</p>` : nothing}
       <div class="rang"><button class="btn or" ?disabled=${!pret} @click=${() => { jeu.partie = { carriere: nouvelleCarriere({ ...neuf, prenom: neuf.prenom.trim(), temperament: neuf.temperament as TemperamentId, graine: (Math.random() * 2 ** 31) | 0 }), course: null, fin: null }; jeu.ecran = 'jeu'; maj(); window.scrollTo(0, 0); }}>Commencer la saison</button><button class="lien" @click=${() => aller('menu')}>Retour</button></div></div></div></section></div>`;
@@ -49,8 +49,10 @@ const credits = () => html`<div class="page" style="max-width:760px"><section cl
 const ecranJeu = () => {
   const k = jeu.partie?.carriere;
   if (!k) return menu();
-  if (k.phase === 'preparation') return ecranPreparation(k);
-  if (k.phase === 'plan') return ecranPlan(k, () => { k.phase = 'course'; maj(); lancer(finDeCourse); window.scrollTo(0, 0); });
+  if (k.phase === 'orientation') return ecranOrientation(k);
+  if (k.phase === 'semaine') return ecranSemaine(k);
+  if (k.phase === 'compte-rendu') return ecranCompteRendu(k);
+  if (k.phase === 'materiel') return ecranMateriel(k, () => { k.phase = 'course'; maj(); lancer(finDeCourse); window.scrollTo(0, 0); });
   if (k.phase === 'course') return ecranCourse();
   return ecranBilan(k);
 };

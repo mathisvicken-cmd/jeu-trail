@@ -1,10 +1,10 @@
-import type { Carriere } from '../simulation/carriere';
 import type { Bilan } from '../simulation/bilan';
+import type { Carriere } from '../simulation/carriere';
 import type { ResultatCourse } from '../simulation/course';
 import type { Decisions } from '../simulation/types';
 export interface Partie { carriere: Carriere; course: { t: number; decisions: Decisions } | null; fin: { resultat: ResultatCourse; bilan: Bilan } | null }
-const CLE = 'encore-un-col:v1';
-const valide = (p: unknown): p is Partie => { const c = (p as Partie | null)?.carriere; return !!c && c.version === 1 && !!c.coureur?.comp && Array.isArray(c.consigne?.jours) && c.consigne.jours.length === 7; };
+const CLE = 'encore-un-col:v2';
+const valide = (p: unknown): p is Partie => { const c = (p as Partie | null)?.carriere; return !!c && c.version === 2 && !!c.coureur?.comp && !!c.depart && Array.isArray(c.journal); };
 export function lire(): Partie | null {
   try { const p = JSON.parse(localStorage.getItem(CLE) ?? 'null'); return valide(p) ? p : null; } catch { return null; }
 }

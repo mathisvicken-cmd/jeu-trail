@@ -1,65 +1,128 @@
 import { COURSES } from '../donnees/courses';
-import { EVENEMENTS_VIE } from '../donnees/evenementsVie';
+import { CARTE, CARTES, type CarteVie, type ChoixVie, type EffetVie } from '../donnees/cartesVie';
+import { CHAUSSURES } from '../donnees/materiel';
+import { ORIENTATIONS, SEMAINE_LEGERE } from '../donnees/orientations';
 import { PASSES } from '../donnees/competences';
 import { borner, tirage } from './alea';
 import { tirerMeteo, type ResultatCourse } from './course';
-import { vivreSemaine, type BilanSemaine, type ConsigneSemaine } from './entrainement';
-import type { Comp, Competences, Coureur, Sac, TemperamentId } from './types';
+import { vivreSemaine } from './entrainement';
+import type { Comp, Coureur, Sac, TemperamentId } from './types';
 
-export const SEMAINES_INITIALES = 8, SEMAINES_RATTRAPAGE = 4;
-export interface Carriere {
-  version: 1; graine: number; coureur: Coureur; courseId: string;
-  semaine: number; semaines: number; tentative: number;
-  compDebut: Competences; formeDebut: number;
-  consigne: ConsigneSemaine; evenement: string | null; vus: string[];
-  dernier: BilanSemaine | null; reponse: string | null;
-  sac: Sac; dejeuner: string; objectif: string; plan: Record<string, string>;
-  phase: 'preparation' | 'plan' | 'course' | 'bilan' | 'reussite';
+export const SEMAINES_INITIALES = 8, SEMAINES_RATTRAPAGE = 4, SALAIRE = 11;
+export const PLACES_DE_BASE = 3;
+/** Ce que la semaine a changé, pour l'afficher sans phrase inventée. */
+export interface CompteRendu { qui: string; choix: string; texte: string; avant: Record<Jauge, number>; apres: Record<Jauge, number>; gains: Partial<Record<Comp, number>>; notes: string[]; intensite: number }
+export const JAUGES = ['sante', 'moral', 'sommeil', 'proches', 'travail', 'argent', 'conges'] as const;
+export type Jauge = (typeof JAUGES)[number];
+
+/** Tout ce qui fait avancer la préparation : sert à jouer, et à rejouer « et si j'avais choisi l'autre ? ». */
+export interface Prepa {
+  graine: number; tentative: number; coureur: Coureur; semaine: number; semaines: number; orientation: string | null; conges: number;
+  carte: string | null; vus: string[]; suites: { id: string; semaine: number }[];
+  journal: { carte: string; choix: number }[];
+}
+export interface Carriere extends Prepa {
+  version: 2; courseId: string; phase: 'orientation' | 'semaine' | 'compte-rendu' | 'materiel' | 'course' | 'bilan' | 'reussite';
+  depart: Prepa; rendu: CompteRendu | null; sac: Sac; dejeuner: string; objectif: string;
   historique: { tentative: number; temps: number | null; place: number | null; valide: boolean }[];
 }
 export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; temperament: TemperamentId; passe: string; graine: number }): Carriere {
   const passe = PASSES.find(x => x.id === p.passe) ?? PASSES[0];
   const coureur: Coureur = {
     prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, temperament: p.temperament, comp: { ...passe.comp },
-    forme: passe.forme, fatigue: passe.forme, casse: 6, moral: 62, sommeil: 66, proches: 62, travail: 50, argent: 150, blessure: null,
-    chaussures: { placard: 380 }, objets: [], testes: [], reperages: 0, masse: 68,
+    forme: passe.forme, fatigue: passe.forme, casse: 8, ...passe.vie, blessure: null,
+    chaussures: { placard: 380 }, objets: [], testes: ['compote'], reperages: 0, masse: 68,
   };
-  return {
-    version: 1, graine: p.graine, coureur, courseId: 'melezes', semaine: 0, semaines: SEMAINES_INITIALES, tentative: 1,
-    compDebut: { ...coureur.comp }, formeDebut: coureur.forme,
-    consigne: { jours: ['repos', 'footing', 'repos', 'renfo', 'repos', 'footing', 'proches'], chaussures: 'placard', aliment: 'compote' },
-    evenement: null, vus: [], dernier: null, reponse: null,
-    sac: { chaussures: 'placard', objets: [], eau: 500, aliments: { gel: 0, compote: 1, barre: 0 } }, dejeuner: 'habituel', objectif: 'valider', plan: {},
-    phase: 'preparation', historique: [],
-  };
+  const prepa: Prepa = { graine: p.graine, tentative: 1, coureur, semaine: 0, semaines: SEMAINES_INITIALES, orientation: null, conges: 2, carte: null, vus: [], suites: [], journal: [] };
+  return { ...prepa, version: 2, courseId: 'melezes', phase: 'orientation', depart: structuredClone(prepa), rendu: null, sac: { chaussures: 'placard', objets: [], eau: 500, aliments: { gel: 0, compote: 0, barre: 0 } }, dejeuner: '', objectif: 'valider', historique: [] };
 }
 export const courseDe = (k: Carriere) => COURSES[k.courseId];
 export const graineCourse = (k: Carriere) => (k.graine + k.tentative * 7919) >>> 0;
 export const meteoDe = (k: Carriere) => tirerMeteo(courseDe(k), graineCourse(k));
 
-export function finirSemaine(k: Carriere): void {
-  const derniere = k.semaine === k.semaines - 1;
-  const consigne = derniere ? { ...k.consigne, jours: [...k.consigne.jours.slice(0, 6), 'repos'] } : k.consigne;
-  k.dernier = vivreSemaine(k.coureur, consigne, k.graine, `t${k.tentative}s${k.semaine}`);
-  k.reponse = null;
-  k.semaine++;
-  if (k.semaine >= k.semaines) { k.phase = 'plan'; return; }
-  // Un événement de vie deux semaines sur trois environ.
-  if (tirage(k.graine, `vie:${k.tentative}:${k.semaine}`) < 0.68) {
-    if (k.vus.length >= EVENEMENTS_VIE.length) k.vus = [];
-    const reste = EVENEMENTS_VIE.filter(e => !k.vus.includes(e.id));
-    k.evenement = reste[Math.floor(tirage(k.graine, `quoi:${k.tentative}:${k.semaine}`) * reste.length)].id;
-    k.vus.push(k.evenement);
-  }
+/** Santé affichée : jambes, fatigue, sommeil et blessure en un seul chiffre. */
+export function sante(c: Coureur): number {
+  const surcharge = Math.max(0, c.fatigue - Math.max(c.forme, 22));
+  return Math.round(borner(100 - c.casse - surcharge * 1.3 - Math.max(0, 72 - c.sommeil) * 0.8 - (c.blessure ? 30 : 0), 0, 100));
 }
-export function repondreVie(k: Carriere, n: number): void {
-  const ef = EVENEMENTS_VIE.find(e => e.id === k.evenement)!.choix[n].effet, c = k.coureur;
+const jauges = (k: Prepa): Record<Jauge, number> => ({ sante: sante(k.coureur), moral: Math.round(k.coureur.moral), sommeil: Math.round(k.coureur.sommeil), proches: Math.round(k.coureur.proches), travail: Math.round(k.coureur.travail), argent: k.coureur.argent, conges: k.conges });
+
+const jouable = (id: string, k: Prepa) => { const c = CARTE[id]; return !c.condition || c.condition(k as Carriere); };
+/** Choisit la carte de la semaine : conséquence attendue, puis urgence, puis tirage parmi les cartes neuves. */
+export function tirerCarte(k: Prepa): string {
+  const cle = `carte:${k.tentative}:${k.semaine}`, neuves = (l: typeof CARTES) => l.filter(c => !k.vus.includes(c.id) && jouable(c.id, k));
+  const du = k.suites.findIndex(s => s.semaine <= k.semaine);
+  if (du >= 0) return k.suites.splice(du, 1)[0].id;
+  if (k.tentative === 1 && k.semaine === 1) return 'chaussures';
+  const urg = neuves(CARTES.filter(c => c.urgence && !c.seulementSuite));
+  if (urg.length && k.semaine > 1) return urg[0].id;
+  if (k.semaine >= 2 && k.semaine <= k.semaines - 3 && !k.coureur.reperages && !k.vus.includes('reperage') && tirage(k.graine, cle + ':rep') < 0.45) return 'reperage';
+  let l = neuves(CARTES.filter(c => !c.urgence && !c.seulementSuite && c.id !== 'chaussures'));
+  if (!l.length) l = CARTES.filter(c => !c.urgence && !c.seulementSuite && jouable(c.id, k) && c.id !== k.vus.at(-1));
+  return l[Math.floor(tirage(k.graine, cle) * l.length)].id;
+}
+export function choisirOrientation(k: Carriere, id: string): void { k.orientation = id; k.carte = tirerCarte(k); k.phase = 'semaine'; }
+export const payable = (k: Prepa, n: number): boolean => { const c = CARTE[k.carte!].choix[n].cout; return (c?.argent ?? 0) <= Math.max(0, k.coureur.argent) && (c?.conges ?? 0) <= k.conges; };
+
+function appliquer(k: Prepa, ef: EffetVie): void {
+  const c = k.coureur;
   for (const q of ['moral', 'proches', 'travail', 'sommeil', 'casse'] as const) c[q] = borner(c[q] + (ef[q] ?? 0), 0, 100);
-  c.fatigue = Math.max(0, c.fatigue + (ef.fatigue ?? 0));
-  c.argent += ef.argent ?? 0;
-  for (const [q, v] of Object.entries(ef.comp ?? {}) as [Comp, number][]) c.comp[q] = borner(c.comp[q] + v, 0, 100);
-  k.reponse = ef.texte; k.evenement = null;
+  c.fatigue = Math.max(0, c.fatigue + (ef.fatigue ?? 0)); c.argent += ef.argent ?? 0; k.conges += ef.conges ?? 0;
+  for (const [q, v] of Object.entries(ef.comp ?? {}) as [Comp, number][]) c.comp[q] = borner(c.comp[q] + v * Math.pow(1 - c.comp[q] / 100, 0.8), 0, 100);
+  if (ef.reperage) c.reperages++;
+  if (ef.teste && !c.testes.includes(ef.teste)) c.testes.push(ef.teste);
+  if (ef.chaussure) c.chaussures[ef.chaussure] ??= 0;
+  if (ef.suite) k.suites.push({ id: ef.suite.id, semaine: k.semaine + ef.suite.dans });
 }
+/** Chaussures d'entraînement : les moins usées parmi celles qu'on possède. */
+const pourCourir = (c: Coureur) => Object.keys(c.chaussures).reduce((a, b) => (c.chaussures[b] / CHAUSSURES.find(x => x.id === b)!.vie < c.chaussures[a] / CHAUSSURES.find(x => x.id === a)!.vie ? b : a));
+
+const SEMAINE_CALME: CarteVie = { id: 'calme', qui: '', texte: '', choix: [] };
+/** Joue un choix, puis la semaine d'entraînement qui va avec. `-1` : une semaine sans événement. */
+export function choisirCarte(k: Prepa, n: number): CompteRendu {
+  const carte = n < 0 ? SEMAINE_CALME : CARTE[k.carte!], ch: ChoixVie = carte.choix[n] ?? { nom: '', effet: { texte: '' } }, c = k.coureur, avant = jauges(k), o = ORIENTATIONS.find(x => x.id === k.orientation) ?? ORIENTATIONS[3];
+  const cle = `t${k.tentative}s${k.semaine}`;
+  c.argent -= ch.cout?.argent ?? 0; k.conges -= ch.cout?.conges ?? 0;
+  const ef = ch.rate && tirage(k.graine, `${cle}:${carte.id}:rate`) < ch.rate.chance ? ch.rate.effet : ch.effet;
+  appliquer(k, ef);
+  k.vus.push(carte.id); k.journal.push({ carte: carte.id, choix: n });
+
+  const derniere = k.semaine === k.semaines - 1, phase = k.semaine % 4;
+  // Trame : montée en charge sur trois semaines, puis une semaine plus légère ; la dernière est toujours un affûtage.
+  const jours = derniere ? SEMAINE_LEGERE : phase === 2 ? o.forte : o.normale;
+  const charge = (ef.charge ?? 1) * (derniere ? 0.8 : k.tentative === 1 && k.semaine === 0 ? 0.75 : phase === 3 ? 0.75 : 1);
+  const b = vivreSemaine(c, { jours, chaussures: pourCourir(c), aliment: 'compote', charge, progres: (ef.progres ?? 1) * (0.55 + 0.45 * borner(c.moral / 65, 0, 1.3)) * (1 - Math.max(0, 62 - c.sommeil) * 0.008) }, k.graine, cle);
+  for (const q of ['proches', 'travail', 'sommeil', 'moral'] as const) c[q] = borner(c[q] + (derniere ? Math.max(0, o.vie[q]) : o.vie[q]), 0, 100);
+  c.travail += (55 - c.travail) * 0.08;
+  if (c.travail >= 28) c.argent += SALAIRE; else b.notes.push('Au travail, ça coince : pas de prime cette semaine.');
+  k.semaine++; k.carte = null;
+  return { qui: carte.qui, choix: ch.nom, texte: ef.texte, avant, apres: jauges(k), gains: b.gains, notes: b.notes, intensite: charge };
+}
+export function vivre(k: Carriere, n: number): void { k.rendu = choisirCarte(k, n); k.phase = 'compte-rendu'; }
+export function suite(k: Carriere): void {
+  k.rendu = null;
+  if (k.semaine >= k.semaines) { k.phase = 'materiel'; k.sac.chaussures = pourCourir(k.coureur); return; }
+  k.carte = tirerCarte(k); k.phase = 'semaine';
+}
+
+/**
+ * Rejoue la préparation avec une seule différence : mêmes semaines, mêmes événements, sinon l'écart mesuré
+ * mélangerait le choix et le hasard des cartes suivantes. Seule exception : une conséquence que l'autre choix évite disparaît.
+ */
+export function rejouerPrepa(depart: Prepa, orientation: string, journal: Prepa['journal'], change: { semaine: number; choix: number } | null): Coureur {
+  const k = structuredClone(depart);
+  k.orientation = orientation;
+  const evitee = change ? [CARTE[journal[change.semaine].carte].choix[journal[change.semaine].choix]].flatMap(x => [x.effet.suite?.id, x.rate?.effet.suite?.id]) : [];
+  journal.forEach((j, semaine) => {
+    if (change && semaine > change.semaine && evitee.includes(j.carte) && !k.suites.some(s => s.id === j.carte)) { choisirCarte(k, -1); return; }
+    k.carte = j.carte;
+    const n = change?.semaine === semaine ? change.choix : j.choix;
+    choisirCarte(k, payable(k, n) ? n : CARTE[j.carte].choix.findIndex((_, i) => payable(k, i)));
+  });
+  return k.coureur;
+}
+
+export const placesDuSac = (c: Coureur) => PLACES_DE_BASE + (c.objets.includes('gilet') ? 3 : 0);
 export const estValidee = (k: Carriere, r: ResultatCourse) => r.fini && r.temps <= courseDe(k).qualification;
 
 /** Ce que la course laisse derrière elle. Un échec se rejoue, après une nouvelle préparation. */
@@ -76,8 +139,11 @@ export function encaisserCourse(k: Carriere, r: ResultatCourse): void {
   k.phase = ok ? 'reussite' : 'bilan';
 }
 export function repartir(k: Carriere): void {
-  k.tentative++; k.semaine = 0; k.semaines = SEMAINES_RATTRAPAGE; k.phase = 'preparation';
   k.coureur.argent -= courseDe(k).inscription;
-  k.compDebut = { ...k.coureur.comp }; k.formeDebut = k.coureur.forme;
-  k.dernier = null; k.reponse = null; k.evenement = null; k.plan = {};
+  k.tentative++; k.semaine = 0; k.semaines = SEMAINES_RATTRAPAGE; k.conges = Math.min(3, k.conges + 1);
+  k.orientation = null; k.carte = null; k.journal = []; k.suites = []; k.rendu = null; k.dejeuner = ''; k.phase = 'orientation';
+  // La nourriture se rachète à chaque course ; le matériel reste.
+  k.sac.aliments = { gel: 0, compote: 0, barre: 0 };
+  const { graine, tentative, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal } = k;
+  k.depart = structuredClone({ graine, tentative, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal });
 }

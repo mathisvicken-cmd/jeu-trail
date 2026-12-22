@@ -18,8 +18,8 @@ export interface Temperament {
 }
 
 export interface Chaussure { id: string; nom: string; prix: number; accroche: number; amorti: number; confort: number; poids: number; vie: number; note: string }
-export interface Objet { id: string; nom: string; prix: number; poids: number; note: string }
-export interface Aliment { id: string; nom: string; glucides: number; risque: number; poids: number; note: string }
+export interface Objet { id: string; nom: string; prix: number; poids: number; places: number; note: string }
+export interface Aliment { id: string; nom: string; prix: number; glucides: number; risque: number; poids: number; note: string }
 
 export interface Section {
   nom: string; paysage: 'village' | 'foret' | 'alpage' | 'crete' | 'pierrier'; longueur: number; denivele: number;
@@ -35,7 +35,9 @@ export interface Course {
   exigences: Partial<Competences>;
   peloton: { taille: number; median: number; dispersion: number };
   climat: { tMin: number; tMax: number; pluie: number };
-  obligatoire: string[]; evenements: string[]; inscription: number;
+  inscription: number;
+  /** Vrai si des rencontres sont écrites pour les sections de ce parcours. */
+  rencontres?: boolean;
 }
 export interface Meteo { temperature: number; pluie: boolean; vent: number }
 
@@ -57,5 +59,7 @@ export interface EntreeCourse {
   coureur: Coureur; course: Course; meteo: Meteo; sac: Sac; dejeuner: string; graine: number;
 }
 export interface Option { id: string; nom: string; detail?: string }
+/** Une décision prise, avec ce qui était proposé : c'est ce que relit le bilan. */
+export interface Trace { cle: string; genre: Demande['genre']; titre: string; options: Option[]; choix: string }
 export interface Demande { cle: string; genre: 'section' | 'ravito' | 'evenement' | 'creux'; titre: string; texte: string; options: Option[]; index: number }
 export interface Message { km: number; t: number; texte: string; ton: 'info' | 'bien' | 'mal' | 'voix' }

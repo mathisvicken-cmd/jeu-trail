@@ -31,6 +31,7 @@ export const partGlucides = (part: number) => borner(0.45 + 0.8 * (part - 0.45),
 
 export function formater(s: number): string {
   const n = Math.round(Math.abs(s)), h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), r = n % 60;
+  if (n < 60) return `${n} s`;
   return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min ${String(r).padStart(2, '0')}`;
 }
 export function chrono(s: number): string {

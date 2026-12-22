@@ -8,9 +8,11 @@ Tu ne pilotes pas les jambes du coureur, tu es sa tête : tu prépares, tu chois
 
 ## La boucle de jeu
 
-1. **Préparer.** Chaque semaine, tu répartis 7 jours entre entraînement, travail, proches et repos. Tu pars d'une semaine type que tu retouches, ou tu avances jusqu'au prochain événement.
-2. **Planifier.** Profil de la course face à tes compétences, objectif, sac, allure par section, ravitaillements.
-3. **Courir.** Tu suis la course en 3D, de dos. Tu règles l'effort en continu, tu manges et bois quand tu veux, et tu réponds aux événements.
+*Revue avec Mathis après l'étape 1 : le jeu est d'abord une suite de décisions.*
+
+1. **Préparer.** Tu choisis une orientation, puis les semaines passent vite. Chacune amène une décision de la vraie vie, qui coûte toujours quelque chose et peut revenir plus tard.
+2. **S'équiper.** La veille, tu dépenses l'argent qu'il te reste, avec peu de places dans le sac. Le matériel acheté se garde d'une course à l'autre.
+3. **Courir.** La course est découpée en étapes. Au début de chacune, tu choisis ton allure, ta façon de monter ou de descendre et si tu manges. Entre les deux, des rencontres, des ravitos et des coups de mou. À l'étape 3 du projet, tout cela se verra en 3D.
 4. **Comprendre.** Le bilan donne les minutes gagnées ou perdues par décision, avant et pendant.
 
 **Comment le bilan calcule ces minutes :** le jeu recourt la même course, avec les mêmes aléas, en changeant une seule décision. « Partir trop vite : 6 min perdues » est donc un résultat recalculé, pas une phrase toute faite. Comme les effets se combinent, le total ne tombera pas toujours juste, et le bilan le dira.

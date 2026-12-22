@@ -25,8 +25,11 @@ export const TEMPERAMENTS: Record<TemperamentId, Temperament> = {
 
 const c = (e: number, v: number, m: number, d: number, t: number, r: number, di: number, a: number, me: number, cl: number, o: number, n: number, re: number): Competences =>
   ({ endurance: e, vitesse: v, montee: m, descente: d, technique: t, renfo: r, digestion: di, allure: a, mental: me, climat: cl, orientation: o, nuit: n, recuperation: re });
-export const PASSES = [
-  { id: 'foot', nom: 'Dix ans de foot le dimanche', detail: 'Du jus, peu de patience.', comp: c(18, 33, 18, 25, 18, 27, 18, 12, 24, 20, 14, 8, 22), forme: 18 },
-  { id: 'rando', nom: 'Des étés de randonnée', detail: 'Du coffre et du pied, pas de vitesse.', comp: c(29, 16, 30, 22, 30, 21, 26, 22, 28, 27, 32, 14, 23), forme: 18 },
-  { id: 'bureau', nom: 'Une chaise de bureau, surtout', detail: 'Tout à construire. Partie plus difficile.', comp: c(16, 17, 14, 16, 14, 13, 20, 18, 28, 18, 18, 8, 20), forme: 11 },
-] as const;
+type Vie = { argent: number; sommeil: number; proches: number; travail: number; moral: number };
+export const PASSES: { id: string; nom: string; detail: string; plus: string; moins: string; comp: Competences; forme: number; vie: Vie }[] = [
+  { id: 'foot', nom: 'Dix ans de foot le dimanche', detail: 'Du jus, des copains, peu de patience.', plus: 'Vitesse, muscles', moins: 'Endurance, gestion d’allure', comp: c(18, 33, 18, 25, 18, 27, 18, 12, 24, 20, 14, 8, 22), forme: 18, vie: { argent: 80, sommeil: 66, proches: 60, travail: 55, moral: 60 } },
+  { id: 'rando', nom: 'Des étés de randonnée', detail: 'Du coffre et le pied sûr. Courir, en revanche…', plus: 'Endurance, montée, terrain', moins: 'Vitesse', comp: c(29, 16, 30, 22, 30, 21, 26, 22, 28, 27, 32, 14, 23), forme: 18, vie: { argent: 85, sommeil: 70, proches: 55, travail: 55, moral: 64 } },
+  { id: 'velo', nom: 'Cycliste du samedi', detail: 'Un cœur énorme. Des chevilles en porcelaine.', plus: 'Endurance, puissance en côte', moins: 'Descente, technique, compte en banque', comp: c(34, 25, 29, 14, 13, 21, 25, 25, 27, 24, 18, 8, 25), forme: 23, vie: { argent: 35, sommeil: 68, proches: 48, travail: 55, moral: 60 } },
+  { id: 'parent', nom: 'Parent de jumeaux', detail: 'Courir après quelqu’un, tu fais ça toute la journée.', plus: 'Mental, proches', moins: 'Sommeil, argent', comp: c(20, 23, 20, 21, 19, 24, 22, 24, 44, 24, 20, 26, 26), forme: 15, vie: { argent: 50, sommeil: 45, proches: 80, travail: 48, moral: 62 } },
+  { id: 'bureau', nom: 'Une chaise de bureau, surtout', detail: 'Tout à construire, mais les moyens de s’équiper.', plus: 'Argent, travail stable', moins: 'Tout le reste. Départ difficile', comp: c(19, 22, 18, 20, 18, 17, 20, 20, 28, 18, 18, 8, 21), forme: 13, vie: { argent: 190, sommeil: 62, proches: 58, travail: 72, moral: 55 } },
+];

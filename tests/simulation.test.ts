@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { courir, MoteurCourse, reponseParDefaut } from '../src/simulation/course';
 import { analyser } from '../src/simulation/bilan';
 import { coutCourse, coutMarche } from '../src/simulation/physio';
-import { encaisserCourse, finirSemaine, estValidee, repartir } from '../src/simulation/carriere';
+import { encaisserCourse, estValidee, repartir, rejouerPrepa } from '../src/simulation/carriere';
+import { vivreSemaine } from '../src/simulation/entrainement';
+import { CARTES } from '../src/donnees/cartesVie';
+import { ORIENTATIONS } from '../src/donnees/orientations';
+import { ACTIVITE } from '../src/donnees/entrainement';
 import { MELEZES } from '../src/donnees/courses/melezes';
 import { EVENEMENTS } from '../src/donnees/evenementsCourse';
 import type { Decisions, TemperamentId } from '../src/simulation/types';
-import { efforts, entraine, entree, EQUILIBRE, GRAINES, LONGUE, mediane, moyenne, preparer, RIEN, TYPE, uni } from './outils';
+import { creer, jouerPrepa, efforts, entraine, entree, EQUILIBRE, GRAINES, LONGUE, mediane, moyenne, preparer, RIEN, TYPE, uni } from './outils';
 
 const SAGE = efforts('modere', 'soutenu', 'soutenu', 'soutenu', 'dur', 'bloc');
 const temps = (sem: string[], d: Decisions, o = {}) => GRAINES.map(g => courir(entree(preparer(sem, g, o)), d).temps);
@@ -34,15 +38,16 @@ describe('la préparation compte', () => {
     for (const passe of ['foot', 'rando', 'bureau']) expect(moyenne(temps(RIEN, SAGE, { passe })) - moyenne(temps(EQUILIBRE, SAGE, { passe }))).toBeGreaterThan(300);
   });
   it('sans entraînement la course n’est pas validée, avec une bonne préparation elle le devient souvent', () => {
-    const ok = (s: string[]) => temps(s, SAGE).filter(t => t <= MELEZES.qualification).length / GRAINES.length;
-    expect(ok(RIEN)).toBe(0); expect(ok(EQUILIBRE)).toBeGreaterThan(0.4);
+    const part = (l: number[]) => l.filter(t => t <= MELEZES.qualification).length / l.length;
+    expect(part(temps(RIEN, SAGE))).toBe(0);
+    expect(part(GRAINES.map(g => courir(entree(jouerPrepa(creer(g, { passe: 'rando' }), 'pente', l => l[0])), SAGE).temps))).toBeGreaterThan(0.4);
   });
   it('trop charger blesse plus souvent', () => {
     const b = (s: string[]) => Array.from({ length: 120 }, (_, i) => preparer(s, 3000 + i * 13)).filter(k => k.coureur.blessure).length;
     expect(b(Array(8).fill('grosse'))).toBeGreaterThan(b(EQUILIBRE) * 1.5);
   });
   it('la progression ralentit près de 100', () => {
-    const gain = (niveau: number) => { const k = preparer([], 1); k.coureur.comp.endurance = niveau; k.consigne.jours = [...TYPE.equilibree]; finirSemaine(k); return k.coureur.comp.endurance - niveau; };
+    const gain = (niveau: number) => { const k = preparer([], 1); k.coureur.comp.endurance = niveau; vivreSemaine(k.coureur, { jours: TYPE.equilibree, chaussures: 'placard', aliment: 'compote' }, 1, 'x'); return k.coureur.comp.endurance - niveau; };
     expect(gain(20)).toBeGreaterThan(1.5); expect(gain(90)).toBeLessThan(0.3);
   });
 });
@@ -115,20 +120,44 @@ describe('le corps fixe le plafond, la tête décide de ce qu’on en tire', () 
   });
 });
 
+describe('préparation par choix', () => {
+  const premier = (l: number[]) => l[0], dernier = (l: number[]) => l.at(-1)!;
+  it('les choix de vie changent le temps de course, à orientation égale', () => {
+    const ecarts = GRAINES.map(g => Math.abs(courir(entree(jouerPrepa(creer(g), 'pente', premier)), SAGE).temps - courir(entree(jouerPrepa(creer(g), 'pente', dernier)), SAGE).temps));
+    expect(mediane(ecarts)).toBeGreaterThan(40);
+  });
+  it('aucune orientation ne domine pour tous les passés', () => {
+    const meilleure = (passe: string) => { const t = ORIENTATIONS.map(o => moyenne(GRAINES.map(g => courir(entree(jouerPrepa(creer(g, { passe }), o.id, l => l[g % l.length])), SAGE).temps))); return ORIENTATIONS[t.indexOf(Math.min(...t))].id; };
+    expect(new Set(['foot', 'rando'].map(meilleure)).size).toBe(2);
+  });
+  it('toujours au moins un choix payable, même sans argent ni congé', () => {
+    for (const c of CARTES) expect(c.choix.some(x => !x.cout), c.id).toBe(true);
+  });
+  it('toutes les suites et activités citées existent', () => {
+    for (const c of CARTES) for (const x of c.choix) for (const e of [x.effet, x.rate?.effet]) if (e?.suite) expect(CARTES.some(y => y.id === e.suite!.id)).toBe(true);
+    for (const o of ORIENTATIONS) for (const j of [...o.normale, ...o.forte]) expect(ACTIVITE[j]).toBeDefined();
+  });
+  it('rejouer la préparation à l’identique redonne exactement le même coureur', () => {
+    const k = jouerPrepa(creer(77), 'tout', l => l[1] ?? l[0]);
+    expect(rejouerPrepa(k.depart, 'tout', k.journal, null)).toEqual(k.coureur);
+  });
+});
+
 describe('carrière et bilan', () => {
   it('un échec bloque la suite, garde l’acquis et relance une préparation', () => {
     const k = preparer(RIEN, 4), r = courir(entree(k), SAGE);
     expect(estValidee(k, r)).toBe(false);
     encaisserCourse(k, r); expect(k.phase).toBe('bilan');
     const e = k.coureur.comp.endurance; repartir(k);
-    expect(k).toMatchObject({ phase: 'preparation', tentative: 2, semaine: 0, courseId: 'melezes' });
+    expect(k).toMatchObject({ phase: 'orientation', tentative: 2, semaine: 0, courseId: 'melezes' });
     expect(k.coureur.comp.endurance).toBe(e);
   });
   it('le bilan accuse un départ à bloc et mesure l’entraînement', () => {
-    const k = preparer(EQUILIBRE, 12), e = entree(k), r = courir(e, efforts('bloc', 'bloc', 'dur', 'soutenu', 'soutenu', 'soutenu'));
-    const b = analyser(e, r, { comp: k.compDebut, forme: k.formeDebut });
-    expect(b.entrainement!).toBeGreaterThan(200);
-    expect(b.lignes.some(l => l.titre.startsWith('Effort') && l.ecart > 10)).toBe(true);
+    const k = jouerPrepa(creer(12), 'fond', l => l[0]), e = entree(k), r = courir(e, efforts('bloc', 'bloc', 'dur', 'soutenu', 'soutenu', 'soutenu'));
+    const b = analyser(e, r, { depart: k.depart, orientation: 'fond', journal: k.journal });
+    expect(b.entrainement!).toBeGreaterThan(60);
+    expect(b.lignes.some(l => l.quand === 'vie')).toBe(true);
+    expect(b.lignes.some(l => l.titre.startsWith('Allure') && l.ecart > 10)).toBe(true);
   });
 });
 
@@ -136,10 +165,13 @@ describe('données', () => {
   it('sections, événements et défauts sont cohérents', () => {
     expect(MELEZES.sections.reduce((a, s) => a + s.longueur, 0)).toBe(10400);
     expect(MELEZES.sections.reduce((a, s) => a + s.denivele, 0)).toBe(0);
-    for (const id of MELEZES.evenements) {
-      const ev = EVENEMENTS[id];
-      expect(ev.section).toBeLessThan(MELEZES.sections.length);
-      expect(ev.choix.some(c => c.id === ev.defaut)).toBe(true);
+    for (const ev of Object.values(EVENEMENTS)) {
+      expect(ev.sections.every(x => x < MELEZES.sections.length)).toBe(true);
+      expect(ev.choix.some(c => c.id === ev.defaut && !c.besoin)).toBe(true);
     }
+  });
+  it('deux courses ne font pas les mêmes rencontres', () => {
+    const vues = GRAINES.map(g => courir(entree(preparer(EQUILIBRE, g)), SAGE).journal.filter(j => j.genre === 'evenement').map(j => j.cle).join());
+    expect(new Set(vues).size).toBeGreaterThan(12);
   });
 });

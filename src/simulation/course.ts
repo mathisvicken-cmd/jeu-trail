@@ -3,7 +3,7 @@ import { EFFICACITE, EVENEMENTS, REMEDES, SIGNES, type Effet } from '../donnees/
 import { TEMPERAMENTS } from '../donnees/competences';
 import { borner, cloche, tirage } from './alea';
 import { coutCourse, coutMarche, dureeTenable, partGlucides, partTenable, vitesseCourse, vitesseMarche, vma } from './physio';
-import type { Cause, Decisions, Demande, EntreeCourse, Meteo, Message, Course } from './types';
+import type { Cause, Decisions, Demande, EntreeCourse, Meteo, Message, Course, Trace } from './types';
 
 export const EFFORTS = [
   { id: 'facile', nom: 'Facile', detail: 'Tu peux raconter ta vie', part: 0.64 },
@@ -60,7 +60,7 @@ export interface EtatCourse {
   chutes: number; aliments: Record<string, number>;
   fini: boolean; abandon: string | null;
 }
-export interface ResultatCourse { fini: boolean; abandon: string | null; temps: number; place: number; etat: EtatCourse; messages: Message[]; trace: Echantillon[]; passages: number[]; decisions: Decisions }
+export interface ResultatCourse { fini: boolean; abandon: string | null; temps: number; place: number; etat: EtatCourse; messages: Message[]; trace: Echantillon[]; passages: number[]; decisions: Decisions; journal: Trace[] }
 
 const PAS = 20;
 
@@ -71,6 +71,8 @@ export class MoteurCourse {
   readonly messages: Message[] = [];
   readonly trace: Echantillon[] = [];
   readonly passages: number[] = [];
+  readonly journal: Trace[] = [];
+  private rencontres: { id: string; section: number; position: number }[] = [];
   readonly total: number;
   demande: Demande | null = null;
   private stress: Record<Cause, number> = { depart: 0, energie: 0, froid: 0, chaleur: 0, solitude: 0, montee: 0, ventre: 0 };
@@ -98,13 +100,31 @@ export class MoteurCourse {
     const poids = (OBJETS.filter(o => e.sac.objets.includes(o.id)).reduce((a, o) => a + o.poids, 350)
       + ALIMENTS.reduce((a, x) => a + x.poids * (e.sac.aliments[x.id] ?? 0), 0) + e.sac.eau) / 1000 + ((ch.poids - 560) / 1000) * 4;
     this.cout = 1 + poids / c.masse;
-    const jour = borner((c.forme - c.fatigue) * 0.0028, -0.09, 0.02) - Math.max(0, 62 - (c.sommeil + dej.sommeil)) * 0.0007 - (c.blessure ? 0.09 : 0);
+    const jour = borner((c.forme - c.fatigue) * 0.0028, -0.09, 0.02) - Math.max(0, 70 - (c.sommeil + dej.sommeil)) * 0.0013 - Math.max(0, c.casse - 10) * 0.0009 - (c.blessure ? 0.09 : 0);
     const chaud = Math.max(0, e.meteo.temperature - 14) * 0.0042 * (1.35 - c.comp.climat / 100) * (e.sac.objets.includes('casquette') ? 0.75 : 1);
     this.puissance = (vma(c.comp) / 3.6) * 3.6 * (1 + jour) * (1 - chaud) * (1 + 0.012 * cloche(e.graine, 'forme-du-jour'));
     this.tenue = 0.92 + Math.min(0.4, c.forme / 110);
     this.estime = e.course.peloton.median;
+    this.tirerRencontres();
     this.dire(e.course.sections[0].texte);
   }
+  /** Qui croise-t-on, et où ? Tiré une fois pour la course : une ou deux rencontres par section. */
+  private tirerRencontres() {
+    const pris = new Set<string>(), sections = this.e.course.sections;
+    // Les rencontres sont écrites pour les Mélèzes ; un autre parcours (les tests) n'en a pas.
+    if (!this.e.course.rencontres) return;
+    sections.forEach((s, i) => {
+      const ici = Object.values(EVENEMENTS).filter(ev => ev.sections.includes(i));
+      for (const ev of ici) if (ev.fixe !== undefined) this.rencontres.push({ id: ev.id, section: i, position: ev.fixe });
+      // Conditions connues dès le départ filtrées ici ; les autres sont revues sur place.
+      const depart = { ...this.contexte(), eau: 1000, decisions: { 'ev:rival': 'laisser' } };
+      const tires = ici.filter(ev => ev.fixe === undefined && !pris.has(ev.id) && (!ev.condition || ev.condition(depart)))
+        .sort((a, b) => tirage(this.e.graine, `rencontre:${a.id}`) - tirage(this.e.graine, `rencontre:${b.id}`))
+        .slice(0, s.longueur >= 1600 && i < sections.length - 1 ? 2 : 1);
+      tires.forEach((ev, n) => { pris.add(ev.id); this.rencontres.push({ id: ev.id, section: i, position: tires.length === 2 ? [0.3, 0.65][n] : 0.5 }); });
+    });
+  }
+  private contexte() { return { coureur: this.e.coureur, meteo: this.e.meteo, sac: this.e.sac, decisions: this.decisions, eau: this.etat.eau, reserve: this.etat.reserve }; }
 
   chaussure() { return CHAUSSURES.find(c => c.id === this.e.sac.chaussures) ?? CHAUSSURES[0]; }
   private dire(texte: string, ton: Message['ton'] = 'info') { this.messages.push({ km: this.etat.d / 1000, t: this.etat.t, texte, ton }); }
@@ -136,12 +156,11 @@ export class MoteurCourse {
         options: REMEDES.filter(r => r.id !== 'manger' || this.alimentDispo()),
       };
     }
-    for (const id of this.e.course.evenements) {
+    for (const { id, section, position } of this.rencontres) {
       const ev = EVENEMENTS[id];
-      if (this.vus.has(id) || ev.section !== i || s.x < ev.position * sec.longueur) continue;
+      if (this.vus.has(id) || section !== i || s.x < position * sec.longueur) continue;
       this.vus.add(id);
-      if (ev.condition === 'mauvais-temps' && !(this.e.meteo.pluie || this.e.meteo.temperature < 10 || this.e.meteo.vent > 42)) continue;
-      if (ev.condition === 'non-repere' && this.e.coureur.reperages > 0) { this.dire('Deux sentiers, une balise de travers. Tu prends à droite sans ralentir : tu connais.', 'bien'); continue; }
+      if (ev.condition && !ev.condition(this.contexte())) continue;
       return { cle: `ev:${id}`, genre: 'evenement', titre: ev.titre, texte: ev.texte, index: i, options: ev.choix.filter(c => !c.besoin || this.e.sac.objets.includes(c.besoin)) };
     }
     if (sec.ravito && s.x >= sec.longueur - PAS * 1.5 && !this.vus.has(`ravito:${i}`)) {
@@ -175,6 +194,7 @@ export class MoteurCourse {
     const d = this.demande;
     if (!d) return;
     Object.assign(this.decisions, rep);
+    if (d.genre !== 'section') this.journal.push({ cle: d.cle, genre: d.genre, titre: d.titre, options: d.options.map(o => ({ id: o.id, nom: o.nom })), choix: rep[d.cle] });
     this.demande = null;
     const s = this.etat;
     if (d.genre === 'section') {
@@ -185,9 +205,9 @@ export class MoteurCourse {
       const r = rep[d.cle];
       const bonus = this.gens();
       if (r === 'traverser') { s.t += 4; s.moral += 2 * bonus; this.dire('Tu traverses sans t’arrêter. Les oranges te regardent partir.'); }
-      if (r === 'boire') { s.t += 25; s.eau = Math.max(s.eau, 750); s.perteEau = Math.max(0, s.perteEau - 0.3); s.moral += 4 * bonus; this.dire('Deux gobelets, une blague de la bénévole, c’est reparti.', 'bien'); }
-      if (r === 'pause') { s.t += 80; s.eau = Math.max(s.eau, 750); s.perteEau = Math.max(0, s.perteEau - 0.45); s.estomac += 20; s.reserve = Math.min(1, s.reserve + 0.03); s.moral += 7 * bonus; this.dire('Orange, fromage, orange. Dans cet ordre, sans explication.', 'bien'); }
-      if (r === 'banc') { s.t += 240; s.eau = Math.max(s.eau, 750); s.perteEau = 0; s.estomac += 25; s.reserve = Math.min(1, s.reserve + 0.07); s.froid += 8; s.moral += 6 * bonus; this.dire('Le banc a gagné quatre minutes. Il gagne toujours.'); }
+      if (r === 'boire') { s.t += 25; s.eau = Math.max(s.eau, this.e.sac.eau); s.perteEau = Math.max(0, s.perteEau - 0.3); s.moral += 4 * bonus; this.dire('Deux gobelets, une blague de la bénévole, c’est reparti.', 'bien'); }
+      if (r === 'pause') { s.t += 80; s.eau = Math.max(s.eau, this.e.sac.eau); s.perteEau = Math.max(0, s.perteEau - 0.45); s.estomac += 20; s.reserve = Math.min(1, s.reserve + 0.03); s.moral += 7 * bonus; this.dire('Orange, fromage, orange. Dans cet ordre, sans explication.', 'bien'); }
+      if (r === 'banc') { s.t += 240; s.eau = Math.max(s.eau, this.e.sac.eau); s.perteEau = 0; s.estomac += 25; s.reserve = Math.min(1, s.reserve + 0.07); s.froid += 8; s.moral += 6 * bonus; this.dire('Le banc a gagné quatre minutes. Il gagne toujours.'); }
       s.moral = borner(s.moral, 0, 100);
     } else {
       const id = d.cle.slice(3), ev = EVENEMENTS[id], ch = ev.choix.find(c => c.id === rep[d.cle]) ?? ev.choix[0];
@@ -208,6 +228,8 @@ export class MoteurCourse {
     s.reserve = borner(s.reserve + (ef.fraicheur ?? 0), 0, 1);
     s.ampoule = borner(s.ampoule + (ef.ampoule ?? 0), 0, 100);
     s.froid = borner(s.froid + (ef.froid ?? 0), 0, 100);
+    s.casse = borner(s.casse + (ef.casse ?? 0), 0, 1);
+    s.eau *= ef.eau ?? 1; s.estomac += ef.glucides ?? 0;
     if (ef.gens) this.stress.solitude *= 0.3;
     this.dire(ef.texte, ef.ton ?? 'info');
   }
@@ -275,7 +297,7 @@ export class MoteurCourse {
       if (veut) { v = vm; marche = true; }
       else if (vc < 1.35) v = vc * 0.94; // courir sous cette vitesse, c'est piétiner
     }
-    const risqueStyle = style === 'attaquer' ? 1.1 : style === 'assurer' ? 0.86 : 1;
+    const risqueStyle = style === 'attaquer' ? 1.07 + 0.0009 * k.descente : style === 'assurer' ? 0.86 : 1;
     let vMax = 9;
     if (i < -0.03) {
       vMax = (3.6 + 3.1 * k.descente / 100) * (1 - sec.technicite * (0.56 - 0.42 * k.technique / 100)) * risqueStyle * (1 - 0.24 * s.casse) * (1 - 0.2 * (1 - adherence) * sec.technicite * (meteo.pluie ? 1.6 : 1));
@@ -362,7 +384,7 @@ export class MoteurCourse {
 
   resultat(): ResultatCourse {
     const s = this.etat;
-    return { fini: s.fini, abandon: s.abandon, temps: s.t, place: s.fini ? placePour(this.e.course, s.t) : this.e.course.peloton.taille, etat: s, messages: this.messages, trace: this.trace, passages: this.passages, decisions: { ...this.decisions } };
+    return { fini: s.fini, abandon: s.abandon, temps: s.t, place: s.fini ? placePour(this.e.course, s.t) : this.e.course.peloton.taille, etat: s, messages: this.messages, trace: this.trace, passages: this.passages, journal: this.journal, decisions: { ...this.decisions } };
   }
 }
 
