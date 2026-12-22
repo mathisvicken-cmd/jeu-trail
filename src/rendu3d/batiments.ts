@@ -69,16 +69,16 @@ export interface Place { x: number; z: number; cap: number; s: number; joie: num
 /** Tout ce que les gens ont construit : village, arches, barrières, ravito. Rend aussi les places du public. */
 export function constructions(p: Parcours, t: Textures, plan: Plan, dense: number): { groupe: Group; public_: Place[] } {
   const groupe = new Group(), c = new Chantier(), public_: Place[] = []; let k = 0;
-  const poser = (s: number, d: number, tour = 0) => { const a = p.point(s, d); c.poser(a.x, p.sol(a.x, a.z), a.z, a.cap + (d > 0 ? -Math.PI / 2 : Math.PI / 2) + tour); };
+  const poser = (s: number, d: number, tour = 0) => { const a = p.point(s, d); let haut = p.sol(a.x, a.z); const milieu = haut; for (const [u, v] of [[-4.5, -4], [4.5, -4], [-4.5, 4], [4.5, 4]]) haut = Math.max(haut, p.sol(a.x + u, a.z + v)); c.poser(a.x, milieu + Math.min(1.4, (haut - milieu) * 0.6), a.z, a.cap + (d > 0 ? -Math.PI / 2 : Math.PI / 2) + tour); };
   const prises: { x: number; z: number; r: number }[] = [], libre = (s: number, d: number, r: number) => { const a = p.point(s, d); if (Math.abs(p.proche(a.x, a.z).d) < Math.abs(d) - 1.2 || prises.some(q => Math.hypot(q.x - a.x, q.z - a.z) < q.r + r)) return false; prises.push({ ...a, r }); return true; };
   for (const [a, b] of plan.villages) {
-    if (b - a > 80 && libre(a + (b - a) * 0.62, 19, 5)) { poser(a + (b - a) * 0.62, 19); clocher(c); }
+    const eglise = Math.min(a + (b - a) * 0.62, plan.depart && a < plan.depart ? plan.depart + 130 : b - 130); if (b - a > 80 && libre(eglise, 19, 5)) { poser(eglise, 19); clocher(c); }
     for (const rang of [0, 1]) for (const cote of [1, -1]) for (let s = a + 4 + 5 * hasard(cote + 2, rang, 310); s < b; s += 3) {
       k++; const l = 7.5 + 4 * hasard(k, 311), pr = 6.5 + 3 * hasard(k, 312), d = cote * ((rang ? 27 : 9.5) + pr / 2 + 5 * hasard(k, 313) ** 2 * (rang + 0.7)); if (hasard(k, 316) < (rang ? 0.5 : 0.25)) continue;
       if (!libre(s, d, Math.max(l, pr) * 0.6 + 0.4)) continue; poser(s, d, (hasard(k, 314) - 0.5) * (rang ? 0.9 : 0.16)); maison(c, k, l, pr, 1 + (hasard(k, 315) < 0.45 ? 1 : 0));
     }
     // Le public, plus serré près des arches
-    for (let s = a + 3; s < b - 2; s += 2.2 / dense) for (const cote of [1, -1]) { k++; const pres = Math.max(plan.depart ? 1 - Math.abs(s - plan.depart - 6) / 26 : 0, plan.arrivee ? 1 - Math.abs(s - plan.arrivee + 5) / 26 : 0); if (hasard(k, 320) > 0.12 + 0.75 * Math.max(0, pres)) continue; const q = p.point(s, cote * (4.35 + 0.9 * hasard(k, 321))); public_.push({ x: q.x, z: q.z, cap: q.cap - cote * (Math.PI / 2 + 0.35), s, joie: 0.4 + 0.6 * hasard(k, 322), age: hasard(k, 323) }); }
+    for (let s = a + 3; s < b - 2; s += 2.2 / dense) for (const cote of [1, -1]) { k++; const pres = Math.max(plan.depart ? 1 - Math.abs(s - plan.depart - 6) / 26 : 0, plan.arrivee ? 1 - Math.abs(s - plan.arrivee + 5) / 26 : 0); const arche = Math.min(Math.abs(s - (plan.depart ?? 1e9)), Math.abs(s - (plan.arrivee ?? 1e9))); if (hasard(k, 320) > (b - a > 200 ? 0.13 * Math.max(0, 1 - arche / 170) : 0.12) + 0.75 * Math.max(0, pres)) continue; const q = p.point(s, cote * (4.35 + 0.9 * hasard(k, 321))); public_.push({ x: q.x, z: q.z, cap: q.cap - cote * (Math.PI / 2 + 0.35), s, joie: 0.4 + 0.6 * hasard(k, 322), age: hasard(k, 323) }); }
   }
   // Ravito : la bergerie, un barnum, une table pleine
   const toile = uni('#f4ead2', 0.85), orange = uni('#f08a24', 0.55), bleu = uni('#3f8fb5', 0.5);

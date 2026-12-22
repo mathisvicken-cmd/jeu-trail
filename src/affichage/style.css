@@ -86,3 +86,6 @@ select { background: #fffaeb1f; border: 0; border-radius: 9px; padding: 8px 10px
 .direct .decision { max-height: 64vh; overflow: auto; align-self: end; justify-self: center; width: min(1080px, 100%); background: rgba(20, 33, 40, .88); padding: 16px 20px 18px; gap: 11px; } .direct .decision.creux { background: linear-gradient(#1a1f36ee, #101526f2); } .direct .decision h2 { font-size: 27px; } .direct .decision .carte { padding: 9px 13px; }
 .arche { font-size: 54px; text-shadow: 0 2px 22px #10202a; } .aide { position: absolute; top: 122px; left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; padding: 5px 14px 6px; border-radius: 10px; background: rgba(20, 33, 40, .74); font-size: 15px; pointer-events: none; } .essai .aide { position: static; translate: none; } .ips { position: absolute; top: 128px; left: 20px; font-size: 17px; text-shadow: 0 0 4px #10202a; }
 .avis3d { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; background: var(--nuit); padding: 10px 18px; border-radius: 10px; } #app .attente { position: fixed; }
+
+/* Le nuage qu'on traverse en survolant le sentier. */
+.scene3d .nuage { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(120% 90% at 30% 20%, #fff 0%, transparent 60%), radial-gradient(110% 100% at 80% 75%, #eef3f7 0%, transparent 65%), #dfe7ee; }

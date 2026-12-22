@@ -16,7 +16,7 @@ test('la position sur le sentier se retrouve depuis un point du terrain', () => 
   for (let s = 10; s < p.longueur - 10; s += 13) { const q = p.point(s, 1.5), r = p.proche(q.x, q.z); expect(Math.abs(r.s - s)).toBeLessThan(1); expect(Math.abs(r.d - 1.5)).toBeLessThan(0.2); }
 });
 test('le sol affiché est continu d’un carré de terrain à l’autre, et colle à la hauteur calculée', async () => {
-  const q = new Parcours(KILOMETRE.slice(3, 6)), g = await terrain(q, new Proxy({}, { get: () => null }) as never, false, async () => {});
+  const q = new Parcours(KILOMETRE.slice(3, 6)), g = await terrain(q, null as never, async () => {});
   // Chaque arête du maillage est partagée par deux triangles, sauf au bord extérieur : sinon, il y a un trou.
   const aretes = new Map<string, number[]>(); let trous = 0;
   g.children.forEach(m => { const b = (m as unknown as { geometry: import('three').BufferGeometry }).geometry, P = b.getAttribute('position').array, I = b.getIndex()!.array, k = (i: number) => `${Math.round(P[i * 3] * 50)},${Math.round(P[i * 3 + 2] * 50)}`; for (let i = 0; i < I.length; i++) { const c = k(I[i]), h = P[I[i] * 3 + 1]; const l = aretes.get(c); if (!l) aretes.set(c, [h]); else if (Math.abs(l[0] - h) > 0.004) trous++; } });

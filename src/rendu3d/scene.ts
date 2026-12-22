@@ -7,8 +7,8 @@ import { airs, AMBIANCES, avecBrume, Ciel, type Ambiance } from './ciel';
 import { Coureur, type Allures } from './coureur';
 import type { Allure } from './foulee';
 import { Parcours, type Troncon } from './parcours';
-import { montagnes, repeter, terrain, type Textures } from './terrain';
-import { foret, Herbe, lumiere, sousBois, type Semis } from './vegetation';
+import { matiereSol, montagnes, repeter, ruban, terrain, Zone, type Memoire, type Textures } from './terrain';
+import { foret, Herbe, lumiere, sousBois, type Plantation, type Semence, type Semis } from './vegetation';
 
 export type Qualite = 'legere' | 'normale' | 'belle';
 const REGLAGES: Record<Qualite, { pixel: number; ombre: number; herbe: number; large: number; portee: number; fin: boolean; peloton: number; foule: number }> = {
@@ -18,7 +18,7 @@ const REGLAGES: Record<Qualite, { pixel: number; ombre: number; herbe: number; l
 };
 const TEXTURES = ['sol_sentier', 'sol_foret', 'sol_pre', 'sol_roche', 'branche', 'herbe', 'ecorce', 'peau', 'peau_f', 'yeux', 'cils', 'sourcils', 'sourcils_f', 'cheveux_short02', 'cheveux_short04', 'cheveux_ponytail01', 'cheveux_braid01', 'cheveux_bob01', 'cheveux_afro01', 'route', 'mur_pierre', 'enduit', 'planches', 'toit'], DONNEES = ['sol_sentier_n', 'sol_foret_n', 'sol_pre_n', 'sol_roche_n', 'chaussure'];
 /** Un parcours à mettre en scène : le sentier, ses bornes, ses arches, ses villages, et la densité du peloton. */
-export interface Lieu { troncons: Troncon[]; graine?: number; bornes: [number, string][]; depart?: number; arrivee?: number; ravitos: number[]; villages: [number, number][]; /** Part du peloton visible autour du coureur, 0 à 1. */ monde: (s: number) => number }
+export interface Lieu { troncons: Troncon[]; graine?: number; /** Parcours à taille réelle, qui revient au départ. */ boucle?: boolean; bornes: [number, string][]; depart?: number; arrivee?: number; ravitos: number[]; villages: [number, number][]; /** Part du peloton visible autour du coureur, 0 à 1. */ monde: (s: number) => number }
 /** Le kilomètre d'essai : montée en forêt, alpage, crête, descente. */
 export const KILOMETRE: Troncon[] = [
   { longueur: 90, pente: 0.05, milieu: 'foret', virages: 0.9 }, { longueur: 170, pente: 0.2, milieu: 'foret', virages: 1.3 }, { longueur: 70, pente: 0.1, milieu: 'foret', virages: 1 },
@@ -26,6 +26,11 @@ export const KILOMETRE: Troncon[] = [
   { longueur: 200, pente: -0.17, milieu: 'alpage', virages: 1.3 }, { longueur: 90, pente: -0.08, milieu: 'foret', virages: 1 },
 ];
 export const ESSAI: Lieu = { troncons: KILOMETRE, bornes: [[40, '7'], [560, '7,5'], [1010, '8']], ravitos: [], villages: [], monde: () => 0.35 };
+/** Un lieu du parcours, prêt à montrer : le sol fin autour du sentier, ses arbres, ses pierres, son balisage. */
+export interface Fenetre { s: number; zone?: Zone; p: Parcours; sol: Group; arbres: Semence[]; pierres: Semence[]; decor: Group; trait: Mesh | null }
+/** Le vol d'un moment à l'autre : `u` va de 0 à 1, on change de lieu à `VOILE`, caché par un nuage. */
+export interface Vol { u: number; s1: number; dist: number }
+export const VOILE = 0.34;
 /** `statique` : le coureur attend debout, sur la ligne ou après l'arrivée. */
 export interface Etat { s: number; allure: Allure; statique?: boolean; joie?: number; /** -1 : on se fait doubler. 1 : on remonte. */ elan?: number }
 interface Autre { c: Coureur; s: number; v: number; d: number; dVise: number; allure: Allure; la: boolean; attente: number; /** Rejoint l'écart k1 quand le héros arrive en sR, puis suit son allure. */ role?: { sR: number; k0: number; k1: number; s0: number; apres: number; marche: boolean; d: number } }
@@ -42,37 +47,53 @@ export class Monde {
   readonly rendu: WebGLRenderer; readonly scene = new Scene(); readonly camera = new PerspectiveCamera(48, 1, 0.12, 16000);
   readonly parcours: Parcours; ambiance: Ambiance = AMBIANCES.soir; heros!: Coureur; ips = 60;
   private ciel = new Ciel(); private soleil = new DirectionalLight(); private frontale = new SpotLight('#eaf2ff', 0, 70, 0.62, 1, 1.25);
+  fenetre: Fenetre | null = null; /** Vol en cours entre deux moments. */ vol: Vol | null = null; private terre!: MeshStandardMaterial; private piste: MeshStandardMaterial | null = null; private arbres!: Plantation; private pierres!: Plantation; private memoire: Memoire = new Map();
   private env: WebGLRenderTarget | null = null; private semis: Semis[] = []; private herbes: Herbe[] = []; private autres: Autre[] = []; private fixes: Fixe[] = []; private tirage = 0;
   private poussiere!: Poussiere; private pluie: LineSegments | null = null; private pivot = new Vector3(); private recul = new Vector3(); private vise = new Vector3(); private neuf = true; private neuve = true; private dernier = new Vector3(1e9, 0, 0); private dernierCap = 9; private ecart = 0; private modeles: Record<string, Object3D> = {}; private textures: Textures = {}; private echelle = 1; private lent = 0; private r; private haut = 0; private decal = 0; /** Part de l'écran prise en bas par un panneau : l'image remonte d'autant. */ marge = 0;
   /** Caméra : angle autour du coureur, plongée, éloignement. `but` : ce que demande le joueur. */
   private vue = { a: 0, p: 0, z: 1 }; private but = { a: 0, p: 0, z: 1 }; private repos = 9; private derriere = false; tenue = false;
   constructor(canvas: HTMLCanvasElement, private qualite: Qualite, readonly lieu: Lieu = ESSAI) {
-    this.r = REGLAGES[qualite]; this.parcours = new Parcours(lieu.troncons, lieu.graine);
+    this.r = REGLAGES[qualite]; this.parcours = new Parcours(lieu.troncons, lieu.graine, lieu.boucle);
     const r = this.rendu = new WebGLRenderer({ canvas, antialias: qualite !== 'legere', powerPreference: 'high-performance' });
     r.toneMapping = ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     this.scene.fog = new Fog('#fff', 1, 2); this.taille();
   }
   taille() { const c = this.rendu.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight; this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.r.pixel) * this.echelle); this.rendu.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
-  async charger(look: Allures, avance: (part: number, quoi: string) => void): Promise<void> {
+  /** `depart` : l'endroit du parcours à montrer en premier. */
+  async charger(look: Allures, avance: (part: number, quoi: string) => void, depart = this.lieu.depart ?? 3): Promise<void> {
     const base = './3d/', tl = new TextureLoader(), gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), g = look.femme ? 'female' : 'male', noms = [g, 'male_loin', 'female_loin', 'rochers', 'fougeres'], total = TEXTURES.length + DONNEES.length + noms.length; let n = 0;
     const un = <T>(p: Promise<T>) => p.then(v => { avance(0.5 * (++n / total), 'Chargement des images'); return v; });
     await Promise.all([...[...TEXTURES, ...DONNEES].map(async k => { this.textures[k] = repeter(await un(tl.loadAsync(`${base}${k}.webp`)), TEXTURES.includes(k), this.qualite === 'legere' ? 2 : 8); }), ...noms.map(async k => { this.modeles[k] = (await un(gl.loadAsync(`${base}${k}.glb`))).scene; })]);
     const souffler = (part: number, quoi: string) => { avance(part, quoi); return new Promise<void>(ok => setTimeout(ok, 0)); }, t = this.textures, p = this.parcours, l = this.lieu, R = this.r;
     await souffler(0.52, 'On trace le sentier');
-    let k = 0; this.scene.add(await terrain(p, t, R.fin, () => souffler(0.52 + 0.24 * Math.min(1, ++k / 16), 'On soulève les montagnes')));
-    this.scene.add(montagnes(p, t), this.ciel.dome); await souffler(0.78, 'On plante la forêt');
-    const f = foret(p, t, this.rendu, R.portee); await souffler(0.84, 'On sème les cailloux'); const b = sousBois(p, this.modeles.rochers, this.modeles.fougeres, R.portee);
-    this.semis = [...f.semis, ...b.semis]; const dense = new Herbe(p, t, R.herbe, 0.27, 1, [0, 0]); this.herbes = [dense, new Herbe(p, t, R.large, 0.62, 1.9, [dense.rayon * 0.5, dense.rayon * 0.95])];
-    this.scene.add(f.groupe, b.groupe, ...this.herbes.map(h => h.mesh), balisage(p, t, l)); this.poussiere = new Poussiere(); this.scene.add(this.poussiere.points);
+    this.terre = matiereSol(t, R.fin); const vite = tranche(30); await souffler(0.56, 'On soulève les montagnes'); this.scene.add(montagnes(p, t), this.ciel.dome);
+    const c = constructions(p, t, l, R.foule); this.scene.add(c.groupe); await souffler(0.6, 'On plante la forêt');
+    this.arbres = await foret(p, t, this.rendu, R.portee, vite); this.pierres = sousBois(this.modeles.rochers, this.modeles.fougeres, R.portee, p.boucle); this.semis = [...this.arbres.semis, ...this.pierres.semis];
+    const dense = new Herbe(p, t, R.herbe, 0.27, 1, [0, 0]); this.herbes = [dense, new Herbe(p, t, R.large, 0.62, 1.9, [dense.rayon * 0.5, dense.rayon * 0.95])];
+    this.scene.add(this.arbres.groupe, this.pierres.groupe, ...this.herbes.map(h => h.mesh)); this.poussiere = new Poussiere(); this.scene.add(this.poussiere.points);
+    await souffler(0.68, 'On trace le sentier'); let k = 0; this.installer(await this.preparer(depart, () => (++k % 90 ? vite() : souffler(0.68 + 0.2 * Math.min(1, k / 900), 'On trace le sentier'))));
     const s = this.soleil; s.castShadow = true; s.shadow.mapSize.set(R.ombre, R.ombre); Object.assign(s.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 280 }); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.035; s.shadow.radius = 2.2; this.scene.add(s, s.target, this.frontale, this.frontale.target);
     this.heros = new Coureur(this.modeles[g], t, look); this.heros.pres.value = 1; this.scene.add(this.heros.racine); this.heros.foulee.sol = (x, z) => p.poser(x, z);
     this.heros.foulee.surAppui = cote => { if (airs.uPluie.value > 0.5) return; const r = this.heros.foulee.racine, c = Math.cos(r.rotation.y), si = Math.sin(r.rotation.y), x = r.position.x + cote * 0.06 * c + 0.25 * si, z = r.position.z - cote * 0.06 * si + 0.25 * c; if (p.lire(p.village, p.proche(x, z).s) < 0.4) this.poussiere.souffler(x, p.poser(x, z), z, this.vitesse); };
-    await souffler(0.88, 'On installe le public'); const c = constructions(p, t, l, R.foule); this.scene.add(c.groupe);
+    await souffler(0.9, 'On installe le public');
     this.public_(c.public_); for (let i = 0; i < R.peloton; i++) this.autres.push(this.coureurAuHasard()); await souffler(0.93, 'On règle la lumière');
-    this.regler(this.ambiance); this.repartir(l.depart ?? 3); await souffler(0.96, 'Dernier lacet');
+    this.regler(this.ambiance); this.repartir(depart); await souffler(0.96, 'Dernier lacet');
     // Première image complète pendant le chargement : rien ne se prépare plus sous les yeux du joueur.
-    const e: Etat = { s: l.depart ?? 3, allure: { course: 1, vitesse: 3, pente: 0.05, fatigue: 0, mains: 0 } }; this.image(e, 0.016); await this.rendu.compileAsync(this.scene, this.camera).catch(() => {}); this.chauffer(); this.image(e, 0.016); this.couper(); avance(1, 'Prêt');
+    const e: Etat = { s: depart, allure: { course: 1, vitesse: 3, pente: 0.05, fatigue: 0, mains: 0 } }; this.image(e, 0.016); await this.rendu.compileAsync(this.scene, this.camera).catch(() => {}); this.chauffer(); this.image(e, 0.016); this.couper(depart); avance(1, 'Prêt');
+  }
+  /** Construit un lieu sans rien montrer. `souffler` rend la main régulièrement : le jeu continue pendant ce temps. */
+  async preparer(s: number, souffler: () => Promise<void>): Promise<Fenetre> {
+    const p = Object.create(this.parcours) as Parcours; p.surface = null; const zone = p.boucle ? new Zone(p, Math.max(0, s - 60), Math.min(p.longueur, s + 200)) : undefined;
+    const sol = await terrain(p, this.terre, souffler, zone, this.memoire), arbres = await this.arbres.semer(p, zone, souffler), pierres = await this.pierres.semer(p, zone, souffler); await souffler();
+    const decor = balisage(p, this.textures, this.lieu, zone); await souffler(); return { s, zone, p, sol, arbres, pierres, decor, trait: zone ? await ruban(p, this.piste ??= piste(this.textures), zone, souffler) : null };
+  }
+  /** Montre un lieu à la place du précédent. */
+  installer(f: Fenetre) {
+    const a = this.fenetre; if (a) { for (const o of [a.sol, a.decor, a.trait]) { if (!o) continue; this.scene.remove(o); o.traverse(x => { const m = x as Mesh; m.geometry?.dispose(); (m as InstancedMesh).isInstancedMesh && (m as InstancedMesh).dispose(); if (o === a.decor && m.material) { const q = m.material as MeshStandardMaterial; q.map?.isTexture && q.map !== this.textures.ecorce && q.map.dispose(); q.dispose(); } }); } }
+    for (const u of this.fixes) if (u.jetable) { this.scene.remove(u.c.racine); if (u.objet) this.scene.remove(u.objet); } this.fixes = this.fixes.filter(u => !u.jetable); if (this.tronc) { this.scene.remove(this.tronc.o); this.tronc = null; }
+    this.fenetre = f; this.parcours.surface = f.p.surface; this.scene.add(f.sol, f.decor); if (f.trait) this.scene.add(f.trait);
+    this.arbres.installer(f.arbres, this.parcours, f.zone); this.pierres.installer(f.pierres, this.parcours, f.zone); for (const h of this.herbes) h.deplacer(this.parcours); this.dernier.x = 1e9;
   }
   /** Dessine une fois tous les personnages et objets, ombres comprises : sinon la carte graphique les prépare en pleine course et l'image se bloque. */
   private chauffer() {
@@ -124,7 +145,7 @@ export class Monde {
       u.c.placer(u.x, p.poser(u.x, u.z), u.z, u.cap); let r = Math.atan2(ex, ez) - u.cap; r -= Math.round(r / (2 * Math.PI)) * 2 * Math.PI;
       if (u.geste === 'plie') u.c.plie(d); else u.c.debout(d, u.geste === 'photo' ? 0 : u.joie * doux(42, 20, dist), MathUtils.clamp(r, -1.1, 1.1)); return true;
     });
-    this.filmer(e, h, solMoyen, d, dt === 0); this.poussiere.maj(m); if (this.pluie?.visible) this.pluie.position.copy(this.camera.position);
+    this.filmer(e, h, solMoyen, d, dt === 0); const haut = this.vol ? this.survoler(this.vol) : 0; this.poussiere.maj(m); if (this.pluie?.visible) this.pluie.position.copy(this.camera.position);
     // Lumière : la zone d'ombre suit le regard, calée sur ses propres pixels pour que rien ne tremble.
     const v = this.camera.getWorldDirection(new Vector3()), l = Math.hypot(v.x, v.z) || 1, vx = v.x / l, vz = v.z / l, S = airs.uSoleil.value, dr = new Vector3().crossVectors(new Vector3(0, 1, 0), S).normalize(), up = new Vector3().crossVectors(S, dr), g = 68 / this.r.ombre, c = this.soleil.target.position.set(h.x + vx * 13, solMoyen, h.z + vz * 13), u0 = c.dot(dr), u1 = c.dot(up); c.addScaledVector(dr, Math.round(u0 / g) * g - u0).addScaledVector(up, Math.round(u1 / g) * g - u1); this.soleil.position.copy(c).addScaledVector(S, 150);
     if (this.ambiance.frontale) { const f = this.frontale; f.position.set(h.x + Math.sin(h.cap) * 0.3, solMoyen + 1.75, h.z + Math.cos(h.cap) * 0.3); const o = p.point(e.s + 9); f.target.position.set(o.x, p.poser(o.x, o.z), o.z); }
@@ -133,7 +154,7 @@ export class Monde {
     if (Math.hypot(cp.x - this.dernier.x, cp.z - this.dernier.z) > 1.5 || dc > 0.12) { this.dernier.copy(cp); this.dernierCap = cap; for (const o of this.semis) o.maj(cp.x, cp.z, vx, vz); }
     for (const o of this.herbes) o.maj(h.x, h.z, saut ? 1e9 : 700);
     // L'œil s'habitue à l'ombre des arbres.
-    const but2 = this.ambiance.exposition * (1 + 0.75 * p.lire(p.foret, e.s + 4)); this.rendu.toneMappingExposure += (but2 - this.rendu.toneMappingExposure) * (this.neuve ? 1 : 1 - Math.exp(-1.2 * d)); this.neuve = false; this.scene.environmentIntensity = this.ambiance.ciel * (1 + 0.5 * p.lire(p.foret, e.s));
+    const but2 = this.ambiance.exposition * (1 + 0.75 * p.lire(p.foret, e.s + 4) * (1 - haut)); this.rendu.toneMappingExposure += (but2 - this.rendu.toneMappingExposure) * (this.neuve ? 1 : 1 - Math.exp(-1.2 * d)); this.neuve = false; this.scene.environmentIntensity = this.ambiance.ciel * (1 + 0.5 * p.lire(p.foret, e.s));
     // Changer la définition efface l'écran : toujours juste avant de dessiner, jamais après. Une image isolée (onglet caché, chargement) ne compte pas.
     if (dt > 0 && dt < 0.25) { this.ips += (1 / dt - this.ips) * 0.04; if (this.ips < 32) this.lent += dt; else this.lent = Math.max(0, this.lent - dt); if (this.lent > 3 && this.echelle > 0.55) { this.lent = 0; this.echelle -= 0.12; this.taille(); } }
     this.rendu.render(this.scene, this.camera);
@@ -207,20 +228,32 @@ export class Monde {
     this.decal += (this.marge * 0.42 - this.decal) * (1 - Math.exp(-3 * d)); if (this.decal > 0.002) { const W = this.rendu.domElement.width, H = this.rendu.domElement.height; this.camera.setViewOffset(W, H, 0, this.decal * H, W, H); } else if (this.camera.view?.enabled) this.camera.clearViewOffset();
     this.camera.position.set(pos.x + 0.02 * Math.sin(T * 0.7), pos.y + r * Math.sin(f * 2), pos.z + 0.02 * Math.cos(T * 0.53)); this.camera.lookAt(cible);
   }
+  /** Vol d'un moment à l'autre : on décolle, un nuage passe, on file au-dessus du sentier, puis on se repose derrière le coureur. */
+  private survoler(v: Vol) {
+    const p = this.parcours, C = this.camera, dir = C.getWorldDirection(new Vector3()), l = Math.hypot(dir.x, dir.z) || 1, dx = dir.x / l, dz = dir.z / l, vers = C.position.clone().addScaledVector(dir, 12);
+    if (v.u < VOILE) { const k = doux(0, 1, v.u / VOILE) ** 1.6; C.position.x -= dx * 34 * k; C.position.z -= dz * 34 * k; C.position.y += 50 * k; vers.x += dx * 130 * k; vers.z += dz * 130 * k; vers.y += 14 * k; C.lookAt(vers); return 1; }
+    const q = (v.u - VOILE) / (1 - VOILE), D = Math.min(460, v.dist * 0.6), sv = v.s1 - D * (1 - q) ** 1.7, moyen = (s: number) => { const o = new Vector3(); for (let i = -4; i <= 4; i++) { const a = Math.max(0, Math.min(p.longueur - 1, s + i * 16)), w = p.point(a); o.x += w.x / 9; o.z += w.z / 9; o.y += p.lire(p.h, a) / 9; } return o; };
+    const pos = moyen(sv - 60), loin = moyen(sv + 170), w = doux(0.55, 1, q); pos.y += 44; loin.y += 4; pos.y = Math.max(pos.y, p.poser(pos.x, pos.z) + 24); pos.lerp(C.position, w); pos.y = Math.max(pos.y, p.poser(pos.x, pos.z) + 1.2); loin.lerp(vers, doux(0.45, 0.95, q)); C.position.copy(pos); C.lookAt(loin); return 1 - w;
+  }
   couper(s = this.lieu.depart ?? 3) { this.neuf = this.neuve = true; this.dernier.x = 1e9; this.ecart = 0; this.vue = { a: 0, p: 0, z: 1 }; this.but = { a: 0, p: 0, z: 1 }; for (const u of this.fixes) u.c.fondu.value = 1; this.repartir(s); }
   fermer() { this.scene.traverse(o => { const m = o as Mesh; m.geometry?.dispose(); for (const x of m.material ? [m.material].flat() : []) x.dispose(); }); Object.values(this.textures).forEach((t: Texture) => t.dispose()); this.env?.dispose(); this.ciel.nuages.dispose(); this.rendu.dispose(); }
 }
 const xz = (q: { x: number; z: number }): [number, number] => [q.x, q.z];
 
+/** Rend la main dès que `ms` millisecondes de calcul sont passées. `image` : attend l'image suivante, pour ne jamais gêner le jeu. */
+export function tranche(ms: number, image = false) { const o = { ms, image }; let t = performance.now(); return Object.assign(async () => { if (performance.now() - t < o.ms) return; await new Promise<void>(ok => { if (o.image) requestAnimationFrame(() => setTimeout(ok, 0)); else setTimeout(ok, 0); }); t = performance.now(); }, { o }); }
+/** Matière du sentier vu de loin. */
+function piste(t: Textures) { const m = new MeshStandardMaterial({ map: t.sol_sentier, vertexColors: true, roughness: 1, envMapIntensity: 0.7, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }); m.color.setRGB(1.4, 1.27, 1.1); m.onBeforeCompile = avecBrume; m.customProgramCacheKey = () => 'simple'; return m; }
 /** Rubans de balisage au vent et bornes de distance. */
-function balisage(p: Parcours, t: Textures, l: Lieu): Group {
+function balisage(p: Parcours, t: Textures, l: Lieu, zone?: Zone): Group {
   const g = new Group(), bois = new MeshStandardMaterial({ map: t.ecorce, color: '#d8c4a4', roughness: 0.95 }); bois.onBeforeCompile = avecBrume; bois.customProgramCacheKey = () => 'simple';
-  const n = Math.floor(p.longueur / 32), piquets = new InstancedMesh(new CylinderGeometry(0.012, 0.015, 1.05, 6), bois, n), geo = new PlaneGeometry(0.34, 0.2, 8, 1); geo.translate(0.17, 0, 0);
+  const i0 = zone ? Math.max(0, Math.floor((zone.de - 12) / 32)) : 0, n = Math.floor((zone ? Math.min(p.longueur, zone.a) : p.longueur) / 32) - i0, piquets = new InstancedMesh(new CylinderGeometry(0.012, 0.015, 1.05, 6), bois, n), geo = new PlaneGeometry(0.34, 0.2, 8, 1); geo.translate(0.17, 0, 0);
   const tissu = new MeshStandardMaterial({ color: '#ff5a1f', roughness: 0.8, side: DoubleSide }); tissu.onBeforeCompile = s => { avecBrume(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTemps;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=sin(uTemps*7.+position.x*17.+instanceMatrix[3].x)*.12*position.x*2.;transformed.y-=position.x*position.x*.5;'); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', ''); }; tissu.customProgramCacheKey = () => 'ruban';
   const rubans = new InstancedMesh(geo, tissu, n), m = new Matrix4(), q = new Quaternion(), un = new Vector3(1, 1, 1), Y = new Vector3(0, 1, 0);
-  for (let i = 0; i < n; i++) { const a = p.point(12 + i * 32, (i % 2 ? 1 : -1) * (1.05 + 2.3 * p.lire(p.village, 12 + i * 32))), y = p.poser(a.x, a.z); m.compose(new Vector3(a.x, y + 0.48, a.z), q.setFromAxisAngle(new Vector3(1, 0, 0.4).normalize(), (hasard(i, 200) - 0.5) * 0.16), un); piquets.setMatrixAt(i, m); m.compose(new Vector3(a.x, y + 0.88, a.z), q.setFromAxisAngle(Y, a.cap + 0.6), un); rubans.setMatrixAt(i, m); }
+  for (let k = 0; k < n; k++) { const i = i0 + k, a = p.point(12 + i * 32, (i % 2 ? 1 : -1) * (1.05 + 2.3 * p.lire(p.village, 12 + i * 32))), y = p.poser(a.x, a.z); m.compose(new Vector3(a.x, y + 0.48, a.z), q.setFromAxisAngle(new Vector3(1, 0, 0.4).normalize(), (hasard(i, 200) - 0.5) * 0.16), un); piquets.setMatrixAt(k, m); m.compose(new Vector3(a.x, y + 0.88, a.z), q.setFromAxisAngle(Y, a.cap + 0.6), un); rubans.setMatrixAt(k, m); }
   piquets.castShadow = rubans.castShadow = true; piquets.frustumCulled = rubans.frustumCulled = false; g.add(piquets, rubans);
   for (const [s, texte] of l.bornes) {
+    if (zone && (s < zone.de || s > zone.a)) continue;
     const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d')!; x.fillStyle = '#f6efdc'; x.fillRect(0, 0, 256, 160); x.fillStyle = '#e4572e'; x.fillRect(0, 126, 256, 34); x.fillStyle = '#22333b'; x.font = '700 104px "Barlow Condensed", sans-serif'; x.textAlign = 'center'; x.fillText(texte, 104, 104); x.font = '600 44px "Barlow Condensed", sans-serif'; x.fillText('km', 212, 104);
     const im = new CanvasTexture(c); im.colorSpace = SRGBColorSpace; im.anisotropy = 4; const pan = new MeshStandardMaterial({ map: im, roughness: 0.8 }); pan.onBeforeCompile = avecBrume; pan.customProgramCacheKey = () => 'simple';
     const b = new Group(), po = new Mesh(new CylinderGeometry(0.035, 0.04, 1.3, 8), bois), pl = new Mesh(new BoxGeometry(0.52, 0.33, 0.025), pan), a = p.point(s, 1.35 + 2.1 * p.lire(p.village, s)); po.position.y = 0.6; pl.position.set(0, 1.08, -0.045); po.castShadow = pl.castShadow = true; b.add(po, pl); b.position.set(a.x, p.poser(a.x, a.z), a.z); b.rotation.y = a.cap + 0.18; g.add(b);

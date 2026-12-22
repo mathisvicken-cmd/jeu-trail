@@ -13,7 +13,9 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 ## À faire
 - [x] Étape 1 validée par Mathis (34 rencontres ajoutées pour varier les courses)
 - [x] Étape 2 : rendu jugé superbe ; bugs d'affichage, fondus, caméra libre et coureuse repris ensuite
-- [ ] Étape 3 : retour de Mathis sur le 10 km complet en 3D (fluidité, durée, lisibilité), puis ajustements
+- [x] Étape 3, premier retour : « très bien » ; écran qui saute corrigé, parcours passé à taille réelle
+- [ ] Étape 3 : retour de Mathis sur le parcours à taille réelle et les vols
+- [ ] Demandé par Mathis pour la version 1 : carrière d'une quinzaine de courses jusqu'à un grand ultra (nom inventé), gagner la saison, bruits, modèles encore améliorés
 - [ ] Étape 4 : mental, rencontres, carrière, histoire (d'abord `docs/recits.md`)
 - [ ] Étape 5 : 40 km et 100 km
 - [ ] Étape 6 : finitions (son, tutoriel, équilibrage, performance)
@@ -43,7 +45,11 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
 ## La 3D
 
-- **Course en direct** (`src/rendu3d/direct.ts`) : un mètre affiché pour dix mètres courus. 10,4 km = 1 040 m de sentier, à vitesse naturelle, environ 7 min 30 plus les décisions. Pentes, milieux et allures viennent de la simulation, qui avance avec les mètres courus à l'écran. Pendant une décision, le monde ralentit presque jusqu'à l'arrêt.
+- **Course en direct, à taille réelle** (`src/rendu3d/direct.ts`) : un mètre affiché = un mètre couru. Le 10 km est une vraie boucle de 10,4 km ; départ et arrivée sont dans le même village. On joue une quinzaine de moments (étapes, rencontres, arrivée) à vitesse naturelle ; entre deux, la caméra survole le sentier et le compteur défile. Environ 6 min 40, plus les décisions.
+- **Vol** (`partir`, `voler`) : la simulation court d'un trait jusqu'au prochain moment ; si un imprévu survient en route, on se pose dessus. Un nuage cache le changement de lieu. À moins de 70 m, on y va en courant.
+- **Fenêtres** (`Monde.preparer`, `installer`) : seuls 260 m de sentier sont détaillés. Le lieu suivant se construit pendant qu'on joue, 3 ms par image (0,25 s de calcul en tout). Le reste de la vallée est en maille large, avec environ 110 000 arbres dessinés chacun par une image.
+- `Parcours(…, boucle = true)` : relief de toute la vallée, calculé en 0,3 s. Rien n'est propre au 10 km : une autre course n'a besoin que de ses étapes.
+- **Écran qui sautait** : changer la définition efface l'écran, donc toujours avant de dessiner. `chauffer()` prépare personnages, objets et ombres pendant le chargement. Un seul squelette par personnage (`unSquelette`).
 - `scene.ts` : assemblage, peloton, public, rencontres mises en scène (`jouer`), caméra. `batiments.ts` : village, arches, barrières, ravito, objets. `commandes.ts` : souris et touches. `affichage/course.ts` : écran, avec repli sur la carte si la 3D échoue ou si on choisit « Sans 3D ».
 - **Sol unique** : `Parcours.poser(x, z)` rend la hauteur du triangle affiché ; herbe, rochers, arbres et pieds passent par elle. Les carrés de terrain s'alignent sur leur voisin plus large (test : aucun trou). Le bord du terrain rejoint les montagnes.
 - **Fondus** : rien n'apparaît d'un coup. Arbres, rochers, fougères et coureurs basculent point par point (`TRAME`) ; l'herbe pousse au bord du tapis ; les ombres s'estompent au bord de leur zone.
@@ -53,5 +59,5 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - Rencontres sans image, racontées par le texte seul : chien, vaches, chamois, pierre, balise, ruisseau, fanfare, bouchon, brume.
 - `outils/` : fabrication des modèles et des textures. `atelier.html` et `scene.html` (`?c=1` : le 10 km) : bancs de contrôle, hors du jeu publié.
 - Météo : beau, frais (brumeux) ou pluie. Pas d'orage. Pas de son.
-- **Non mesuré : la fluidité sur un vrai ordinateur** (ici le rendu est logiciel). Environ 1 à 1,8 million de triangles et jusqu'à 750 appels par image au village en « Normale ».
+- **Non mesuré : la fluidité sur un vrai ordinateur** (ici le rendu est logiciel). Environ 2 millions de triangles et 660 appels par image au village en « Normale ».
 - Encore en dessous de la référence : tissus du gilet rigides, spectateurs peu variés et habillés en sportifs, façades répétitives, chutes montrées par un simple fondu.

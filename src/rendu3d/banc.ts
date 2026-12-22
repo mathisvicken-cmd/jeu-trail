@@ -3,7 +3,7 @@ import { MELEZES } from '../donnees/courses/melezes'; import { lieuDe } from './
 const q = new URLSearchParams(location.search), n = (k: string, d: number) => +(q.get(k) ?? d);
 const m = new Monde(document.getElementById('c') as HTMLCanvasElement, (q.get('q') ?? 'normale') as Qualite, q.get('c') ? lieuDe(MELEZES) : undefined), t0 = performance.now();
 m.ambiance = AMBIANCES[q.get('a') ?? 'soir'];
-await m.charger({ femme: q.get('f') === '1', peau: '#e0a884', tenue: '#e4572e', short: '#22303a', gilet: '#1f5560', accent: '#f2b632', chaussures: '#f2b632', cheveux: '#4a3020', coiffure: q.get('f') === '1' ? (q.get('ch') ?? 'braid01') as 'braid01' : 'short02', casquette: q.get('cap') === '1' }, (() => { let av = '', t = performance.now(); return (_: number, x: string) => { if (x !== av) { console.log('appels etape', av, Math.round(performance.now() - t)); av = x; t = performance.now(); } }; })());
+await m.charger({ femme: q.get('f') === '1', peau: '#e0a884', tenue: '#e4572e', short: '#22303a', gilet: '#1f5560', accent: '#f2b632', chaussures: '#f2b632', cheveux: '#4a3020', coiffure: q.get('f') === '1' ? (q.get('ch') ?? 'braid01') as 'braid01' : 'short02', casquette: q.get('cap') === '1' }, (() => { let av = '', t = performance.now(); return (_: number, x: string) => { if (x !== av) { console.log('appels etape', av, Math.round(performance.now() - t)); av = x; t = performance.now(); } }; })(), q.get('c') ? +(q.get('s') ?? 30) : undefined);
 console.log('charge', Math.round(performance.now() - t0));
 if (q.get('a') === 'pluie') m.regler(AMBIANCES.pluie, 1, 1.6);
 const p = m.parcours; let s = n('s', 30);

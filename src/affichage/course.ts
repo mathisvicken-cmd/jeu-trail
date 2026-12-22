@@ -6,6 +6,8 @@ import type { Decisions } from '../simulation/types';
 import { profil, NOM_PAYSAGE } from './dessins';
 import { aller, jeu, nb } from './jeu';
 import type { Direct } from '../rendu3d/direct';
+/** Mètres de lancée avant la ligne de départ, dans le décor. Même valeur que `ELAN` de `direct.ts`, sans charger la 3D. */
+const ELAN = 26;
 import { QUALITES, reglages, retenir } from './reglages';
 import { ecrire } from './sauvegarde';
 import { boutons, entreeDe } from './preparation';
@@ -17,7 +19,7 @@ let direct: Direct | null = null, scene: HTMLElement | null = null, detacher = (
 const RYTHMES = [{ id: '1', nom: 'Naturel' }, { id: '1.6', nom: 'Pressé' }];
 async function ouvrir3d() {
   fermer3d(); if (reglages.q === 'sans' || !moteur) return; const n = ++tour, m = moteur; vue = 'charge'; part = 0; quoi = 'Chargement'; avisVue = '';
-  scene = document.createElement('div'); scene.className = 'scene3d'; const c = document.createElement('canvas'); scene.append(c); document.body.append(scene); document.body.classList.add('en3d'); jeu.dessiner(); let d: Direct | null = null;
+  scene = document.createElement('div'); scene.className = 'scene3d'; const c = document.createElement('canvas'); nuage = document.createElement('div'); nuage.className = 'nuage'; scene.append(c, nuage); document.body.append(scene); document.body.classList.add('en3d'); jeu.dessiner(); let d: Direct | null = null;
   try {
     const { Direct } = await import('../rendu3d/direct'), { commander } = await import('../rendu3d/commandes'); if (n !== tour) return; d = new Direct(c, reglages.q, m); c.addEventListener('webglcontextlost', () => { if (n === tour) echec(); });
     await d.charger((p, q) => { if (n === tour) { part = p; quoi = q; jeu.dessiner(); } }); if (n !== tour) { d.fermer(); return; }
@@ -29,8 +31,11 @@ function fermer3d() { tour++; detacher(); detacher = () => {}; direct?.fermer();
 addEventListener('resize', () => direct?.monde.taille());
 /** Fondu au noir, le temps de sauter quelques minutes. */
 function fondu(pendant: () => void) { if (noir) return; const n = tour; noir = true; jeu.dessiner(); setTimeout(() => { if (n !== tour) return; pendant(); setTimeout(() => { if (n === tour) { noir = false; jeu.dessiner(); } }, 250); }, 520); }
-/** Avance jusqu'à la prochaine décision, au prochain changement d'étape ou aux derniers trois cents mètres. */
-function sauter() { fondu(() => { const m = moteur!, e = m.etat, i = e.section; while (!m.demande && !e.fini && !e.abandon && e.section === i && m.total - e.d > 300) m.avancer(1); direct?.caler(); garder(); }); }
+/** S'envole tout de suite vers le prochain moment. */
+function sauter() { if (direct?.partir()) { outils = false; garder(); } jeu.dessiner(); }
+/** La question à l'écran. En 3D, elle attend que le coureur y soit. */
+const posee = (m: MoteurCourse) => (direct?.occupe ? null : m.demande);
+let nuage: HTMLElement | null = null;
 
 /** Reconstruit la course à partir du journal : recharger la page ne fait rien perdre, ni rien effacer. */
 export function lancer(f: (m: MoteurCourse) => void): void {
@@ -62,10 +67,10 @@ function boucle(t: number) {
   const m = moteur, e = m.etat;
   if (vue === 'charge') { image = requestAnimationFrame(boucle); return; }
   if (direct) {
-    const chutes = e.chutes, vrai = Math.min(0.25, dt); direct.monde.marge = m.demande ? (m.demande.genre === 'section' ? 0.5 : 0.34) : 0; if (!document.hidden) direct.image(vrai, { pause: pause || sortie, rythme: reglages.rythme });
-    document.body.classList.toggle('mou', !!e.creux); if (e.chutes > chutes) fondu(() => {});
-    if (e.fini || e.abandon) { attente += dt; if (attente > (e.fini ? 7.5 : 3)) { arreter(); return finir(m); } }
-    const nouvelle = m.demande?.cle ?? ''; if (nouvelle !== cle) { cle = nouvelle; if (cle) { preparerBrouillon(); garder(); dessin = 0; } } else if (!m.demande && t - derniereSauvegarde > 2500) { derniereSauvegarde = t; garder(); }
+    const chutes = e.chutes, vrai = Math.min(0.25, dt), q = posee(m); direct.monde.marge = q ? (q.genre === 'section' ? 0.5 : 0.34) : 0; if (!document.hidden) direct.image(vrai, { pause: pause || sortie, rythme: reglages.rythme }); if (nuage) nuage.style.opacity = String(direct.voile);
+    document.body.classList.toggle('mou', !!e.creux); if (e.chutes > chutes && !direct.enVol) fondu(() => {});
+    if (direct.arrive || (e.abandon && !direct.enVol)) { attente += dt; if (attente > (e.fini ? 7.5 : 3)) { arreter(); return finir(m); } }
+    const nouvelle = posee(m)?.cle ?? ''; if (nouvelle !== cle) { cle = nouvelle; if (cle) { preparerBrouillon(); garder(); dessin = 0; } } else if (!nouvelle && t - derniereSauvegarde > 2500) { derniereSauvegarde = t; garder(); }
     if (t - dessin > 110) { dessin = t; jeu.dessiner(); }
     image = requestAnimationFrame(boucle); return;
   }
@@ -86,7 +91,7 @@ function repondre(r: Decisions) { const m = moteur!, t = m.etat.t; horloge = t; 
 export function touche(ev: KeyboardEvent): void {
   if (!moteur || !image || vue === 'charge') return;
   if (ev.code === 'Space' && !(ev.target instanceof HTMLButtonElement)) { ev.preventDefault(); pause = !pause; }
-  const n = Number(ev.key) - 1, d = moteur.demande;
+  const n = Number(ev.key) - 1, d = posee(moteur);
   if (d && d.genre !== 'section' && d.options[n]) repondre({ [d.cle]: d.options[n].id });
   if (d?.genre === 'section') { if (EFFORTS[n]) brouillon[`effort:${d.index}`] = EFFORTS[n].id; if (ev.key === 'Enter' && complet(moteur) && !(ev.target instanceof HTMLButtonElement)) repondre(brouillon); }
 }
@@ -126,15 +131,16 @@ const affichage = () => html`<div class="rang"><span class="doux">Image</span>${
 const ecranDirect = (m: MoteurCourse) => {
   const c = m.e.course, e = m.etat;
   if (!direct) return html`<div class="attente"><div class="panneau pile"><h2>${c.nom}</h2><p class="doux">${quoi}…</p><div class="jauge"><i style="width:${Math.round(part * 100)}%"></i></div><button class="lien" style="justify-self:start" @click=${() => changer('sans')}>Courir sur la carte, sans 3D</button></div></div>`;
-  const s = c.sections[e.section], d = Math.min(m.total, e.fini ? m.total : direct.d), fil = m.messages.filter(x => e.t - x.t < 420).slice(-2).reverse(), pe = Math.round((m.demande || e.fini ? 0 : pente(c, e.section, e.x)) * 100);
-  return html`<div class="voile ${e.creux ? 'la' : ''}"></div><div class="noir ${noir ? 'oui' : ''}"></div><div class="direct ${m.demande ? 'choisit' : ''}">
-    <header class="tete"><div class="panneau pile serre"><h3>${s.nom}</h3><p class="doux">${Math.round(e.altitude)} m${pe ? ` · ${pe > 0 ? '+' : '−'}${Math.abs(pe)} %` : ''} · ${m.e.meteo.temperature} °C</p><p class="doux">${m.demande || e.fini ? nothing : html`${e.marche ? 'Tu marches' : 'Tu cours'} à <span class="chiffre">${nb(e.vitesse * 3.6, 1)}</span> km/h`}</p></div>
-      <div class="panneau cadran"><div class="rang"><span class="chiffre">${nb(d / 1000, 1)}<small> km sur ${nb(m.total / 1000, 1)}</small></span><span class="chiffre">${chrono(direct.t)}</span><span class="chiffre">${m.place()}<small>e sur ${c.peloton.taille}</small></span></div>${profil(c, { d, actif: e.section, tenue: m.e.coureur.tenue, hauteur: 96 })}</div>
+  const d = Math.min(m.total, direct.d), demande = posee(m), fini = direct.arrive, vol = direct.enVol, H = direct.monde.parcours, alt = c.altitudeDepart + H.lire(H.h, ELAN + d) - H.lire(H.h, ELAN); let ou = 0, reste = d; while (ou < c.sections.length - 1 && reste >= c.sections[ou].longueur) reste -= c.sections[ou++].longueur;
+  const s = c.sections[ou], fil = m.messages.filter(x => e.t - x.t < 420).slice(-2).reverse(), pe = Math.round((demande || fini || vol ? 0 : pente(c, ou, reste)) * 100);
+  return html`<div class="voile ${e.creux ? 'la' : ''}"></div><div class="noir ${noir ? 'oui' : ''}"></div><div class="direct ${demande ? 'choisit' : ''}">
+    <header class="tete"><div class="panneau pile serre"><h3>${s.nom}</h3><p class="doux">${Math.round(alt)} m${pe ? ` · ${pe > 0 ? '+' : '−'}${Math.abs(pe)} %` : ''} · ${m.e.meteo.temperature} °C</p><p class="doux">${demande || fini ? nothing : vol ? 'Le sentier défile' : html`${e.marche ? 'Tu marches' : 'Tu cours'} à <span class="chiffre">${nb(e.vitesse * 3.6, 1)}</span> km/h`}</p></div>
+      <div class="panneau cadran"><div class="rang"><span class="chiffre">${nb(d / 1000, 1)}<small> km sur ${nb(m.total / 1000, 1)}</small></span><span class="chiffre">${chrono(direct.t)}</span><span class="chiffre">${m.place()}<small>e sur ${c.peloton.taille}</small></span></div>${profil(c, { d, actif: ou, tenue: m.e.coureur.tenue, hauteur: 96 })}</div>
       <div class="panneau pile serre" style="text-align:right"><p class="doux">À battre : ${chrono(c.qualification)}</p><p class="doux">Eau : ${Math.round(e.eau)} mL</p><p class="doux">${ALIMENTS.filter(a => e.aliments[a.id]).map(a => `${e.aliments[a.id]} ${a.nom.toLowerCase()}`).join(', ') || 'Plus rien à manger'}</p></div></header>
-    ${m.demande ? decision(m) : html`<div class="pied"><section class="fil" aria-live="polite">${fil.map(x => html`<p class=${x.ton}>${x.texte}</p>`)}${e.fini || e.abandon ? nothing : html`<p class="ressenti">${sensations(m)}</p>`}</section>
-      ${e.fini ? html`<h2 class="arche">L’arche. C’est fait.</h2>` : e.abandon ? html`<h2 class="arche">La course s’arrête ici.</h2>` : html`<div class="outils">${outils || pause ? html`<div class="panneau pile"><div class="rang"><span class="doux">Rythme</span>${boutons(RYTHMES, String(reglages.rythme), id => { reglages.rythme = +id; retenir(); jeu.dessiner(); }, 'Rythme')}</div>${affichage()}<p class="petit doux">${Math.round(direct.monde.ips)} images par seconde. On ne te montre qu’un mètre sur dix : le compteur, lui, donne les vrais kilomètres.</p><div class="rang"><button class="lien" @click=${() => { garder(); aller('menu'); }}>Menu</button><button class="lien" @click=${() => { sortie = true; jeu.dessiner(); }}>Abandonner</button></div></div>` : nothing}
-        <div class="rang"><button class="btn" @click=${() => { pause = !pause; outils = false; jeu.dessiner(); }}>${pause ? 'Reprendre' : 'Pause'}</button><button class="btn" @click=${sauter} ?disabled=${pause || m.total - e.d < 300}>Moment suivant</button><button class="btn" aria-expanded=${outils} @click=${() => { outils = !outils; jeu.dessiner(); }}>Réglages</button></div></div>`}</div>`}
-    ${(performance.now() - temps0 < 30000 && !m.demande && !e.fini) || pause ? html`<p class="aide">Glisse la souris pour tourner la caméra. Molette : plus près ou plus loin. V : regarder derrière. C : revenir.</p>` : nothing}${reglages.ips ? html`<p class="ips chiffre">${Math.round(direct.monde.ips)} images/s</p>` : nothing}</div>${abandon(m)}`;
+    ${demande ? decision(m) : html`<div class="pied"><section class="fil" aria-live="polite">${fil.map(x => html`<p class=${x.ton}>${x.texte}</p>`)}${fini || e.abandon || vol ? nothing : html`<p class="ressenti">${sensations(m)}</p>`}</section>
+      ${fini ? html`<h2 class="arche">L’arche. C’est fait.</h2>` : e.abandon && !vol ? html`<h2 class="arche">La course s’arrête ici.</h2>` : html`<div class="outils">${outils || pause ? html`<div class="panneau pile"><div class="rang"><span class="doux">Rythme</span>${boutons(RYTHMES, String(reglages.rythme), id => { reglages.rythme = +id; retenir(); jeu.dessiner(); }, 'Rythme')}</div>${affichage()}<p class="petit doux">${Math.round(direct.monde.ips)} images par seconde. Le parcours est à taille réelle. On joue les moments qui comptent ; entre deux, tu le survoles.</p><div class="rang"><button class="lien" @click=${() => { garder(); aller('menu'); }}>Menu</button><button class="lien" @click=${() => { sortie = true; jeu.dessiner(); }}>Abandonner</button></div></div>` : nothing}
+        <div class="rang"><button class="btn" @click=${() => { pause = !pause; outils = false; jeu.dessiner(); }}>${pause ? 'Reprendre' : 'Pause'}</button><button class="btn" @click=${sauter} ?disabled=${pause || direct.occupe || m.total - e.d < 170}>Moment suivant</button><button class="btn" aria-expanded=${outils} @click=${() => { outils = !outils; jeu.dessiner(); }}>Réglages</button></div></div>`}</div>`}
+    ${(performance.now() - temps0 < 30000 && !demande && !fini && !vol) || pause ? html`<p class="aide">Glisse la souris pour tourner la caméra. Molette : plus près ou plus loin. V : regarder derrière. C : revenir.</p>` : nothing}${reglages.ips ? html`<p class="ips chiffre">${Math.round(direct.monde.ips)} images/s</p>` : nothing}</div>${abandon(m)}`;
 };
 
 export const ecranCourse = () => {
