@@ -7,6 +7,21 @@
 | Polices Barlow et Barlow Condensed | The Barlow Project Authors, via `@fontsource` | SIL OFL 1.1 |
 | lit-html (affichage) | Google LLC | BSD-3-Clause |
 | Décor, portrait, icône | Dessinés par le code du jeu | Projet |
+| Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
+
+### Fichiers 3D (`public/3d/`)
+
+Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du dossier `outils/`.
+
+| Fichiers | Source | Licence |
+|---|---|---|
+| `male*.glb`, `female*.glb` | Corps, squelette, cheveux et vêtements MakeHuman / MPFB (makehumancommunity.org), paquets `makehuman_system_assets`, `shirts01`, `pants01`, `shoes01`, `equipment01`, `hats01`. Gilet et casquette taillés par `outils/coureur.py` | CC0 |
+| `peau.webp`, `yeux.webp`, `cheveux_*.webp`, `chaussure.webp` | Textures MakeHuman. Les marques visibles sur la chaussure ont été effacées | CC0 |
+| `sol_sentier*`, `sol_foret*`, `sol_pre*`, `sol_roche*` | Poly Haven : `rocky_trail_02`, `forrest_ground_01`, `leafy_grass`, `rock_face_03` | CC0 |
+| `branche.webp`, `ecorce.webp`, `herbe.webp` | Poly Haven : `fir_tree_01`, `pine_bark`, `grass_medium_01` (fleurs dessinées par le script) | CC0 |
+| `rochers.glb`, `fougeres.glb` | Poly Haven : `rock_moss_set_02`, `fern_02` | CC0 |
+
+Les mouvements du coureur, le relief, les montagnes, les arbres et le ciel sont calculés par le code du jeu. Aucune animation Mixamo.
 
 ## Sources de la simulation
 

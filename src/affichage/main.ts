@@ -25,9 +25,11 @@ function finDeCourse(m: MoteurCourse) {
 }
 const continuer = () => { aller('jeu'); if (jeu.partie?.carriere.phase === 'course') lancer(finDeCourse); };
 
+/** La 3D ne se charge que si on la demande. */
+const voir3d = async () => { const c = jeu.partie?.carriere.coureur ?? neuf; const { ouvrirEssai } = await import('../rendu3d/essai'); ouvrirEssai({ tenue: c.tenue, peau: c.peau, coiffure: c.coiffure }, () => jeu.dessiner()); };
 const menu = () => html`<div class="menu"><h1>Encore<br>un col</h1><p class="accroche">Tu n’es pas ses jambes. Tu es sa tête.</p>
   ${jeu.partie ? html`<button class="btn or" @click=${continuer}>Continuer avec ${jeu.partie.carriere.coureur.prenom}</button>` : nothing}
-  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => aller('creation')}>Nouvelle carrière</button><button class="btn" @click=${() => aller('options')}>Options</button><button class="btn" @click=${() => aller('credits')}>Crédits</button></div>`;
+  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => aller('creation')}>Nouvelle carrière</button><button class="btn" @click=${voir3d}>Voir la 3D (essai)</button><button class="btn" @click=${() => aller('options')}>Options</button><button class="btn" @click=${() => aller('credits')}>Crédits</button></div>`;
 
 const creation = () => {
   const pret = neuf.prenom.trim() && neuf.temperament && neuf.passe, red = () => jeu.dessiner();
@@ -44,7 +46,7 @@ const options = () => html`<div class="page" style="max-width:760px"><section cl
   <div class="rang"><button class="btn" ?disabled=${!jeu.partie} @click=${() => exporter(jeu.partie!)}>Exporter la partie</button><button class="btn" @click=${() => document.getElementById('fichier')!.click()}>Importer une partie</button><input id="fichier" type="file" accept="application/json" hidden @change=${async (e: Event) => { const i = e.target as HTMLInputElement, f = i.files?.[0]; if (!f) return; const p = await importer(f); i.value = ''; if (p) { jeu.partie = p; jeu.avis = `Partie de ${p.carriere.coureur.prenom} importée.`; } else jeu.avis = 'Ce fichier n’est pas une partie d’Encore un col. Choisis un fichier exporté depuis cet écran.'; maj(); }}></div>
   ${jeu.avis ? html`<p role="status"><b>${jeu.avis}</b></p>` : nothing}<button class="lien" style="justify-self:start" @click=${() => aller('menu')}>Retour au menu</button></section></div>`;
 const credits = () => html`<div class="page" style="max-width:760px"><section class="panneau pile"><h2>Crédits</h2><p><b>Ce jeu n’est pas un conseil médical ni un plan d’entraînement.</b> Ses chiffres sont simplifiés pour le jeu. Pour courir pour de vrai, demande à quelqu’un dont c’est le métier.</p>
-  <p>Courses, marques et personnages sont inventés.</p><p>Coût de l’effort selon la pente : Minetti et coll., Journal of Applied Physiology, 2002. Police Barlow : The Barlow Project Authors, licence OFL 1.1.</p><button class="lien" style="justify-self:start" @click=${() => aller('menu')}>Retour au menu</button></section></div>`;
+  <p>Courses, marques et personnages sont inventés.</p><p>Coût de l’effort selon la pente : Minetti et coll., Journal of Applied Physiology, 2002. Police Barlow : The Barlow Project Authors, licence OFL 1.1. 3D : Three.js (licence MIT), corps et vêtements MakeHuman (CC0), sols, plantes et rochers Poly Haven (CC0).</p><button class="lien" style="justify-self:start" @click=${() => aller('menu')}>Retour au menu</button></section></div>`;
 
 const ecranJeu = () => {
   const k = jeu.partie?.carriere;

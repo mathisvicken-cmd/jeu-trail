@@ -2,7 +2,7 @@
 
 Pour reprendre : lire ce fichier, puis `prompt-jeu-trail.md` (la demande) et `docs/PLAN.md` (la conception).
 
-**Étape 1 (stratégie du 10 km, sans 3D) : refondue autour des décisions, jouable. En attente du retour de Mathis. Ne pas commencer l'étape 2 avant.**
+**Étape 1 validée. Étape 2 (essai visuel) en ligne, en attente du retour de Mathis. Ne pas commencer l'étape 3 avant.**
 
 Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
@@ -11,8 +11,8 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - Étape 1, deuxième version : 5 profils de départ, 5 orientations, une décision de vie par semaine, budget et places limitées dans le sac, course où tout se décide étape par étape, rencontres tirées au sort, coups de mou, bilan, échec à recommencer, sauvegarde avec export et import, tests, publication automatique.
 
 ## À faire
-- [ ] Retour de Mathis sur la deuxième version de l'étape 1, puis ajustements
-- [ ] Étape 2 : test visuel, un coureur animé sur 1 km
+- [x] Étape 1 validée par Mathis (34 rencontres ajoutées pour varier les courses)
+- [ ] Étape 2 : retour de Mathis sur l'essai 3D (images par seconde, mouvement, décor), puis ajustements
 - [ ] Étape 3 : le 10 km en direct
 - [ ] Étape 4 : mental, rencontres, carrière, histoire (d'abord `docs/recits.md`)
 - [ ] Étape 5 : 40 km et 100 km
@@ -38,6 +38,14 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - Sauvegarde en version 2 : les parties de la première version ne sont plus lues.
 - Équilibre mesuré sur 200 parties (randonneur, « La chèvre », bonne gestion en course) : choix de vie réfléchis, environ 2 réussites sur 3 au premier essai ; au hasard, 1 sur 2 ; mauvais choix, moins de 1 sur 4. « Parent de jumeaux » et « chaise de bureau » sont les plus durs. Mesurer sur 150 parties au moins : 24 ne suffisent pas.
 - Le moteur avance par pas de 20 m ; l'écran interpole (`horloge` dans `affichage/course.ts`).
-- Animations pour l'étape 2 : https://opengameart.org/content/universal-animation-library (CC0, `Walk_Loop`, `Jog_Fwd_Loop`, `Sprint_Loop`, 53 os). Pas encore dans le dépôt.
 - Kenney, Poly Pizza et itch.io répondent 403 depuis la session.
 - Les captures de référence ne sont pas dans le dépôt : une personne réelle y apparaît.
+
+## Étape 2 : essai visuel (en ligne, attend l'avis du joueur)
+
+- Menu > « Voir la 3D (essai) » : 1 040 m de sentier (forêt, alpage, raide, crête, descente), caméra derrière le coureur, 4 moments de la journée, 3 qualités, compteur d'images par seconde. Chargé à la demande : 4,5 Mo.
+- `src/rendu3d/foulee.ts` : foulée calculée (vitesse, pente, fatigue, mains sur les cuisses). `parcours.ts` : une seule fonction `sol(x, z)` pour le relief, les plantes et les pieds. `scene.ts` : assemblage, caméra, qualité (la définition baisse seule si l'image rame).
+- `outils/` : fabrication des modèles et des textures. `atelier.html` et `scene.html` : bancs de contrôle, hors du jeu publié.
+- Mesuré : pied d'appui qui glisse de 4 à 12 cm/s en médiane, aucun pied enfoncé de plus de 1 cm.
+- **Non mesuré : la fluidité sur un vrai ordinateur** (ici le rendu est logiciel). Environ 1 à 1,5 million de triangles par image en « Normale ».
+- Encore en dessous de la référence : tissus rigides (gilet, queue de cheval), rochers sombres, passage visible entre herbe proche et lointaine, pas d'orage ni de son, spectateurs sommaires.
