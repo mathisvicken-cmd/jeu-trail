@@ -23,6 +23,22 @@ Tu ne pilotes pas les jambes du coureur, tu es sa tête : tu prépares, tu chois
 - **Moral par vagues.** Chaque creux a une cause cachée, des signes et plusieurs remèdes. La « grotte » est un lieu intérieur qui s'agrandit à chaque creux traversé, d'une course à l'autre.
 - **Carrière resserrée :** environ 8 semaines avant le 10 km, puis 16 avant le 40 km et 24 avant le 100 km.
 
+## La règle d'or : le corps fixe le plafond, la tête décide de ce qu'on en tire
+
+*Décision de Mathis : résultats fidèles à la préparation et à la physique ; le mental fait la différence entre les joueurs.*
+
+1. **Le corps fixe un plafond.** Compétences, forme, fatigue, pente, météo et réserves donnent le meilleur temps possible ce jour-là. Aucun bonus caché, aucune course gagnée d'avance.
+2. **Les conseils du joueur en gardent ou en gâchent une partie :** allure, nutrition, matériel, gestion du parcours. Une erreur coûte ce qu'elle coûte physiquement.
+3. **Le mental décide de ce qui reste accessible dans le dur :** tenir l'allure, relancer après un creux, continuer ou s'arrêter. Il ne dépasse jamais le plafond du corps.
+
+**Un 10 km mal préparé** ne finit pas forcément par un abandon : dans la vraie vie, on termine souvent, mais lentement, en marchant dans les côtes, loin de l'objectif, avec un risque de blessure. Sur 40 et 100 km, le même manque mène aux barrières horaires ou à l'abandon.
+
+**Poids du mental : réglage de départ du jeu, pas un chiffre scientifique.** Écart de temps entre une bonne et une mauvaise gestion mentale, à corps égal : 2 à 4 % sur 10 km, 5 à 8 % sur 40 km, 10 à 15 % sur 100 km, où il pèse aussi sur le fait de finir ou non.
+
+**Chaque personnage a son tempérament,** choisi à la création, avec une force et une faille : par exemple solide seul mais mauvais la nuit, porté par les autres mais fragile dans la solitude, compétiteur qui part trop vite. À préparation égale, les bons conseils ne sont donc pas les mêmes. Le mental progresse aussi par l'entraînement dur, les creux traversés et la « grotte ».
+
+**Tests qui le garantissent :** même coureur mieux préparé = meilleur temps ; même préparation avec meilleure gestion mentale = meilleur résultat ; un mental de 100 ne rattrape pas une absence d'entraînement ; deux tempéraments n'ont pas la même stratégie idéale.
+
 ## La technique
 
 - **Three.js, TypeScript, Vite**, comme proposé : gratuit, sans installation, compatible avec GitHub Pages.
@@ -52,11 +68,10 @@ Tu ne pilotes pas les jambes du coureur, tu es sa tête : tu prépares, tu chois
 
 **Face à « Vide un désert » :** lumière, ciel, couleurs et interface peuvent s'en approcher. Densité du décor, finesse des ombres et détail des matières resteront en dessous.
 
-## Trois questions qui changent le jeu
+## Deux questions encore ouvertes
 
 1. **Un parcours condensé ?** Je propose un sentier 3D raccourci : 1,5 km affichés pour le 10 km, 5 à 6 km pour le 100 km, aux moments forts. Pentes, paysages et durées restent justes, le compteur affiche les vrais kilomètres, et le coureur garde une foulée naturelle. L'autre option, le parcours entier, montrerait un coureur en avance rapide.
 2. **Une course ratée est-elle définitive ?** Je propose que oui dans la carrière : l'histoire continue avec l'échec, et tu peux te réinscrire plus tard. À côté, un mode « course libre » permet de rejouer sans conséquence.
-3. **Quelle dureté ?** Je propose que finir le 10 km soit presque acquis, que le 40 km punisse une mauvaise préparation, et que le 100 km se termine rarement du premier coup si on improvise.
 
 ## Premiers repères pour la simulation
 
@@ -65,3 +80,5 @@ Tu ne pilotes pas les jambes du coureur, tu es sa tête : tu prépares, tu chois
 - **Coût de la pente :** courir coûte le moins cher vers −20 %, marcher vers −10 %, puis le coût remonte quand la descente se raidit ([Minetti et al., 2002](https://iris.unibs.it/retrieve/ddc633e4-3c03-4e2e-e053-3705fe0a4c80/Minetti%20JAP%202002.pdf)).
 - **Glucides :** les recommandations vont de 30–50 à 90 g/h selon les sources, et la plupart des coureurs d'ultra-trail restent sous 90 g/h ([revue de 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8197833/)).
 - **Digestion :** les troubles sont fréquents en ultra, mais les chiffres varient beaucoup d'une étude à l'autre. L'entraînement digestif est recommandé (même revue).
+- **Entraînement :** chez 169 hommes sur 100 km, vitesse d'entraînement, kilométrage hebdomadaire et âge expliquent ensemble environ 43 % des écarts de temps ([étude](https://pubmed.ncbi.nlm.nih.gov/21319608/)). Le reste n'est pas « le mental » : cette étude ne le mesure pas.
+- **Mental :** se parler, se fixer des buts, l'imagerie, les encouragements et la rivalité directe peuvent aider l'endurance ; la fatigue mentale la dégrade ([revue de 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4473096/)). Dans une petite étude à vélo (24 personnes), deux semaines de travail du discours intérieur font passer le temps tenu de 637 à 750 secondes ([étude de 2014](https://pubmed.ncbi.nlm.nih.gov/24121242/)). C'est un temps tenu à puissance fixe : le gain de vitesse en course serait bien plus petit.
