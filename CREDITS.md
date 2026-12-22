@@ -16,9 +16,10 @@ Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du doss
 | Fichiers | Source | Licence |
 |---|---|---|
 | `male*.glb`, `female*.glb` | Corps, squelette, cheveux et vêtements MakeHuman / MPFB (makehumancommunity.org), paquets `makehuman_system_assets`, `shirts01`, `pants01`, `shoes01`, `equipment01`, `hats01`. Gilet et casquette taillés par `outils/coureur.py` | CC0 |
-| `peau.webp`, `yeux.webp`, `cheveux_*.webp`, `chaussure.webp` | Textures MakeHuman. Les marques visibles sur la chaussure ont été effacées | CC0 |
+| `peau*.webp`, `yeux.webp`, `sourcils*.webp`, `cils.webp`, `cheveux_*.webp`, `chaussure.webp` | Textures MakeHuman. Les marques visibles sur la chaussure ont été effacées | CC0 |
 | `sol_sentier*`, `sol_foret*`, `sol_pre*`, `sol_roche*` | Poly Haven : `rocky_trail_02`, `forrest_ground_01`, `leafy_grass`, `rock_face_03` | CC0 |
 | `branche.webp`, `ecorce.webp`, `herbe.webp` | Poly Haven : `fir_tree_01`, `pine_bark`, `grass_medium_01` (fleurs dessinées par le script) | CC0 |
+| `route`, `mur_pierre`, `enduit`, `planches`, `toit` | Poly Haven : `asphalt_04`, `broken_wall`, `white_plaster_02`, `weathered_brown_planks`, `grey_roof_01` | CC0 |
 | `rochers.glb`, `fougeres.glb` | Poly Haven : `rock_moss_set_02`, `fern_02` | CC0 |
 
 Les mouvements du coureur, le relief, les montagnes, les arbres et le ciel sont calculés par le code du jeu. Aucune animation Mixamo.

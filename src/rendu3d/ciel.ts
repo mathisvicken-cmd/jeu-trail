@@ -5,10 +5,13 @@ export const AMBIANCES: Record<string, Ambiance> = {
   aube: { nom: 'Aube', hauteur: 9, azimut: 38, soleil: '#ffb27a', force: 3.4, zenith: '#3f6aa6', horizon: '#efcdb6', lueur: '#ffbe8a', nuage: '#ffe3d0', ombreNuage: '#a79cb8', couvert: 0.50, ciel: 1.15, brume: 1.25, exposition: 1.35, etoiles: 0.08, frontale: false },
   jour: { nom: 'Plein jour', hauteur: 44, azimut: 128, soleil: '#fff1d6', force: 4.6, zenith: '#2f6fc0', horizon: '#bcd9ea', lueur: '#fff3d8', nuage: '#ffffff', ombreNuage: '#9fb2c8', couvert: 0.505, ciel: 0.85, brume: 0.75, exposition: 0.9, etoiles: 0, frontale: false },
   soir: { nom: 'Fin de journée', hauteur: 23, azimut: 78, soleil: '#ffcf95', force: 6, zenith: '#3d7cc4', horizon: '#efdcc0', lueur: '#ffc27a', nuage: '#fff0dc', ombreNuage: '#a39bb0', couvert: 0.485, ciel: 1.15, brume: 1.0, exposition: 1.05, etoiles: 0, frontale: false },
+  matin: { nom: 'Matin', hauteur: 27, azimut: 62, soleil: '#ffdcae', force: 5.8, zenith: '#3a7ac6', horizon: '#e6dfd0', lueur: '#ffd79a', nuage: '#fff6e8', ombreNuage: '#a3a5ba', couvert: 0.49, ciel: 1.1, brume: 1.0, exposition: 1.02, etoiles: 0, frontale: false },
+  frais: { nom: 'Matin frais', hauteur: 21, azimut: 58, soleil: '#ffd6b0', force: 4.6, zenith: '#4a80b8', horizon: '#dfe0e0', lueur: '#ffe0bd', nuage: '#f6f1ea', ombreNuage: '#98a2b4', couvert: 0.44, ciel: 1.25, brume: 2.1, exposition: 1.08, etoiles: 0, frontale: false },
+  pluie: { nom: 'Pluie', hauteur: 48, azimut: 70, soleil: '#dfe6ec', force: 1.5, zenith: '#67798a', horizon: '#a9b4ba', lueur: '#c6ced2', nuage: '#aab4bc', ombreNuage: '#66727e', couvert: 0.22, ciel: 1.7, brume: 4.2, exposition: 1.1, etoiles: 0, frontale: false },
   nuit: { nom: 'Nuit à la frontale', hauteur: 32, azimut: -40, soleil: '#8fb0e6', force: 1.5, zenith: '#122347', horizon: '#3b5a88', lueur: '#6f93c8', nuage: '#5b7299', ombreNuage: '#25365a', couvert: 0.54, ciel: 1.7, brume: 1.2, exposition: 1.5, etoiles: 1, frontale: true },
 };
 /** Partagé par le ciel, la brume et les montagnes : tout se fond dans la même couleur d'horizon. */
-export const airs = { uZenith: { value: new Color() }, uHorizon: { value: new Color() }, uLueur: { value: new Color() }, uSoleil: { value: new Vector3(0, 1, 0) }, uBrume: { value: 1 }, uBas: { value: 0 }, uTemps: { value: 0 } };
+export const airs = { uZenith: { value: new Color() }, uHorizon: { value: new Color() }, uLueur: { value: new Color() }, uSoleil: { value: new Vector3(0, 1, 0) }, uBrume: { value: 1 }, uBas: { value: 0 }, uTemps: { value: 0 }, uVent: { value: 1 }, uPluie: { value: 0 } };
 const DECL = `uniform vec3 uZenith,uHorizon,uLueur,uSoleil;uniform float uBrume,uBas;`;
 export const GLSL_CIEL = `
 vec3 couleurCiel(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.6));float s=max(dot(d,uSoleil),0.);
@@ -69,3 +72,6 @@ export class Ciel {
     return s;
   }
 }
+
+// Les ombres s'estompent au bord de la zone calculée au lieu de s'arrêter net.
+ShaderChunk.shadowmap_pars_fragment = ShaderChunk.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 bo=abs(shadowCoord.xy*2.-1.);return mix(1.0,shadow,shadowIntensity*(1.-smoothstep(.72,.98,max(bo.x,bo.y))));');

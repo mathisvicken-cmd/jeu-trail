@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
-import { cretes, doux, fbm } from './bruit';
+import { doux } from './bruit';
 import { airs, avecBrume } from './ciel';
 import type { Parcours } from './parcours';
 
@@ -11,11 +11,11 @@ function matiereSol(t: Textures, fin: boolean): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.96, metalness: 0, envMapIntensity: 0.75 });
   m.onBeforeCompile = s => {
     avecBrume(s);
-    Object.assign(s.uniforms, { tS: { value: t.sol_sentier }, tF: { value: t.sol_foret }, tP: { value: t.sol_pre }, tR: { value: t.sol_roche }, nS: { value: t.sol_sentier_n }, nF: { value: t.sol_foret_n }, nP: { value: t.sol_pre_n }, nR: { value: t.sol_roche_n } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aSol;varying vec3 vSol;varying vec3 vMonde;varying vec3 vN;')
+    Object.assign(s.uniforms, { tV: { value: t.route }, tS: { value: t.sol_sentier }, tF: { value: t.sol_foret }, tP: { value: t.sol_pre }, tR: { value: t.sol_roche }, nS: { value: t.sol_sentier_n }, nF: { value: t.sol_foret_n }, nP: { value: t.sol_pre_n }, nR: { value: t.sol_roche_n } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSol;varying vec4 vSol;varying vec3 vMonde;varying vec3 vN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol=aSol;vMonde=position;vN=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vSol;varying vec3 vMonde;varying vec3 vN;uniform sampler2D tS,tF,tP,tR,nS,nF,nP,nR;vec3 nm;
+      varying vec4 vSol;varying vec3 vMonde;varying vec3 vN;uniform float uPluie;uniform sampler2D tV,tS,tF,tP,tR,nS,nF,nP,nR;vec3 nm;
       float hh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
       vec3 deux(sampler2D t,vec2 p,float k){vec3 a=texture2D(t,p).rgb,b=texture2D(t,mat2(.8,.6,-.6,.8)*p*.31).rgb;return mix(a,b,k);}`)
@@ -29,44 +29,65 @@ function matiereSol(t: Textures, fin: boolean): MeshStandardMaterial {
       cS*=vec3(1.18,1.05,.88)*(.92+.2*g2);
       float raide=1.-normalize(vN).y;
       float wF=smoothstep(.25,.7,vSol.y+(g2-.5)*.5);
-      float wR=smoothstep(.16,.30,raide+(g3-.5)*.10+(lR-.3)*.12+vSol.z*.05)+vSol.z*smoothstep(.55,.8,g2*.6+g1*.6)*.8;wR=clamp(wR,0.,1.);
-      float e=vSol.x+(g3-.5)*.55+(g2-.5)*.35;float wS=1.-smoothstep(.62,1.12,e+(lP-lS)*.6);
+      float wR=smoothstep(.16,.30,raide+(g3-.5)*.10+(lR-.3)*.12+vSol.z*.05)+vSol.z*smoothstep(.55-.25*max(0.,vSol.z-1.),.8-.2*max(0.,vSol.z-1.),g2*.6+g1*.6)*.8;wR=clamp(wR,0.,1.);
+      float e=max(0.,vSol.x-2.3*vSol.w)+(g3-.5)*.55*(1.-.7*vSol.w)+(g2-.5)*.35*(1.-.7*vSol.w);float wS=1.-smoothstep(.62,1.12,e+(lP-lS)*.6);
       vec3 c=mix(cP,cF,wF);c=mix(c,cR*vec3(1.08,1.04,.98),wR);
-      c*=mix(1.,.72,smoothstep(1.7,1.0,e)*(1.-wS)*.6);c=mix(c,cS,wS);
+      c*=mix(1.,.72,smoothstep(1.7,1.0,e)*(1.-wS)*.6);if(vSol.w>.01){vec3 v=deux(tV,q*.3,.5)*vec3(.70,.62,.52)*(.80+.25*g1+.12*g2);cS=mix(cS,v,smoothstep(.35,.75,vSol.w+(g2-.5)*.4));}c=mix(c,cS,wS);
+      // Loin du sentier, la couleur rejoint celle des fonds de vallée.
+      c=mix(c,vec3(.075,.105,.045)*(.6+lP*1.6),smoothstep(130.,330.,vSol.x));
       c*=1.-.42*vSol.y*smoothstep(1.2,3.4,vSol.x)*smoothstep(18.,42.,loin);
-      diffuseColor.rgb*=c;
+      diffuseColor.rgb*=c*(1.-.38*uPluie);
       ${fin ? `{float pr=1.-smoothstep(18.,55.,loin);nm=vec3(0.,0.,1.);if(pr>0.){vec3 a=texture2D(nP,q*.40).xyz;a=mix(a,texture2D(nF,q*.36).xyz,wF);a=mix(a,texture2D(nR,q*.16).xyz,wR);a=mix(a,texture2D(nS,q*.42).xyz,wS);nm=a*2.-1.;nm.xy*=pr*1.15;}}` : 'nm=vec3(0.,0.,1.);'}`)
       .replace('#include <normal_fragment_maps>', `{vec3 N=normalize(vN);normal=normalize((viewMatrix*vec4(normalize(N+vec3(nm.x,0.,-nm.y)),0.)).xyz);}`);
+    // Sous la pluie, le sentier luit.
+    s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,uPluie*max(wS,.25)*smoothstep(.35,.6,g2*.6+g3*.4));');
   };
   return m;
 }
 
-/** Relief découpé en carrés : maille de 50 cm près du sentier, plus large au loin. Une jupe cache les raccords. */
+/**
+ * Relief découpé en carrés : maille de 50 cm près du sentier, plus large au loin.
+ * Au bord d'un carré fin, les points s'alignent sur la maille du voisin plus large : les carrés se touchent exactement.
+ * La grille est gardée : `p.surface` rend la hauteur du triangle affiché, pour y poser herbe, arbres et pieds.
+ */
 export async function terrain(p: Parcours, t: Textures, fin: boolean, souffler: () => Promise<void>): Promise<Group> {
-  const g = new Group(), mat = matiereSol(t, fin), R = 96, K = 24;
-  for (let bz = 0; bz * R < (p.nz - 1) * 3; bz++) {
-    for (let bx = 0; bx * R < (p.nx - 1) * 3; bx++) {
+  const g = new Group(), mat = matiereSol(t, fin), R = 96, K = 24, FIN = 12, LIM = 400;
+  const cx = Math.ceil(((p.nx - 1) * 3) / R), cz = Math.ceil(((p.nz - 1) * 3) / R), carte: (Carre | undefined)[] = new Array(cx * cz * 64), LX = cx * 8;
+  interface Carre { x: number; z: number; pas: number; h: Float32Array }
+  const ecart = (x: number, z: number) => Math.abs(p.proche(x, z).d), coupe = (x: number, z: number, T: number) => T > FIN && ecart(x + T / 2, z + T / 2) < T * 0.62 + 3;
+  /** Côté du carré qui contient ce point. */
+  const cote = (px: number, pz: number) => { let T = R, x = p.x0 + Math.floor((px - p.x0) / R) * R, z = p.z0 + Math.floor((pz - p.z0) / R) * R; while (coupe(x, z, T)) { T /= 2; if (px >= x + T) x += T; if (pz >= z + T) z += T; } return T; };
+  p.surface = (x, z) => {
+    const a = Math.floor((x - p.x0) / FIN), b = Math.floor((z - p.z0) / FIN), c = a < 0 || b < 0 || a >= LX || b >= cz * 8 ? undefined : carte[b * LX + a]; if (!c) return p.sol(x, z);
+    const u = Math.min(K - 1e-4, Math.max(0, (x - c.x) / c.pas)), v = Math.min(K - 1e-4, Math.max(0, (z - c.z) / c.pas)), i = Math.floor(u), j = Math.floor(v), f = u - i, w = v - j, o = j * (K + 1) + i, h = c.h;
+    return f + w <= 1 ? h[o] + f * (h[o + 1] - h[o]) + w * (h[o + K + 1] - h[o]) : h[o + K + 2] + (1 - f) * (h[o + K + 1] - h[o + K + 2]) + (1 - w) * (h[o + 1] - h[o + K + 2]);
+  };
+  for (let bz = 0; bz < cz; bz++) {
+    for (let bx = 0; bx < cx; bx++) {
       const pos: number[] = [], nor: number[] = [], sol: number[] = [], idx: number[] = [];
-      const feuille = (x: number, z: number, taille: number) => {
-        const d = Math.abs(p.proche(x + taille / 2, z + taille / 2).d);
-        if (taille > 12 && d < taille * 0.62 + 3) { const m = taille / 2; feuille(x, z, m); feuille(x + m, z, m); feuille(x, z + m, m); feuille(x + m, z + m, m); return; }
-        if (d > 345) return;
-        const pas = taille / K, w = K + 3, h = new Float32Array(w * w), q: { s: number; d: number }[] = [];
+      const feuille = (x: number, z: number, T: number) => {
+        if (coupe(x, z, T)) { const m = T / 2; feuille(x, z, m); feuille(x + m, z, m); feuille(x, z + m, m); feuille(x + m, z + m, m); return; }
+        if (ecart(x + T / 2, z + T / 2) > LIM) return;
+        const pas = T / K, w = K + 3, n = K + 1, h = new Float32Array(w * w), q: { s: number; d: number }[] = [], fini = new Float32Array(n * n), N = new Float32Array(n * n * 3), o = pos.length / 3;
         for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const X = x + (i - 1) * pas, Z = z + (j - 1) * pas, r = p.proche(X, Z); q.push(r); h[j * w + i] = p.sol(X, Z, r); }
-        const o = pos.length / 3, n = K + 1;
-        // Un rang de plus tout autour, descendu : c'est la jupe.
-        const at = (i: number, j: number, bas: boolean) => {
-          const a = (j + 1) * w + i + 1, nx = (h[a - 1] - h[a + 1]) / (2 * pas), nz = (h[a - w] - h[a + w]) / (2 * pas), l = Math.hypot(nx, 1, nz), r = q[a], v = Math.min(p.n - 1, Math.max(0, Math.round(r.s)));
-          pos.push(x + i * pas, h[a] - (bas ? pas * 0.9 : 0), z + j * pas); nor.push(nx / l, 1 / l, nz / l); sol.push(Math.min(30, Math.abs(r.d)), p.foret[v] * (Math.abs(r.d) > 60 ? doux(150, 60, Math.abs(r.d)) * 0.3 + 0.7 : 1), p.crete[v]);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = (j + 1) * w + i + 1, k = j * n + i; fini[k] = h[a]; N[k * 3] = (h[a - 1] - h[a + 1]) / (2 * pas); N[k * 3 + 1] = 1; N[k * 3 + 2] = (h[a - w] - h[a + w]) / (2 * pas); }
+        // Raccord : le long d'un voisin plus large, on suit ses points à lui (hauteur et lumière).
+        const bord = (X: number, Z: number, dx: number, dz: number, hors: [number, number], k: (i: number) => number) => {
+          const V = cote(X + (dx * T) / 2 + hors[0], Z + (dz * T) / 2 + hors[1]); if (V <= T) return; const P = V / K, r = P / pas, dec = dx ? (X - p.x0) / pas : (Z - p.z0) / pas;
+          const at = (m: number) => { const a = X + dx * m * pas, b = Z + dz * m * pas, s = (u: number, v: number) => p.sol(a + u, b + v); return [s(0, 0), (s(-P, 0) - s(P, 0)) / (2 * P), (s(0, -P) - s(0, P)) / (2 * P)]; };
+          for (let m = -(Math.round(dec) % r); m < K; m += r) { const A = at(m), B = at(m + r); for (let i = Math.max(0, m); i <= Math.min(K, m + r); i++) { const f = (i - m) / r, c = k(i); fini[c] = A[0] + (B[0] - A[0]) * f; N[c * 3] = A[1] + (B[1] - A[1]) * f; N[c * 3 + 2] = A[2] + (B[2] - A[2]) * f; } }
         };
-        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) at(i, j, false);
+        bord(x, z, 1, 0, [0, -0.1], i => i); bord(x, z + T, 1, 0, [0, 0.1], i => K * n + i); bord(x, z, 0, 1, [-0.1, 0], i => i * n); bord(x + T, z, 0, 1, [0.1, 0], i => i * n + K);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const k = j * n + i, r = q[(j + 1) * w + i + 1], v = Math.min(p.n - 1, Math.max(0, Math.round(r.s))), e = Math.abs(r.d), l = Math.hypot(N[k * 3], 1, N[k * 3 + 2]);
+          pos.push(x + i * pas, fini[k], z + j * pas); nor.push(N[k * 3] / l, 1 / l, N[k * 3 + 2] / l); sol.push(e, p.foret[v] * (e > 60 ? doux(150, 60, e) * 0.3 + 0.7 : 1), Math.max(p.crete[v], p.pierre[v] * 1.6 * doux(90, 35, e)), p.village[v]);
+        }
         for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = o + j * n + i; idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
-        const jupe = (f: (k: number) => [number, number], inverse: boolean) => { const b = pos.length / 3; for (let k = 0; k < n; k++) at(...f(k), true); for (let k = 0; k < K; k++) { const [i, j] = f(k), [i2, j2] = f(k + 1), a = o + j * n + i, c = o + j2 * n + i2; if (inverse) idx.push(a, b + k, c, c, b + k, b + k + 1); else idx.push(a, c, b + k, c, b + k + 1, b + k); } };
-        jupe(k => [k, 0], true); jupe(k => [k, K], false); jupe(k => [0, k], false); jupe(k => [K, k], true);
+        const c: Carre = { x, z, pas, h: fini }, a0 = Math.round((x - p.x0) / FIN), b0 = Math.round((z - p.z0) / FIN), m = T / FIN; for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) carte[(b0 + b) * LX + a0 + a] = c;
       };
       feuille(p.x0 + bx * R, p.z0 + bz * R, R);
       if (!pos.length) continue;
-      const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); b.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); b.setAttribute('aSol', new BufferAttribute(new Float32Array(sol), 3)); b.setIndex(idx);
+      const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); b.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3)); b.setAttribute('aSol', new BufferAttribute(new Float32Array(sol), 4)); b.setIndex(idx);
       const m = new Mesh(b, mat); m.receiveShadow = true; g.add(m);
     }
     await souffler();
@@ -76,14 +97,12 @@ export async function terrain(p: Parcours, t: Textures, fin: boolean, souffler: 
 
 /** Grandes montagnes au loin : une couronne de crêtes, forêt en bas, roche, puis neige. */
 export function montagnes(p: Parcours, t: Textures): Group {
-  const A = 448, B = 250, cx = p.x0 + (p.nx * 3) / 2, cz = p.z0 + (p.nz * 3) / 2, bas = p.h.reduce((a, b) => Math.min(a, b)) - 190, r0 = 180, r1 = 9000;
+  const A = 448, B = 250, cx = p.x0 + (p.nx * 3) / 2, cz = p.z0 + (p.nz * 3) / 2, bas = p.bas, r0 = 60, r1 = 9000;
   airs.uBas.value = bas;
   const pos = new Float32Array((A + 1) * B * 3), idx: number[] = [];
   for (let j = 0; j < B; j++) for (let i = 0; i <= A; i++) {
-    const r = r0 + (r1 - r0) * (j / (B - 1)) ** 1.35, a = ((i % A) / A) * Math.PI * 2, x = Math.sin(a) * r, z = Math.cos(a) * r, k = (j * (A + 1) + i) * 3;
-    const wx = 260 * fbm(x / 900, z / 900, 3, 77), wz = 260 * fbm(x / 900 + 9, z / 900, 3, 78), loin = doux(1300, 4000, r), masse = 0.62 + 0.75 * fbm(x / 3600 + 4, z / 3600, 2, 80);
-    const h = bas - 25 + 30 * fbm(x / 400, z / 400, 3, 81) * doux(500, 1500, r) + 2500 * loin * Math.max(0.25, masse) * cretes((x + wx) / 2900 + 8.2, (z + wz) / 2900 + 1.4, 9, 82) ** 1.25 + 150 * loin * cretes((x + wx) / 420, (z + wz) / 420, 4, 95) + 380 * doux(800, 2200, r) * cretes((x + wx) / 800, (z + wz) / 800, 6, 90) * (1 - loin * 0.5);
-    pos[k] = cx + x; pos[k + 1] = h; pos[k + 2] = cz + z;
+    const r = r0 + (r1 - r0) * (j / (B - 1)) ** 1.35, a = ((i % A) / A) * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, k = (j * (A + 1) + i) * 3;
+    pos[k] = x; pos[k + 1] = p.montagne(x, z); pos[k + 2] = z;
     if (j < B - 1 && i < A) { const o = j * (A + 1) + i; idx.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); }
   }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();

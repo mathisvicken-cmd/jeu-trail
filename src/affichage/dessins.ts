@@ -78,7 +78,7 @@ export function profil(c: Course, o: { d?: number; actif?: number; hauteur?: num
   const min = Math.min(...pts.map(p => p.alt)) - 40, max = Math.max(...pts.map(p => p.alt)) + 60;
   const X = (km: number) => (km / tot) * L, Y = (a: number) => H - 22 - ((a - min) / (max - min)) * (H - 40);
   let deb = 0;
-  const ici = o.d === undefined ? null : (() => { const km = o.d / 1000, i = Math.min(pts.length - 2, Math.floor(km * 10)), q = pts[i], r = pts[i + 1]; return { x: X(km), y: Y(q.alt + (r.alt - q.alt) * Math.min(1, (km - q.km) / Math.max(0.001, r.km - q.km))) }; })();
+  const ici = o.d === undefined ? null : (() => { const km = Math.max(0, o.d) / 1000, i = Math.min(pts.length - 2, Math.floor(km * 10)), q = pts[i], r = pts[i + 1]; return { x: X(km), y: Y(q.alt + (r.alt - q.alt) * Math.min(1, (km - q.km) / Math.max(0.001, r.km - q.km))) }; })();
   return svg`<svg viewBox="0 0 ${L} ${H}" class="profil" role="img" aria-label="Profil du parcours">
     ${c.sections.map((s, i) => {
       const a = deb, b = (deb += s.longueur / 1000), z = pts.filter(p => p.km >= a - 0.001 && p.km <= b + 0.001);

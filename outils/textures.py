@@ -53,15 +53,21 @@ for k in range(7):
 sauver(fond(H), 'herbe', 84)
 # Peau : seul le détail est gardé, la couleur vient du jeu
 A_ = f'{MH}/makehuman_system_assets'
-a = np.asarray(ouvrir(f'{A_}/skins/young_caucasian_male/young_lightskinned_male_diffuse.png').resize((1024, 1024), Image.LANCZOS)).astype(float); a[640:, 985:] = np.median(a[:200, :1000], (0, 1)); med = np.median(a.reshape(-1, 3), 0)
-sauver(Image.fromarray((a / med * 200).clip(0, 255).astype(np.uint8)), 'peau', 82)
+for src, n in (('young_caucasian_male/young_lightskinned_male', 'peau'), ('young_caucasian_female/young_lightskinned_female', 'peau_f')):
+    a = np.asarray(ouvrir(f'{A_}/skins/{src}_diffuse.png').resize((1024, 1024), Image.LANCZOS)).astype(float).copy(); a[640:, 985:] = np.median(a[:200, :1000], (0, 1)); med = np.median(a[60:560, 160:560].reshape(-1, 3), 0)
+    sauver(Image.fromarray((a / med * 200).clip(0, 255).astype(np.uint8)), n, 82)
+for src, n in (('eyebrows/eyebrow001/eyebrow001', 'sourcils'), ('eyebrows/eyebrow006/eyebrow006', 'sourcils_f'), ('eyelashes/eyelashes01/eyelashes01', 'cils')):
+    al = Image.open(f'{A_}/{src}.png').convert('RGBA').resize((256, 256), Image.LANCZOS).getchannel('A'); im = Image.new('RGBA', (256, 256), (30, 22, 18, 0)); im.putalpha(al); im.save(f'{OUT}/{n}.webp', quality=85, method=6, exact=True)
+# Village
+for src, n in (('broken_wall', 'mur_pierre'), ('weathered_brown_planks', 'planches'), ('grey_roof_01', 'toit'), ('white_plaster_02', 'enduit'), ('asphalt_04', 'route')): sauver(ouvrir(f'{PH}/{src}_diff_1k.jpg').resize((512, 512), Image.LANCZOS), n, 80)
 # Chaussure : médiane pour effacer les marques, puis rouge = clarté, vert = partie colorée, bleu = semelle
 im = ouvrir(f'{A_}/clothes/shoes06/shoes06_diffuse.png'); m = np.asarray(im.filter(ImageFilter.MedianFilter(17))).astype(float); o = np.asarray(im).astype(float); lac = np.zeros((1024, 1024)); ImageDraw.Draw(li := Image.new('L', (1024, 1024))).ellipse([440, 420, 640, 760], fill=255); lac = np.asarray(li.filter(ImageFilter.GaussianBlur(20)))[..., None] / 255.
 x = m * (1 - lac) + o * lac; bleu = ((x[..., 2] - x[..., 0]) / 70).clip(0, 1); lum = x.mean(2); sem = np.zeros((1024, 1024)); sem[:250] = 1
 lum = np.where(bleu > .4, (lum / 80 * 170), lum * .95 + 30)
 sauver(Image.fromarray(np.dstack([lum, bleu * 255 * (1 - sem), sem * 255]).clip(0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS), 'chaussure', 88)
-for n in ('short02', 'short04', 'ponytail01', 'afro01'):
+for n in ('short02', 'short04', 'ponytail01', 'afro01', 'braid01', 'bob01'):
     im = Image.open(glob.glob(f'{A_}/hair/{n}/*diffuse*.png')[0]).convert('RGBA'); W = im.width; ImageDraw.Draw(im).rectangle([int(W * .84), 0, W, int(W * .02)], fill=(0, 0, 0, 0)); ImageDraw.Draw(im).rectangle([int(W * .84), int(W * .975), W, W], fill=(0, 0, 0, 0))
+    if n in ('braid01', 'bob01'): ImageDraw.Draw(im).rectangle([0, 0, int(W * .2), int(W * .025)], fill=(0, 0, 0, 0))
     a = np.asarray(im.resize((512, 512), Image.LANCZOS)).astype(float); l = a[..., :3].mean(2); v = a[..., 3] > 100; l = l / np.median(l[v]) * 120
     sauver(Image.fromarray(np.dstack([l, l, l, a[..., 3]]).clip(0, 255).astype(np.uint8)), 'cheveux_' + n, 84)
 sauver(ouvrir(glob.glob(f'{A_}/eyes/**/brown_eye.png', recursive=True)[0]).resize((256, 256), Image.LANCZOS), 'yeux', 86)

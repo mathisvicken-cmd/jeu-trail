@@ -2,7 +2,7 @@
 
 Pour reprendre : lire ce fichier, puis `prompt-jeu-trail.md` (la demande) et `docs/PLAN.md` (la conception).
 
-**Étape 1 validée. Étape 2 (essai visuel) en ligne, en attente du retour de Mathis. Ne pas commencer l'étape 3 avant.**
+**Étapes 1 et 2 validées. Étape 3 (le 10 km en direct, en 3D) en ligne, en attente du retour de Mathis. Ne pas commencer l'étape 4 avant.**
 
 Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
@@ -12,8 +12,8 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
 ## À faire
 - [x] Étape 1 validée par Mathis (34 rencontres ajoutées pour varier les courses)
-- [ ] Étape 2 : retour de Mathis sur l'essai 3D (images par seconde, mouvement, décor), puis ajustements
-- [ ] Étape 3 : le 10 km en direct
+- [x] Étape 2 : rendu jugé superbe ; bugs d'affichage, fondus, caméra libre et coureuse repris ensuite
+- [ ] Étape 3 : retour de Mathis sur le 10 km complet en 3D (fluidité, durée, lisibilité), puis ajustements
 - [ ] Étape 4 : mental, rencontres, carrière, histoire (d'abord `docs/recits.md`)
 - [ ] Étape 5 : 40 km et 100 km
 - [ ] Étape 6 : finitions (son, tutoriel, équilibrage, performance)
@@ -41,11 +41,17 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - Kenney, Poly Pizza et itch.io répondent 403 depuis la session.
 - Les captures de référence ne sont pas dans le dépôt : une personne réelle y apparaît.
 
-## Étape 2 : essai visuel (en ligne, attend l'avis du joueur)
+## La 3D
 
-- Menu > « Voir la 3D (essai) » : 1 040 m de sentier (forêt, alpage, raide, crête, descente), caméra derrière le coureur, 4 moments de la journée, 3 qualités, compteur d'images par seconde. Chargé à la demande : 4,5 Mo.
-- `src/rendu3d/foulee.ts` : foulée calculée (vitesse, pente, fatigue, mains sur les cuisses). `parcours.ts` : une seule fonction `sol(x, z)` pour le relief, les plantes et les pieds. `scene.ts` : assemblage, caméra, qualité (la définition baisse seule si l'image rame).
-- `outils/` : fabrication des modèles et des textures. `atelier.html` et `scene.html` : bancs de contrôle, hors du jeu publié.
-- Mesuré : pied d'appui qui glisse de 4 à 12 cm/s en médiane, aucun pied enfoncé de plus de 1 cm.
-- **Non mesuré : la fluidité sur un vrai ordinateur** (ici le rendu est logiciel). Environ 1 à 1,5 million de triangles par image en « Normale ».
-- Encore en dessous de la référence : tissus rigides (gilet, queue de cheval), rochers sombres, passage visible entre herbe proche et lointaine, pas d'orage ni de son, spectateurs sommaires.
+- **Course en direct** (`src/rendu3d/direct.ts`) : un mètre affiché pour dix mètres courus. 10,4 km = 1 040 m de sentier, à vitesse naturelle, environ 7 min 30 plus les décisions. Pentes, milieux et allures viennent de la simulation, qui avance avec les mètres courus à l'écran. Pendant une décision, le monde ralentit presque jusqu'à l'arrêt.
+- `scene.ts` : assemblage, peloton, public, rencontres mises en scène (`jouer`), caméra. `batiments.ts` : village, arches, barrières, ravito, objets. `commandes.ts` : souris et touches. `affichage/course.ts` : écran, avec repli sur la carte si la 3D échoue ou si on choisit « Sans 3D ».
+- **Sol unique** : `Parcours.poser(x, z)` rend la hauteur du triangle affiché ; herbe, rochers, arbres et pieds passent par elle. Les carrés de terrain s'alignent sur leur voisin plus large (test : aucun trou). Le bord du terrain rejoint les montagnes.
+- **Fondus** : rien n'apparaît d'un coup. Arbres, rochers, fougères et coureurs basculent point par point (`TRAME`) ; l'herbe pousse au bord du tapis ; les ombres s'estompent au bord de leur zone.
+- **Caméra** : glisser, molette, flèches, V (derrière), C (recentrer) ; retour automatique après 5 s ; jamais sous le sol.
+- **Coureuse** : corps, visage, débardeur, short, tresse, queue de cheval ou carré qui bougent. `Coureur.femme` est facultatif dans la sauvegarde et sans effet sur la performance.
+- Le tronc en travers se contourne à l’écran, même si le texte raconte un saut.
+- Rencontres sans image, racontées par le texte seul : chien, vaches, chamois, pierre, balise, ruisseau, fanfare, bouchon, brume.
+- `outils/` : fabrication des modèles et des textures. `atelier.html` et `scene.html` (`?c=1` : le 10 km) : bancs de contrôle, hors du jeu publié.
+- Météo : beau, frais (brumeux) ou pluie. Pas d'orage. Pas de son.
+- **Non mesuré : la fluidité sur un vrai ordinateur** (ici le rendu est logiciel). Environ 1 à 1,8 million de triangles et jusqu'à 750 appels par image au village en « Normale ».
+- Encore en dessous de la référence : tissus du gilet rigides, spectateurs peu variés et habillés en sportifs, façades répétitives, chutes montrées par un simple fondu.

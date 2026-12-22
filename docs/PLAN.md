@@ -61,7 +61,7 @@ Tu ne pilotes pas les jambes du coureur, tu es sa tête : tu prépares, tu chois
 ## Les points risqués, du plus au moins grave
 
 1. **L'animation du coureur.** On le voit de dos en permanence, et les montées sont à fabriquer. *Parade :* c'est tout l'objet de l'étape 2, et on n'avance pas tant que ce n'est pas bon.
-2. **Le temps accéléré.** Environ 14 h de course en 25 min, c'est 34 fois plus vite : un coureur filmé à cette vitesse serait ridicule. *Parade :* seuls les moments décisifs sont montrés en 3D.
+2. **Le temps accéléré.** Environ 14 h de course en 25 min, c'est 34 fois plus vite : un coureur filmé à cette vitesse serait ridicule. *Parade :* seuls les moments décisifs sont montrés en 3D. Sur le 10 km, l'image montre un mètre sur dix, à vitesse naturelle, et le compteur donne les vrais kilomètres.
 3. **La beauté face à la fluidité.** Sans carte graphique, ni forêt dense ni ombres partout. *Parade :* lointains simplifiés, trois niveaux de qualité, mesure sur ton ordinateur dès l'étape 2.
 4. **L'équilibrage.** Avec autant de choix, une recette gagnante peut apparaître. *Parade :* des tests font courir des centaines de profils et échouent si une stratégie gagne partout.
 5. **Les personnages proches.** Des visages réalistes gratuits et légers, c'est hors de portée. *Parade :* style film d'animation, dialogues portés par la posture et le texte.

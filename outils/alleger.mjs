@@ -10,7 +10,7 @@ await MeshoptDecoder.ready; await MeshoptEncoder.ready; await MeshoptSimplifier.
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 for (const g of ['male', 'female']) for (const [suffixe, ratio, erreur] of [['', 0.6, 0.0006], ['_loin', 0.12, 0.006]]) {
   const d = await io.read(`${glb}/${g}.glb`);
-  if (suffixe) for (const n of d.getRoot().listNodes()) if (['yeux', 'casquette'].includes(n.getName())) n.dispose();
+  if (suffixe) for (const n of d.getRoot().listNodes()) if (['yeux', 'casquette', 'cils', 'sourcils'].includes(n.getName())) n.dispose();
   await d.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: erreur, lockBorder: !suffixe }), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeWeight: 8 }));
   await io.write(`${sortie}/${g}${suffixe}.glb`, d);
 }

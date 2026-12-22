@@ -28,10 +28,10 @@ export interface Carriere extends Prepa {
   rencontresVues?: string[];
   historique: { tentative: number; temps: number | null; place: number | null; valide: boolean }[];
 }
-export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; temperament: TemperamentId; passe: string; graine: number }): Carriere {
+export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; femme?: boolean; temperament: TemperamentId; passe: string; graine: number }): Carriere {
   const passe = PASSES.find(x => x.id === p.passe) ?? PASSES[0];
   const coureur: Coureur = {
-    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, temperament: p.temperament, comp: { ...passe.comp },
+    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, femme: !!p.femme, temperament: p.temperament, comp: { ...passe.comp },
     forme: passe.forme, fatigue: passe.forme, casse: 8, ...passe.vie, blessure: null,
     chaussures: { placard: 380 }, objets: [], testes: ['compote'], reperages: 0, masse: 68,
   };

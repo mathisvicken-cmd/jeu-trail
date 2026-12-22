@@ -133,6 +133,9 @@ export class MoteurCourse {
   }
   private contexte() { return { coureur: this.e.coureur, meteo: this.e.meteo, sac: this.e.sac, decisions: this.decisions, eau: this.etat.eau, reserve: this.etat.reserve }; }
 
+  /** Rencontres encore à venir dans cette section, pour que l'image les prépare. Ne change rien à la course. */
+  prochaines() { return this.rencontres.filter(r => r.section === this.etat.section && !this.vus.has(r.id) && (!EVENEMENTS[r.id].condition || EVENEMENTS[r.id].condition!(this.contexte()))); }
+
   chaussure() { return CHAUSSURES.find(c => c.id === this.e.sac.chaussures) ?? CHAUSSURES[0]; }
   private dire(texte: string, ton: Message['ton'] = 'info') { this.messages.push({ km: this.etat.d / 1000, t: this.etat.t, texte, ton }); }
   /** Position estimée : on projette le temps final à partir du chemin déjà fait. */

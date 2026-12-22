@@ -152,18 +152,23 @@ def fabriquer(genre):
     haut = vet('clothes/male_casualsuit04', [1]) if genre == 'male' else vet('clothes/female_casualsuit02', [1])
     bas = vet('clothes/male_casualsuit04', [0], vid=False)
     genou, hanche = J['calf_l'][1], J['thigh_l'][1]
-    ourlet = genou + (hanche - genou) * (.38 if genre == 'male' else .5)
+    ourlet = genou + (hanche - genou) * (.38 if genre == 'male' else .57)
     bas.subdivise(); bas.garder(bas.v[bas.f].mean(1)[:, 1] > genou + .4); lisse(bas, 4); N = bas.normales()
     cote = np.sign(bas.v[:, 0]); axe = np.where(cote[:, None] > 0, J['thigh_l'], J['thigh_r']); ax2 = np.where(cote[:, None] > 0, J['calf_l'], J['calf_r'])
     t = np.clip((axe[:, 1] - bas.v[:, 1]) / (axe[:, 1] - ax2[:, 1]), 0, 1)[:, None]; r = bas.v - (axe + (ax2 - axe) * t); r[:, 1] = 0
     dehors = pas(-.2, .5, r[:, 0] * cote)[:, None]
-    bas.v += r * (.02 + .24 * pas(.05, .55, t)) * (.35 + .65 * dehors) + N * .03
+    bas.v += r * ((.02 if genre == 'male' else .0) + (.24 if genre == 'male' else .16) * pas(.05, .55, t)) * (.35 + .65 * dehors) + N * .03
     ceinture = pas(J['pelvis'][1] - .1, J['pelvis'][1] + .5, bas.v[:, 1]); N = bas.normales(); bas.v -= N * .13 * ceinture[:, None]
     lisse(bas, 3); bas.coupe(bas.v[:, 1] - ourlet)
     # Le tee-shirt retombe librement par-dessus le short
-    b0 = haut.v[:, 1].min(); bh = 1 - pas(b0, b0 + 1.5, haut.v[:, 1]); haut.v += haut.normales() * (.05 + .13 * bh)[:, None]
-    if genre == 'female': haut.v[:, 1] -= .75 * bh
+    b0 = haut.v[:, 1].min(); bh = 1 - pas(b0, b0 + 1.5, haut.v[:, 1]); haut.v += haut.normales() * (.05 + (.13 if genre == 'male' else .25) * bh)[:, None]
+    if genre == 'female': haut.v[:, 1] -= .55 * bh
     haut.v[:, 1] = np.where(haut.v[:, 1] < haut.v[:, 1].min() + .12, haut.v[:, 1].min(), haut.v[:, 1])
+    # Coureuse : débardeur de course, épaules nues, un peu cintré
+    if genre == 'female':
+        haut.subdivise(); e0 = abs(J['upperarm_l'][0]); hy = J['upperarm_l'][1]; ax = np.abs(haut.v[:, 0])
+        haut.coupe(e0 * (.97 - .16 * pas(hy - 1.6, hy + .1, haut.v[:, 1]) + .12 * pas(hy - 1.4, hy - 2.2, haut.v[:, 1])) - ax)
+        taille = np.exp(-((haut.v[:, 1] - J['spine_02'][1]) / .8) ** 2); haut.v[:, 0] *= 1 - .05 * taille
     # Gilet de trail : découpé dans une copie lissée du tee-shirt, épaissi, bombé dans le dos
     g = Maille.__new__(Maille); g.__dict__.update({k: v.copy() for k, v in haut.__dict__.items()})
     g.garder(np.abs(g.v[g.f].mean(1)[:, 0]) < abs(J['upperarm_l'][0]) * 1.02); lisse(g, 10); g.subdivise(); g.subdivise(); lisse(g, 6)
@@ -199,12 +204,14 @@ def fabriquer(genre):
     so = Maille.__new__(Maille); so.__dict__.update({k: v.copy() for k, v in s6.__dict__.items()}); so.garder(ch[so.f[:, 0]]); s6.garder(~ch[s6.f[:, 0]])
     so.coupe(J['foot_l'][1] + .95 - so.v[:, 1]); M['chaussettes'], M['chaussures'] = so, s6
     yeux = vet('eyes/low-poly', vid=False); M['yeux'] = yeux
-    for n in (['short02', 'short04', 'ponytail01', 'afro01']): M['cheveux_' + n] = vet('hair/' + n, vid=False)
+    for n in (['short02', 'short04', 'afro01'] if genre == 'male' else ['ponytail01', 'braid01', 'bob01', 'afro01']): M['cheveux_' + n] = vet('hair/' + n, vid=False)
+    M['sourcils'] = vet('eyebrows/' + ('eyebrow001' if genre == 'male' else 'eyebrow006'), vid=False); M['cils'] = vet('eyelashes/eyelashes01', vid=False)
     # Peau visible seulement
     b = BF[np.char.equal(BG.astype(str), 'body')]
     # Le bas des jambes et les bras restent visibles : on n'enlève que ce qui est caché par le haut, le short et les chaussures.
     cache = np.zeros(len(V), bool); cache[[i for i in sup if i < len(V)]] = True
     jambe = (V[:, 1] < ourlet + 1.1) & (V[:, 1] > J['foot_l'][1] + .5) & (np.abs(V[:, 0]) < abs(J['hand_l'][0]) - .1); cache[jambe] = False
+    if genre == 'female': cache[W[:, [i for i, o in enumerate(OS) if o.startswith(('upperarm', 'lowerarm', 'clavicle', 'neck'))]].sum(1) > .22] = False
     cache |= (V[:, 1] < J['thigh_l'][1] + .9) & (V[:, 1] > ourlet + 1.1) & (np.abs(V[:, 0]) < abs(J['hand_l'][0]) - .6)
     peau = Maille(V, BT, b[~cache[b[..., 0]].all(1)], W); M['peau'] = peau
     # Casquette : une coque sur le crâne, plus une visière
