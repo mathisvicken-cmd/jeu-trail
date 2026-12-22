@@ -13,7 +13,7 @@ export const OBJETS: Objet[] = [
   { id: 'veste', nom: 'Veste imperméable', prix: 70, poids: 190, note: 'Inutile neuf fois sur dix. La dixième, elle sauve ta course.' },
   { id: 'batons', nom: 'Bâtons pliants', prix: 65, poids: 380, note: 'Soulagent dans le très raide. Encombrent partout ailleurs.' },
   { id: 'montre', nom: 'Montre GPS', prix: 110, poids: 50, note: 'Aide à tenir l’effort prévu, surtout au départ.' },
-  { id: 'casquette', nom: 'Casquette', prix: 15, poids: 50, note: 'Pour le soleil. Et pour l’allure.' },
+  { id: 'casquette', nom: 'Casquette', prix: 15, poids: 50, note: 'Aide quand il fait chaud. Et donne de l’allure.' },
 ];
 export const ALIMENTS: Aliment[] = [
   { id: 'gel', nom: 'Gel', glucides: 25, risque: 1.35, poids: 40, note: 'Rapide. Texture discutable.' },

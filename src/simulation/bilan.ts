@@ -21,12 +21,11 @@ export function analyser(e: EntreeCourse, r: ResultatCourse, debut?: { comp: Com
   const essai = (dec: Decisions) => temps(e, { ...r.decisions, ...dec });
 
   /** Compare le choix fait à toutes les alternatives : ce que la meilleure aurait rapporté, ou ce que ce choix a évité. */
-  const comparer = (titre: string, choisi: string, alternatives: { nom: string; t: number }[], quand: Ligne['quand']) => {
+  const comparer = (titre: string, choisi: string, alternatives: { nom: string; t: number }[], quand: Ligne['quand'], constat?: string) => {
     if (!alternatives.length) return;
     const mieux = alternatives.reduce((a, b) => (b.t < a.t ? b : a));
-    if (mieux.t < base - 4) return void lignes.push({ titre, detail: `Tu as choisi « ${choisi} ». « ${mieux.nom} » aurait été plus rapide.`, ecart: base - mieux.t, quand });
-    const suivant = mieux;
-    if (suivant.t > base + 4) lignes.push({ titre, detail: `« ${choisi} » était le bon choix. Juste derrière : « ${suivant.nom} ».`, ecart: base - suivant.t, quand });
+    if (mieux.t < base - 4) return void lignes.push({ titre, detail: constat ?? `Tu as choisi « ${choisi} ». « ${mieux.nom} » aurait été plus rapide.`, ecart: base - mieux.t, quand });
+    if (mieux.t > base + 4) lignes.push({ titre, detail: `« ${choisi} » était le bon choix, devant « ${mieux.nom} ».`, ecart: base - mieux.t, quand });
   };
 
   e.course.sections.forEach((s, i) => {
@@ -54,17 +53,17 @@ export function analyser(e: EntreeCourse, r: ResultatCourse, debut?: { comp: Com
   const avec = (c: Partial<Coureur>, sac: Partial<EntreeCourse['sac']> = {}, reste: Partial<EntreeCourse> = {}) => temps({ ...e, ...reste, coureur: { ...e.coureur, ...c }, sac: { ...e.sac, ...sac } }, r.decisions);
   const c = e.coureur;
   comparer('Chaussures', nom(CHAUSSURES, e.sac.chaussures), CHAUSSURES.filter(x => x.id !== e.sac.chaussures).map(x => ({ nom: `${x.nom}${x.id in c.chaussures ? '' : ' (rodées)'}`, t: avec({ chaussures: { ...c.chaussures, [x.id]: Math.max(60, c.chaussures[x.id] ?? 0) } }, { chaussures: x.id }) })), 'avant');
-  if ((c.chaussures[e.sac.chaussures] ?? 0) < 35) comparer('Chaussures neuves', 'Les étrenner en course', [{ nom: 'Les roder 40 km avant', t: avec({ chaussures: { ...c.chaussures, [e.sac.chaussures]: 60 } }) }], 'avant');
+  if ((c.chaussures[e.sac.chaussures] ?? 0) < 35) comparer('Chaussures neuves', 'Les étrenner en course', [{ nom: 'Les roder 40 km avant', t: avec({ chaussures: { ...c.chaussures, [e.sac.chaussures]: 60 } }) }], 'avant', 'Étrennées le jour J. Avec 40 km de rodage, tes pieds t’auraient laissé tranquille.');
   comparer('Petit-déjeuner', nom(DEJEUNERS, e.dejeuner), DEJEUNERS.filter(d => d.id !== e.dejeuner).map(d => ({ nom: d.nom, t: avec({}, {}, { dejeuner: d.id }) })), 'avant');
-  for (const o of ['batons', 'veste', 'montre'] as const) {
-    const a = e.sac.objets.includes(o), n = { batons: 'Bâtons', veste: 'Veste', montre: 'Montre' }[o];
+  for (const o of ['batons', 'veste', 'montre', 'casquette'] as const) {
+    const a = e.sac.objets.includes(o), n = { batons: 'Bâtons', veste: 'Veste', montre: 'Montre', casquette: 'Casquette' }[o];
     const dec = o === 'veste' && !a ? { ...r.decisions, 'ev:vent': 'veste' } : r.decisions;
     const objets = a ? e.sac.objets.filter(x => x !== o) : [...e.sac.objets, o];
     comparer(n, a ? 'Dans le sac' : 'À la maison', [{ nom: a ? 'À la maison' : 'Dans le sac', t: temps({ ...e, sac: { ...e.sac, objets } }, dec) }], 'avant');
   }
-  if (c.fatigue > c.forme - 6) comparer('Fatigue du jour J', 'Arriver chargé', [{ nom: 'Une vraie semaine d’affûtage', t: avec({ fatigue: Math.max(0, c.forme - 8), casse: Math.min(c.casse, 8) }) }], 'avant');
-  if (c.sommeil < 62) comparer('Sommeil', 'Dormir peu avant la course', [{ nom: 'Des nuits correctes', t: avec({ sommeil: 72 }) }], 'avant');
-  if (c.reperages === 0) comparer('Reconnaissance', 'Découvrir le parcours', [{ nom: 'Une reconnaissance', t: avec({ reperages: 1 }) }], 'avant');
+  if (c.fatigue > c.forme - 6) comparer('Fatigue du jour J', 'Arriver chargé', [{ nom: 'Une vraie semaine d’affûtage', t: avec({ fatigue: Math.max(0, c.forme - 8), casse: Math.min(c.casse, 8) }) }], 'avant', 'Tu es au départ avec la fatigue des derniers jours. Une semaine plus légère avant la course te la rendait.');
+  if (c.sommeil < 62) comparer('Sommeil', 'Dormir peu avant la course', [{ nom: 'Des nuits correctes', t: avec({ sommeil: 72 }) }], 'avant', 'Des nuits trop courtes avant la course.');
+  if (c.reperages === 0) comparer('Reconnaissance', 'Découvrir le parcours', [{ nom: 'Une reconnaissance', t: avec({ reperages: 1 }) }], 'avant', 'Tu découvrais le parcours. Une reconnaissance t’aurait évité cette hésitation.');
 
   const manque = (Object.entries(e.course.exigences) as [Comp, number][]).filter(([k, v]) => c.comp[k] < v - 1)
     .map(([k, v]) => ({ comp: k, niveau: c.comp[k], vise: v, gain: base - avec({ comp: { ...c.comp, [k]: v } }) })).filter(m => m.gain > 2).sort((a, b) => b.gain - a.gain);

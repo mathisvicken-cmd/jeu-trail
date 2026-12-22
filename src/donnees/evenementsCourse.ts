@@ -36,11 +36,11 @@ export const REMEDES: { id: string; nom: string; detail: string }[] = [
 ];
 /** Efficacité de chaque remède selon la vraie cause du creux (0 à 1). */
 export const EFFICACITE: Record<Cause, Record<string, number>> = {
-  depart: { ralentir: 1, manger: 0.1, parler: 0.35, decouper: 0.45, soin: 0.3, ignorer: 0 },
-  energie: { ralentir: 0.3, manger: 1, parler: 0.2, decouper: 0.2, soin: 0.35, ignorer: 0 },
-  froid: { ralentir: 0, manger: 0.4, parler: 0.3, decouper: 0.2, soin: 1, ignorer: 0.1 },
-  chaleur: { ralentir: 0.7, manger: 0, parler: 0.2, decouper: 0.2, soin: 1, ignorer: 0 },
-  solitude: { ralentir: 0.1, manger: 0.2, parler: 1, decouper: 0.45, soin: 0.2, ignorer: 0.1 },
+  depart: { ralentir: 1, manger: 0.1, parler: 0.35, decouper: 0.2, soin: 0.3, ignorer: 0 },
+  energie: { ralentir: 0.3, manger: 1, parler: 0.2, decouper: 0.1, soin: 0.35, ignorer: 0 },
+  froid: { ralentir: 0, manger: 0.4, parler: 0.3, decouper: 0.1, soin: 1, ignorer: 0.1 },
+  chaleur: { ralentir: 0.7, manger: 0, parler: 0.2, decouper: 0.1, soin: 1, ignorer: 0 },
+  solitude: { ralentir: 0.1, manger: 0.2, parler: 1, decouper: 0.25, soin: 0.2, ignorer: 0.1 },
   montee: { ralentir: 0.4, manger: 0.15, parler: 0.45, decouper: 1, soin: 0.2, ignorer: 0.2 },
   ventre: { ralentir: 0.9, manger: -0.6, parler: 0.3, decouper: 0.2, soin: 0.55, ignorer: 0 },
 };

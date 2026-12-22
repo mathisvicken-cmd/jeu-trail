@@ -21,7 +21,7 @@ export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: strin
   const passe = PASSES.find(x => x.id === p.passe) ?? PASSES[0];
   const coureur: Coureur = {
     prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, temperament: p.temperament, comp: { ...passe.comp },
-    forme: passe.forme, fatigue: passe.forme, casse: 6, moral: 62, sommeil: 66, proches: 62, travail: 50, argent: 170, blessure: null,
+    forme: passe.forme, fatigue: passe.forme, casse: 6, moral: 62, sommeil: 66, proches: 62, travail: 50, argent: 150, blessure: null,
     chaussures: { placard: 380 }, objets: [], testes: [], reperages: 0, masse: 68,
   };
   return {
@@ -77,6 +77,7 @@ export function encaisserCourse(k: Carriere, r: ResultatCourse): void {
 }
 export function repartir(k: Carriere): void {
   k.tentative++; k.semaine = 0; k.semaines = SEMAINES_RATTRAPAGE; k.phase = 'preparation';
+  k.coureur.argent -= courseDe(k).inscription;
   k.compDebut = { ...k.coureur.comp }; k.formeDebut = k.coureur.forme;
   k.dernier = null; k.reponse = null; k.evenement = null; k.plan = {};
 }

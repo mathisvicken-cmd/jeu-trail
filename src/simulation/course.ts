@@ -99,7 +99,7 @@ export class MoteurCourse {
       + ALIMENTS.reduce((a, x) => a + x.poids * (e.sac.aliments[x.id] ?? 0), 0) + e.sac.eau) / 1000 + ((ch.poids - 560) / 1000) * 4;
     this.cout = 1 + poids / c.masse;
     const jour = borner((c.forme - c.fatigue) * 0.0028, -0.09, 0.02) - Math.max(0, 62 - (c.sommeil + dej.sommeil)) * 0.0007 - (c.blessure ? 0.09 : 0);
-    const chaud = Math.max(0, e.meteo.temperature - 14) * 0.0042 * (1.35 - c.comp.climat / 100);
+    const chaud = Math.max(0, e.meteo.temperature - 14) * 0.0042 * (1.35 - c.comp.climat / 100) * (e.sac.objets.includes('casquette') ? 0.75 : 1);
     this.puissance = (vma(c.comp) / 3.6) * 3.6 * (1 + jour) * (1 - chaud) * (1 + 0.012 * cloche(e.graine, 'forme-du-jour'));
     this.tenue = 0.92 + Math.min(0.4, c.forme / 110);
     this.estime = e.course.peloton.median;
@@ -225,7 +225,7 @@ export class MoteurCourse {
     cr.repondu = true;
     let eff = EFFICACITE[cr.cause][rep] ?? 0;
     if (rep === 'parler') eff = borner(eff * (0.6 + 0.4 * this.gens()), 0, 1);
-    if (rep === 'ralentir') { s.t += 9; s.reserve = Math.min(1, s.reserve + 0.03); }
+    if (rep === 'ralentir') { s.t += 9; s.reserve = Math.min(1, s.reserve + 0.01); }
     if (rep === 'manger') { const a = this.alimentDispo(); if (a) this.manger(a.id); }
     if (rep === 'parler') s.reserve = Math.max(0, s.reserve - 0.012);
     if (rep === 'soin') { s.t += 15; s.froid = Math.max(0, s.froid - 45); s.perteEau = Math.max(0, s.perteEau - 0.4); }
@@ -246,13 +246,13 @@ export class MoteurCourse {
     if (avancee < 0.16) part += (0.06 * borner(1 - k.allure / 75, 0, 1) + temp.emballement) * (this.e.sac.objets.includes('montre') ? 0.5 : 1);
 
     // 2. Plafond du corps, et part que la tête accepte d'aller chercher.
-    const retenue = borner(0.40 - 0.0032 * k.mental - 0.0016 * (s.moral - 50), 0.02, 0.5);
+    const retenue = borner(0.48 - 0.0044 * k.mental - 0.002 * (s.moral - 50), 0.02, 0.5);
     const accessible = borner((s.reserve - retenue) / (1 - retenue), 0, 1);
     let plafond = 0.56 + 0.44 * Math.pow(accessible, 0.28);
     if (s.sang < 0.6) plafond *= 0.42 + 0.58 * (s.sang / 0.6);
     if (s.perteEau > 1.2) plafond *= 1 - 0.028 * (s.perteEau - 1.2);
     if (s.estomac > 60) plafond *= 1 - (s.estomac - 60) * 0.0022;
-    if (s.creux) part *= 1 - 0.15 * (1 - 0.65 * k.mental / 100);
+    if (s.creux) part *= 1 - 0.2 * (1 - 0.7 * k.mental / 100);
     if (part > plafond && s.t - this.dernierMur > 900 && avancee > 0.15) {
       this.dernierMur = s.t;
       this.dire('Tu demandes plus. Les jambes regardent ailleurs.', 'mal');
@@ -265,8 +265,8 @@ export class MoteurCourse {
     const batons = this.e.sac.objets.includes('batons');
     if (i > 0.05) cout *= 1.05 - 0.2 * k.montee / 100 - (batons && i > 0.13 ? 0.045 : 0);
     const adherence = borner((ch.accroche / 100) * (1 - 0.4 * usure) - (meteo.pluie ? 0.22 : 0), 0, 1);
-    if (Math.abs(i) > 0.06) cout *= 1 + 0.09 * sec.technicite * (1 - adherence) * (meteo.pluie ? 1.6 : 1);
-    if (sec.technicite < 0.1) cout *= 1 + (ch.id === 'sanglier' ? 0.035 : 0);
+    if (Math.abs(i) > 0.06) cout *= 1 + 0.09 * sec.technicite * (1 - adherence) * (meteo.pluie ? 3 : 1);
+    if (sec.technicite < 0.15) cout *= 1 + (Math.max(0, ch.accroche - 64) * 0.0032);
     const p = P * part, vc = vitesseCourse(p, i, cout), vm = vitesseMarche(p, i, cout);
     const style = this.decisions[`style:${s.section}`];
     let v = vc, marche = false;
@@ -275,7 +275,7 @@ export class MoteurCourse {
       if (veut) { v = vm; marche = true; }
       else if (vc < 1.35) v = vc * 0.94; // courir sous cette vitesse, c'est piétiner
     }
-    const risqueStyle = style === 'attaquer' ? 1.12 : style === 'assurer' ? 0.86 : 1;
+    const risqueStyle = style === 'attaquer' ? 1.1 : style === 'assurer' ? 0.86 : 1;
     let vMax = 9;
     if (i < -0.03) {
       vMax = (3.6 + 3.1 * k.descente / 100) * (1 - sec.technicite * (0.56 - 0.42 * k.technique / 100)) * risqueStyle * (1 - 0.24 * s.casse) * (1 - 0.2 * (1 - adherence) * sec.technicite * (meteo.pluie ? 1.6 : 1));
@@ -310,11 +310,11 @@ export class MoteurCourse {
     s.froid = borner(s.froid + (dt / 60) * (glace - 2), 0, 100);
 
     // 6. Chute : le danger s'accumule, le seuil est tiré une fois par section.
-    this.danger += (PAS / 1000) * Math.pow(sec.technicite, 1.4) * 0.22 * (i < -0.03 ? (style === 'attaquer' ? 3 : style === 'assurer' ? 0.3 : 1) : 0.35) * (1.35 - k.technique / 100) * (1.5 - adherence) * (1 + (1 - s.reserve) * 0.8 + s.casse * 0.5);
+    this.danger += (PAS / 1000) * Math.pow(sec.technicite, 1.4) * 0.15 * (i < -0.03 ? (style === 'attaquer' ? 6 : style === 'assurer' ? 0.3 : 1) : 0.35) * 2.4 * Math.pow(1.1 - (0.6 * k.technique + 0.4 * k.descente) / 100, 3) * (1.5 - adherence) * (1 + (1 - s.reserve) * 0.8 + s.casse * 0.5);
     if (this.danger > -Math.log(1 - tirage(graine, `chute:${s.section}`)) && !this.vus.has(`chute:${s.section}`)) {
       this.vus.add(`chute:${s.section}`);
       s.chutes++; s.casse = borner(s.casse + 0.12, 0, 1); s.moral = borner(s.moral - 11, 0, 100);
-      s.t += 20 + 55 * tirage(graine, `chute:${s.section}:perte`);
+      s.t += (20 + 55 * tirage(graine, `chute:${s.section}:perte`)) * (style === 'attaquer' ? 2.2 : 1);
       this.dire('Une racine, un vol plané, un genou qui râpe. Tu te relèves et tu vérifies que personne n’a filmé.', 'mal');
     }
 

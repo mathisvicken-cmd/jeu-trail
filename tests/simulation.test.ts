@@ -83,6 +83,18 @@ describe('la gestion compte', () => {
   });
 });
 
+describe('pas de recette gagnante sur la Ronde des Mélèzes', () => {
+  const t = (niveau: number, style: string) => moyenne(GRAINES.map(g => { const k = preparer(EQUILIBRE, g); k.coureur.comp.technique = k.coureur.comp.descente = niveau; return courir(entree(k), { ...SAGE, 'style:4': style }).temps; }));
+  it('attaquer la descente coûte à un débutant et paie pour un bon descendeur', () => {
+    expect(t(18, 'attaquer')).toBeGreaterThan(t(18, 'normal'));
+    expect(t(75, 'attaquer')).toBeLessThan(t(75, 'normal'));
+  });
+  it('la meilleure chaussure change avec la pluie', () => {
+    const top = (pluie: boolean) => { const l = ['chamois', 'marmotte', 'sanglier', 'edredon'].map(id => [id, moyenne(GRAINES.map(g => { const k = preparer(EQUILIBRE, g); k.coureur.chaussures[id] = 80; return courir(entree(k, { meteo: { temperature: 12, pluie, vent: 20 }, sac: { ...k.sac, chaussures: id } }), SAGE).temps; }))] as const); return l.reduce((x, y) => (y[1] < x[1] ? y : x))[0]; };
+    expect(top(true)).toBe('sanglier'); expect(top(false)).not.toBe('sanglier');
+  });
+});
+
 describe('le corps fixe le plafond, la tête décide de ce qu’on en tire', () => {
   const avecMental = (sem: string[], mental: number, temperament: TemperamentId = 'solaire', remede = 'decouper') => moyenne(GRAINES.map(g => {
     const k = preparer(sem, g, { temperament }); k.coureur.comp.mental = mental;
