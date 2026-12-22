@@ -11,7 +11,7 @@ export const AMBIANCES: Record<string, Ambiance> = {
   nuit: { nom: 'Nuit à la frontale', hauteur: 32, azimut: -40, soleil: '#8fb0e6', force: 1.5, zenith: '#122347', horizon: '#3b5a88', lueur: '#6f93c8', nuage: '#5b7299', ombreNuage: '#25365a', couvert: 0.54, ciel: 1.7, brume: 1.2, exposition: 1.5, etoiles: 1, frontale: true },
 };
 /** Partagé par le ciel, la brume et les montagnes : tout se fond dans la même couleur d'horizon. */
-export const airs = { uZenith: { value: new Color() }, uHorizon: { value: new Color() }, uLueur: { value: new Color() }, uSoleil: { value: new Vector3(0, 1, 0) }, uBrume: { value: 1 }, uBas: { value: 0 }, uTemps: { value: 0 }, uVent: { value: 1 }, uPluie: { value: 0 } };
+export const airs = { uZenith: { value: new Color() }, uHorizon: { value: new Color() }, uLueur: { value: new Color() }, uSoleil: { value: new Vector3(0, 1, 0) }, uBrume: { value: 1 }, uBas: { value: 0 }, uTemps: { value: 0 }, uVent: { value: 1 }, uPluie: { value: 0 }, /** Du regard au coureur : ce qui se met entre les deux s'efface. */ uCible: { value: new Vector3() } };
 const DECL = `uniform vec3 uZenith,uHorizon,uLueur,uSoleil;uniform float uBrume,uBas;`;
 export const GLSL_CIEL = `
 vec3 couleurCiel(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.6));float s=max(dot(d,uSoleil),0.);

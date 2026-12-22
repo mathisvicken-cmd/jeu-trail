@@ -1,13 +1,15 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 import { doux } from './bruit';
 import { airs, avecBrume } from './ciel';
+import type { Decor } from './decors';
 import type { Parcours } from './parcours';
 
 export type Textures = Record<string, Texture>;
 export function repeter(t: Texture, couleur: boolean, aniso = 8) { t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = aniso; if (couleur) t.colorSpace = SRGBColorSpace; return t; }
 
 /** Sol : quatre matières photographiées, mélangées selon la distance au sentier, le milieu et la raideur. */
-export function matiereSol(t: Textures, fin: boolean): MeshStandardMaterial {
+const v3 = (v: readonly number[]) => `vec3(${v.map(x => x.toFixed(4)).join(',')})`;
+export function matiereSol(t: Textures, fin: boolean, D: Decor): MeshStandardMaterial {
   const m = new MeshStandardMaterial({ roughness: 0.96, metalness: 0, envMapIntensity: 0.75 });
   m.onBeforeCompile = s => {
     avecBrume(s);
@@ -24,25 +26,25 @@ export function matiereSol(t: Textures, fin: boolean): MeshStandardMaterial {
       float g1=nn(q*.09),g2=nn(q*.55),g3=nn(q*2.6);
       vec3 cS=deux(tS,q*.42,k*.7),cF=deux(tF,q*.36,k),cP=deux(tP,q*.40,k),cR=deux(tR,q*.16,k);
       float lS=dot(cS,vec3(.33)),lP=dot(cP,vec3(.33)),lR=dot(cR,vec3(.33));
-      cP=mix(vec3(lP),cP,.9)*mix(vec3(.46,.70,.22),vec3(.88,.86,.34),g1*.7+g2*.3)*1.12;
-      cF*=mix(vec3(.66,.50,.33),vec3(.52,.60,.28),smoothstep(.35,.7,g1*.6+g2*.4))*(.70+.35*g2);
-      cS*=vec3(1.18,1.05,.88)*(.92+.2*g2);
+      cP=mix(vec3(lP),cP,${D.garde.toFixed(2)})*mix(${v3(D.pre[0])},${v3(D.pre[1])},g1*.7+g2*.3)*1.12;
+      cF*=mix(${v3(D.bois[0])},${v3(D.bois[1])},smoothstep(.35,.7,g1*.6+g2*.4))*(.70+.35*g2);
+      cS*=${v3(D.sentier)}*(.92+.2*g2);
       float raide=1.-normalize(vN).y;
       float wF=smoothstep(.25,.7,vSol.y+(g2-.5)*.5);
       float wR=smoothstep(.16,.30,raide+(g3-.5)*.10+(lR-.3)*.12+vSol.z*.05)+vSol.z*smoothstep(.55-.25*max(0.,vSol.z-1.),.8-.2*max(0.,vSol.z-1.),g2*.6+g1*.6)*.8;wR=clamp(wR,0.,1.);
       float e=max(0.,vSol.x-2.3*vSol.w)+(g3-.5)*.55*(1.-.7*vSol.w)+(g2-.5)*.35*(1.-.7*vSol.w);float wS=1.-smoothstep(.62,1.12,e+(lP-lS)*.6);
-      vec3 c=mix(cP,cF,wF);c=mix(c,cR*vec3(1.08,1.04,.98),wR);
+      vec3 c=mix(cP,cF,wF);c=mix(c,cR*${v3(D.roche)},wR);
       c*=mix(1.,.72,smoothstep(1.7,1.0,e)*(1.-wS)*.6);if(vSol.w>.01){vec3 v=deux(tV,q*.3,.5)*vec3(.70,.62,.52)*(.80+.25*g1+.12*g2);cS=mix(cS,v,smoothstep(.35,.75,vSol.w+(g2-.5)*.4));}c=mix(c,cS,wS);
       // Loin du sentier, la couleur rejoint celle des fonds de vallée.
-      c=mix(c,vec3(.075,.105,.045)*(.6+lP*1.6),smoothstep(130.,330.,vSol.x));
-      c*=1.-.42*vSol.y*smoothstep(1.2,3.4,vSol.x)*smoothstep(18.,42.,loin);
+      c=mix(c,mix(${v3(D.loin)}*(.6+lP*1.6),cR*${v3(D.roche)},smoothstep(.22,.42,raide)),smoothstep(130.,330.,vSol.x));
+      c*=1.-.42*vSol.y*${D.neige ? '.35*' : ''}smoothstep(1.2,3.4,vSol.x)*smoothstep(18.,42.,loin);
       diffuseColor.rgb*=c*(1.-.38*uPluie);
       ${fin ? `{float pr=1.-smoothstep(18.,55.,loin);nm=vec3(0.,0.,1.);if(pr>0.){vec3 a=texture2D(nP,q*.40).xyz;a=mix(a,texture2D(nF,q*.36).xyz,wF);a=mix(a,texture2D(nR,q*.16).xyz,wR);a=mix(a,texture2D(nS,q*.42).xyz,wS);nm=a*2.-1.;nm.xy*=pr*1.15;}}` : 'nm=vec3(0.,0.,1.);'}`)
       .replace('#include <normal_fragment_maps>', `{vec3 N=normalize(vN);normal=normalize((viewMatrix*vec4(normalize(N+vec3(nm.x,0.,-nm.y)),0.)).xyz);}`);
     // Sous la pluie, le sentier luit.
     s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.42,uPluie*max(wS,.25)*smoothstep(.35,.6,g2*.6+g3*.4));');
   };
-  return m;
+  m.customProgramCacheKey = () => 'sol' + D.graine + fin; return m;
 }
 
 /**
@@ -111,9 +113,9 @@ export async function terrain(p: Parcours, mat: MeshStandardMaterial, souffler: 
 }
 
 /** Grandes montagnes au loin : une couronne de crêtes, forêt en bas, roche, puis neige. */
-export function montagnes(p: Parcours, t: Textures): Group {
+export function montagnes(p: Parcours, t: Textures, D: Decor): Group {
   const A = 448, B = 250, cx = p.x0 + (p.nx * p.maille) / 2, cz = p.z0 + (p.nz * p.maille) / 2, bas = p.bas, r0 = p.boucle ? p.rayon + 200 : 60, r1 = p.boucle ? 11500 : 9000;
-  airs.uBas.value = bas;
+  airs.uBas.value = D.mer ? p.niveau - 4000 : bas; const M = D.monts, base = D.mer ? p.niveau - 330 : bas;
   const pos = new Float32Array((A + 1) * B * 3), idx: number[] = [];
   for (let j = 0; j < B; j++) for (let i = 0; i <= A; i++) {
     const r = r0 + (r1 - r0) * (j / (B - 1)) ** 1.35, a = ((i % A) / A) * Math.PI * 2, x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, k = (j * (A + 1) + i) * 3;
@@ -129,13 +131,14 @@ export function montagnes(p: Parcours, t: Textures): Group {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;varying vec3 vN;uniform sampler2D tR;')
       .replace('#include <map_fragment>', `vec3 N=normalize(vN);vec3 po=abs(N);po=po*po*po;po/=po.x+po.y+po.z;
        vec3 tri=vec3(0.),gr=vec3(0.);for(int i=0;i<3;i++){float e=i==0?1./900.:i==1?1./310.:1./95.;vec3 q=vM*e;vec3 v=texture2D(tR,q.zy).rgb*po.x+texture2D(tR,q.xz).rgb*po.y+texture2D(tR,q.xy).rgb*po.z;tri+=v*(i==0?.4:.3);gr+=(v-.3)*(i==0?1.:.8);}
-       float l=dot(tri,vec3(.333)),h=vM.y-(${bas.toFixed(1)}),d=(l-.28)*3.2;
-       vec3 roche=mix(vec3(.15,.15,.17),vec3(.46,.43,.40),clamp(l*3.4-.55,0.,1.));
-       vec3 pre=vec3(.17,.21,.07)*(.6+l*1.6),bois=vec3(.040,.070,.035)*(.5+l*2.);
+       float l=dot(tri,vec3(.333)),h=vM.y-(${base.toFixed(1)}),d=(l-.28)*3.2;
+       vec3 roche=mix(${v3(M.roche[0])},${v3(M.roche[1])},clamp(l*3.4-.55,0.,1.));
+       vec3 pre=${v3(M.pre)}*(.6+l*1.6),bois=${v3(M.bois)}*(.5+l*2.);
        vec3 c=mix(bois,pre,smoothstep(430.,640.,h+d*260.));c=mix(c,roche,smoothstep(.22,.42,1.-N.y+d*.14+smoothstep(600.,1000.,h)*.36));
-       float neige=smoothstep(720.,1020.,h+d*420.+N.y*520.-330.)*smoothstep(.44,.58,N.y+d*.34);c=mix(c,vec3(.88,.92,.98),neige);diffuseColor.rgb*=c;`)
+       float neige=smoothstep(${M.neige.toFixed(0)}.,${(M.neige + 300).toFixed(0)}.,h+d*420.+N.y*520.-330.)*smoothstep(.44,.58,N.y+d*.34);c=mix(c,vec3(.88,.92,.98),neige);diffuseColor.rgb*=c;`)
       .replace('#include <normal_fragment_maps>', `normal=normalize((viewMatrix*vec4(normalize(vN+vec3(gr.r-gr.g*.4,0.,gr.b-gr.g*.4)*mix(.7,2.3,smoothstep(380.,680.,h))*(1.-neige*.7)),0.)).xyz);`);
   };
+  m.customProgramCacheKey = () => 'monts' + D.graine;
   // En huit quartiers : ceux qu'on ne voit pas ne coûtent rien.
   const gr = new Group(), Q = 8, parQ = A / Q;
   for (let q = 0; q < Q; q++) { const l: number[] = []; for (let j = 0; j < B - 1; j++) for (let i = q * parQ; i < (q + 1) * parQ; i++) { const o = j * (A + 1) + i; l.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); }
@@ -152,4 +155,25 @@ export async function ruban(p: Parcours, mat: MeshStandardMaterial, zone: Zone, 
     if (k) { const o = k * 3; for (const a of [0, 1]) I.push(o - 3 + a, o + a, o - 2 + a, o - 2 + a, o + a, o + 1 + a); }
   }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setIndex(I); g.computeVertexNormals(); const m = new Mesh(g, mat); m.receiveShadow = true; return m;
+}
+
+/** La mer : turquoise près du bord, bleu profond au large, et l'écume qui va et vient sur la grève. */
+export function mer(p: Parcours, D: Decor): Mesh {
+  const N = 150, R = p.rayon + 1350, P: number[] = [], F: number[] = [], I: number[] = [], y0 = p.niveau;
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = -R + (2 * R * i) / N, z = -R + (2 * R * j) / N; P.push(x, y0, z); F.push(Math.min(30, Math.max(-6, y0 - p.sol(x, z)))); if (i < N && j < N) { const o = j * (N + 1) + i; I.push(o, o + N + 1, o + 1, o + 1, o + N + 1, o + N + 2); } }
+  // Au large : quatre bandes immenses autour du carré.
+  const L = 15000, coin = (x: number, z: number) => { P.push(x, y0, z); F.push(30); return P.length / 3 - 1; }; for (const [x0, z0, x1, z1] of [[-L, -L, L, -R], [-L, R, L, L], [-L, -R, -R, R], [R, -R, L, R]]) { const a = coin(x0, z0), b = coin(x0, z1), c = coin(x1, z0), d = coin(x1, z1); I.push(a, b, c, c, b, d); }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aFond', new BufferAttribute(new Float32Array(F), 1)); g.setAttribute('normal', new BufferAttribute(new Float32Array(P.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3)); g.setIndex(I);
+  const c = (h: string) => { const k = new Color(h); return v3([k.r, k.g, k.b]); }, m = new MeshStandardMaterial({ roughness: 0.16, metalness: 0, envMapIntensity: 1.15 });
+  m.onBeforeCompile = s => { avecBrume(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFond;varying float vF;varying vec3 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aFond;vE=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vF;varying vec3 vE;uniform float uTemps;
+      float hm(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+      float nm2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hm(i),hm(i+vec2(1,0)),f.x),mix(hm(i+vec2(0,1)),hm(i+vec2(1,1)),f.x),f.y);}
+      float houle(vec2 q){float t=uTemps;return nm2(q*.045+t*.12)*1.6+nm2(q*.16+vec2(-t*.3,t*.2))*.55+nm2(q*.55+vec2(t*.5,t*.35))*.17;}`)
+      .replace('#include <map_fragment>', `float dl=length(vE-cameraPosition),calme=1.-smoothstep(300.,2600.,dl);vec2 q=vE.xz;float e0=houle(q);
+        vec3 cm=mix(${c(D.mer!.peu)},${c(D.mer!.fond)},smoothstep(1.,20.,vF+e0*2.));cm*=.9+.16*nm2(q*.012);
+        float ec=smoothstep(1.7,.2,vF+.9*sin(uTemps*.7+nm2(q*.05)*7.)-.5)*smoothstep(.38,.72,nm2(q*.8+uTemps*.15)+.35*nm2(q*3.));float mout=smoothstep(2.02,2.2,e0)*.5*calme;diffuseColor.rgb=mix(cm,vec3(.93,.96,.97),clamp(ec+mout,0.,1.));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.14,calme)+ec*.5;')
+      .replace('#include <normal_fragment_maps>', `{float h1=houle(q+vec2(.7,0.)),h2=houle(q+vec2(0.,.7));normal=normalize((viewMatrix*vec4(normalize(vec3((e0-h1)*.42*(.25+.75*calme),1.,(e0-h2)*.42*(.25+.75*calme))),0.)).xyz);}`); }; { const av = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { av.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n{vec3 vl=normalize(vec3(vBrume.x,0.,vBrume.z));gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(mix(couleurCiel(vl),uZenith,.5),vec3(.045,.17,.30),.38),smoothstep(500.,5200.,dl)*.86);}'); }; } m.customProgramCacheKey = () => 'mer' + D.graine;
+  const o = new Mesh(g, m); o.receiveShadow = false; return o;
 }

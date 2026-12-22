@@ -3,83 +3,86 @@ import { ALIMENTS, CHAUSSURES, DEJEUNERS, OBJETS } from '../donnees/materiel';
 import { CALENDRIER } from '../donnees/courses';
 import { CARTE } from '../donnees/cartesVie';
 import { COMP_IDS, COMPETENCES } from '../donnees/competences';
-import { ORIENTATIONS } from '../donnees/orientations';
-import { choisirOrientation, courseDe, graineCourse, meteoDe, payable, placesDuSac, SALAIRE, sante, suite, vivre, type Carriere, type Jauge } from '../simulation/carriere';
+import { choisirOrientation, courseDe, graineCourse, meteoDe, orientationsProposees, payable, placesDuSac, SALAIRE, sante, suite, vivre, type Carriere, type Jauge } from '../simulation/carriere';
 import { chrono } from '../simulation/physio';
-import type { EntreeCourse } from '../simulation/types';
+import type { EntreeCourse, Meteo } from '../simulation/types';
+import type { Vue } from '../rendu3d/vestiaire';
 import { profil } from './dessins';
+import { icone } from './icones';
 import { aller, maj, signe } from './jeu';
+import { gestuelle } from './toile';
 
-const NOM_JAUGE: Record<Jauge, string> = { sante: 'Santé', moral: 'Moral', sommeil: 'Sommeil', proches: 'Proches', travail: 'Travail', argent: 'Argent', conges: 'Congés' };
+const NOM_JAUGE: Record<Jauge, string> = { sante: 'Santé', moral: 'Moral', sommeil: 'Sommeil', proches: 'Proches', travail: 'Travail', argent: 'Argent', conges: 'Congés' }, ICONE: Record<Jauge, string> = { sante: 'coeur', moral: 'moral', sommeil: 'sommeil', proches: 'proches', travail: 'travail', argent: 'argent', conges: 'conges' };
 const haut = () => { maj(); window.scrollTo(0, 0); };
+export const ciel = (m: Meteo) => html`${icone(m.pluie ? (m.temperature < 2 ? 'neige' : 'pluie') : 'soleil')}<b>${m.temperature} °C</b>${m.vent >= 25 ? html`${icone('vent')}<b>${m.vent} km/h</b>` : nothing}`;
+/** Part du niveau demandé par la course déjà atteinte, toutes qualités confondues. */
+const niveau = (k: Carriere) => { const l = Object.entries(courseDe(k).exigences) as [keyof typeof COMPETENCES, number][]; return Math.round((l.reduce((a, [id, v]) => a + Math.min(1, k.coureur.comp[id] / v), 0) / l.length) * 100); };
 
-const jaugesVie = (k: Carriere) => {
-  const c = k.coureur, v: [string, number][] = [['Santé', sante(c)], ['Moral', c.moral], ['Sommeil', c.sommeil], ['Proches', c.proches], ['Travail', c.travail]];
-  return html`<section class="panneau pile vie"><h3>Ta vie</h3>${v.map(([n, x]) => html`<div class="comp"><span>${n}</span><span></span><span class="n ${x < 32 ? 'mal' : ''}">${Math.round(x)}</span><div class="jauge ${x < 32 ? 'basse' : ''}"><i style="width:${x}%"></i></div></div>`)}
-    <div class="bourse"><div><b class="chiffre">${c.argent} €</b><span class="petit doux">${k.phase === 'materiel' ? 'à dépenser' : `+ ${SALAIRE} € par semaine`}</span></div><div><b class="chiffre">${k.conges}</b><span class="petit doux">jour${k.conges > 1 ? 's' : ''} de congé</span></div></div>
-    ${c.blessure ? html`<p class="mal">${c.blessure.nom} : encore ${c.blessure.jours} jours sans courir.</p>` : nothing}</section>`;
+/** Sous le coureur : sa vie en cinq cadrans, sa bourse et ses congés. */
+const vie = (k: Carriere) => {
+  const c = k.coureur, v: [Jauge, number][] = [['sante', sante(c)], ['moral', c.moral], ['sommeil', c.sommeil], ['proches', c.proches], ['travail', c.travail]];
+  return html`<aside class="vie"><div class="bourse"><span title="+ ${SALAIRE} € par semaine">${icone('argent')}<b>${c.argent} €</b></span><span>${icone('conges')}<b>${k.conges}</b> congé${k.conges > 1 ? 's' : ''}</span></div>
+    <div class="cadrans">${v.map(([j, x]) => html`<div class="cadran-vie ${x < 32 ? 'basse' : ''}" style="--v:${Math.round(x)}" title="${NOM_JAUGE[j]} : ${Math.round(x)} sur 100"><i>${icone(ICONE[j])}</i><span>${NOM_JAUGE[j]}</span></div>`)}</div>
+    ${c.blessure ? html`<p class="avertit">${c.blessure.nom} : encore ${c.blessure.jours} jours sans courir.</p>` : nothing}</aside>`;
 };
-const competences = (k: Carriere) => {
-  const c = k.coureur, ex = courseDe(k).exigences, d0 = k.depart.coureur.comp, ids = COMP_IDS.filter(id => ex[id]);
-  return html`<section class="panneau pile"><div><h3>Tes jambes et ta tête</h3><p class="petit doux">Le trait clair : ce que demande la course.</p></div>
-    ${ids.map(id => html`<div class="comp" title=${COMPETENCES[id].aide}><span>${COMPETENCES[id].nom}</span><span class="n">${Math.round(c.comp[id])}</span><span class="d ${c.comp[id] >= d0[id] ? 'bien' : 'mal'}">${signe(c.comp[id] - d0[id], 0)}</span><div class="jauge"><i style="width:${c.comp[id]}%"></i><em style="left:${ex[id]}%"></em></div></div>`)}
-    <details class="petit doux"><summary>Les autres</summary>${COMP_IDS.filter(id => !ex[id]).map(id => html`<div class="comp"><span>${COMPETENCES[id].nom}</span><span></span><span class="n">${Math.round(c.comp[id])}</span></div>`)}</details></section>`;
+const qualites = (k: Carriere) => {
+  const c = k.coureur, ex = courseDe(k).exigences, d0 = k.depart.coureur.comp, n = niveau(k);
+  return html`<details class="panneau qualites"><summary><span>Prêt à <b>${n} %</b> pour la course</span><div class="jauge"><i style="width:${n}%"></i></div><em>Détail</em></summary>
+    <div class="grille-comp">${COMP_IDS.filter(id => ex[id]).map(id => html`<div class="comp" title=${COMPETENCES[id].aide}><span>${COMPETENCES[id].nom}</span><span class="d ${c.comp[id] >= d0[id] ? 'bien' : 'mal'}">${signe(c.comp[id] - d0[id], 0)}</span><span class="n">${Math.round(c.comp[id])}</span><div class="jauge"><i style="width:${c.comp[id]}%"></i><em style="left:${ex[id]}%"></em></div></div>`)}</div><p class="petit doux">Le trait clair : ce que demande la course.</p></details>`;
 };
-const frise = (k: Carriere) => html`<header class="panneau rang entre"><div><h3>${courseDe(k).nom}</h3><p class="doux petit">${k.tentative === 1 ? 'Première tentative' : `Tentative n° ${k.tentative}`}. À battre : ${chrono(courseDe(k).qualification)}</p></div>
-  <div class="frise" aria-label="Semaine ${Math.min(k.semaine + 1, k.semaines)} sur ${k.semaines}">${Array.from({ length: k.semaines }, (_, i) => { const fait = i < k.semaine - (k.phase === 'compte-rendu' ? 1 : 0), la = i === k.semaine - (k.phase === 'compte-rendu' ? 1 : 0); return html`<i class=${fait ? 'fait' : la ? 'ici' : ''}>${i + 1}</i>`; })}<i class="arrivee ${k.phase === 'materiel' ? 'ici' : ''}">Course</i></div>
-  <button class="lien" @click=${() => aller('menu')}>Menu</button></header>`;
+const frise = (k: Carriere) => { const la = k.semaine - (k.phase === 'compte-rendu' ? 1 : 0); return html`<header class="bandeau"><div><b>${courseDe(k).nom}</b><span>${k.libre ? 'Course libre' : k.tentative > 1 ? `Tentative ${k.tentative}` : ''} À battre : ${chrono(courseDe(k).qualification)}</span></div>
+  ${k.libre ? nothing : html`<div class="frise" aria-label="Semaine ${Math.min(k.semaine + 1, k.semaines)} sur ${k.semaines}">${Array.from({ length: k.semaines }, (_, i) => html`<i class=${i < la ? 'fait' : i === la ? 'ici' : ''}>${i + 1}</i>`)}<i class="arrivee ${k.phase === 'materiel' ? 'ici' : ''}">${icone('depart')}</i></div>`}
+  <button class="btn petit-btn" @click=${() => aller('menu')}>Menu</button></header>`; };
 
 export const ecranOrientation = (k: Carriere) => {
-  const c = courseDe(k), faible = (Object.entries(c.exigences) as [keyof typeof COMPETENCES, number][]).map(([id, v]) => ({ id, e: v - k.coureur.comp[id] })).sort((a, b) => b.e - a.e).slice(0, 3).filter(x => x.e > 2);
-  return html`<div class="page">${frise(k)}
-    <section class="panneau pile"><div class="rang entre"><div><h2>${k.tentative === 1 ? `${k.semaines} semaines avant ${c.nom}` : `Encore ${k.semaines} semaines. On fait comment, cette fois ?`}</h2><p class="doux">${c.resume}</p></div></div>${profil(c, { hauteur: 150 })}
-      ${faible.length ? html`<p>Ce qui manque le plus à ${k.coureur.prenom} aujourd’hui : <b>${faible.map(x => COMPETENCES[x.id].nom.toLowerCase()).join(', ')}</b>.</p>` : html`<p>${k.coureur.prenom} a le niveau que demande la course. Reste à arriver en forme.</p>`}</section>
-    <h2 class="sur-decor">Choisis ta façon de te préparer</h2>
-    <div class="orientations">${ORIENTATIONS.map(o => html`<button class="panneau orientation" data-orientation=${o.id} @click=${() => { choisirOrientation(k, o.id); haut(); }}><h3>${o.nom}</h3><p>${o.accroche}</p><p class="petit"><span class="bien">${o.plus}</span></p><p class="petit"><span class="mal">${o.moins}</span></p><p class="petit doux">${o.seances} séances par semaine</p></button>`)}</div></div>`;
+  const c = courseDe(k);
+  return html`<div class="ecran haut">${frise(k)}<section class="volet large"><h2>${k.tentative === 1 ? `${k.semaines} semaines pour te préparer` : `${k.semaines} semaines pour revenir`}</h2><div class="panneau">${profil(c, { hauteur: 105 })}</div>
+    <div class="bibs un">${orientationsProposees(k).map(o => html`<button class="bib couche" data-orientation=${o.id} @click=${() => { choisirOrientation(k, o.id); haut(); }}>${icone(o.icone)}<b>${o.nom}<small>${o.accroche}</small></b><span class="signes"><i class="plus">${o.plus}</i><i class="moins">${o.moins}</i></span><em class="dose" title="${o.seances} séances par semaine">${Array.from({ length: 6 }, (_, i) => html`<u class=${i < o.seances ? 'oui' : ''}></u>`)}</em></button>`)}</div>
+    <p class="petit doux droite">Les traits : le nombre de séances par semaine.</p></section></div>`;
 };
 
-const prix = (x?: { argent?: number; conges?: number }) => x ? html`<span class="cout">${[x.argent ? `${x.argent} €` : '', x.conges ? `${x.conges} jour de congé` : ''].filter(Boolean).join(' et ')}</span>` : nothing;
-const deuxCotes = (k: Carriere, centre: unknown) => html`<div class="page">${frise(k)}<div class="semaine">${jaugesVie(k)}<div class="pile">${centre}</div>${competences(k)}</div></div>`;
+const prix = (x?: { argent?: number; conges?: number }) => x ? html`<span class="cout">${x.argent ? html`${x.argent} €` : nothing}${x.argent && x.conges ? ' + ' : ''}${x.conges ? `${x.conges} congé` : ''}</span>` : nothing;
+const semaine = (k: Carriere, centre: unknown) => html`<div class="ecran haut">${frise(k)}${vie(k)}<section class="volet large">${centre}${qualites(k)}</section></div>`;
 export const ecranSemaine = (k: Carriere) => {
-  const c = CARTE[k.carte!], o = ORIENTATIONS.find(x => x.id === k.orientation)!;
-  return deuxCotes(k, html`<section class="panneau carte-vie"><p class="doux">Semaine ${k.semaine + 1} · ${o.nom}</p><h2>${c.qui}</h2><p class="dit">${c.texte}</p>
-    <div class="pile">${c.choix.map((x, i) => html`<button class="carte choix-vie" data-choix ?disabled=${!payable(k, i)} @click=${() => { vivre(k, i); haut(); }}><b>${x.nom}</b>${prix(x.cout)}</button>`)}</div></section>`);
+  const c = CARTE[k.carte!];
+  return semaine(k, html`<article class="panneau histoire"><h2>${c.qui}</h2><p class="dit">${c.texte}</p></article>
+    <div class="bibs un">${c.choix.map((x, i) => html`<button class="bib couche choix-vie" data-choix ?disabled=${!payable(k, i)} @click=${() => { vivre(k, i); haut(); }}><u class="numero">${i + 1}</u><b>${x.nom}</b>${prix(x.cout)}</button>`)}</div>`);
 };
 export const ecranCompteRendu = (k: Carriere) => {
   const r = k.rendu!, change = (Object.keys(r.apres) as Jauge[]).map(j => ({ j, d: r.apres[j] - r.avant[j] })).filter(x => Math.abs(x.d) >= (x.j === 'conges' ? 1 : 2));
-  const g = (Object.entries(r.gains) as [keyof typeof COMPETENCES, number][]).filter(([, v]) => v > 0.35).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  return deuxCotes(k, html`<section class="panneau carte-vie"><p class="doux">Semaine ${k.semaine} · ${r.choix}</p><p class="dit">${r.texte}</p>
-    <div class="deltas">${change.map(x => html`<span class="delta ${x.d > 0 ? 'plus' : 'moins'}">${NOM_JAUGE[x.j]} <b>${x.d > 0 ? '+' : '−'}${Math.abs(x.d)}${x.j === 'argent' ? ' €' : ''}</b></span>`)}</div>
-    <div class="pile" style="gap:6px"><p><b>${r.intensite < 0.5 ? 'Presque pas d’entraînement cette semaine.' : r.intensite < 0.9 ? 'Entraînement allégé cette semaine.' : 'Toutes les séances sont faites.'}</b> ${g.length ? html`<span class="doux">Tu progresses surtout en ${g.map(([id]) => COMPETENCES[id].nom.toLowerCase()).join(', ')}.</span>` : nothing}</p>${r.notes.map(n => html`<p>${n}</p>`)}</div>
-    <button class="btn or" data-suite style="justify-self:start" @click=${() => { suite(k); haut(); }}>${k.semaine >= k.semaines ? 'Préparer le sac' : 'Semaine suivante'}</button></section>`);
+  const g = (Object.entries(r.gains) as [keyof typeof COMPETENCES, number][]).filter(([, v]) => v > 0.35).sort((a, b) => b[1] - a[1]).slice(0, 4), dose = r.intensite < 0.5 ? 'Presque pas d’entraînement' : r.intensite < 0.9 ? 'Entraînement allégé' : 'Toutes les séances faites';
+  return semaine(k, html`<article class="panneau histoire"><p class="doux">${r.choix}</p><p class="dit">${r.texte}</p>
+    <div class="deltas">${change.map((x, i) => html`<span class="delta ${x.d > 0 ? 'plus' : 'moins'}" style="--i:${i}">${icone(ICONE[x.j])}${NOM_JAUGE[x.j]} <b>${x.d > 0 ? '+' : '−'}${Math.abs(x.d)}${x.j === 'argent' ? ' €' : ''}</b></span>`)}</div>
+    <div class="deltas"><span class="delta fort">${icone('chaussure')}${dose}</span>${g.map(([id, v], i) => html`<span class="delta plus" style="--i:${i + change.length}">${icone(id)}${COMPETENCES[id].nom} <b>${signe(v)}</b></span>`)}</div>${r.notes.map(n => html`<p>${n}</p>`)}</article>
+    <button class="btn or" data-suite style="justify-self:end" @click=${() => { suite(k); haut(); }}>${k.semaine >= k.semaines ? 'Préparer le sac' : 'Semaine suivante'}</button>`);
 };
 
-/* ---------- La veille : un budget, et peu de place ---------- */
+/* ---------- La veille : un budget, peu de place, et tout se voit sur le coureur. ---------- */
 export const entreeDe = (k: Carriere): EntreeCourse => ({ coureur: structuredClone(k.coureur), course: courseDe(k), meteo: meteoDe(k), sac: structuredClone(k.sac), dejeuner: k.dejeuner, graine: graineCourse(k), dejaVus: [...(k.rencontresVues ?? [])] });
 const occupees = (k: Carriere) => k.sac.objets.reduce((a, o) => a + (OBJETS.find(x => x.id === o)?.places ?? 0), 0) + ALIMENTS.reduce((a, x) => a + k.sac.aliments[x.id], 0) + (k.sac.eau - 250) / 250;
-const jaugeNote = (n: string, v: number) => html`<div class="comp"><span class="petit">${n}</span><span></span><span class="n petit">${v}</span><div class="jauge"><i style="width:${v}%"></i></div></div>`;
+const ONGLETS = [['chaussure', 'Aux pieds'], ['sac', 'Sur toi'], ['repas', 'À manger'], ['objectif', 'Le départ']] as const;
+let onglet = 0, vue: Vue = 'pieds'; export const vueDuSac = (): Vue => vue;
+const VUE_ONGLET: Vue[] = ['pieds', 'buste', 'buste', 'entier'], points = (n: string, v: number) => html`<span class="points"><small>${n}</small>${[20, 40, 60, 80].map(s => html`<i class=${v > s ? 'oui' : ''}></i>`)}</span>`;
 
 export const ecranMateriel = (k: Carriere, partir: () => void) => {
-  const c = k.coureur, s = k.sac, m = meteoDe(k), course = courseDe(k), total = placesDuSac(c), pris = occupees(k), libre = total - pris;
-  const acheterChaussures = (id: string, p: number) => { c.argent -= p; c.chaussures[id] = 0; s.chaussures = id; maj(); };
+  const c = k.coureur, s = k.sac, m = meteoDe(k), course = courseDe(k), total = placesDuSac(c), pris = occupees(k), libre = total - pris, aussi = (n: number) => { onglet = n; vue = VUE_ONGLET[n]; maj(); };
+  const chausser = (id: string, p: number) => { if (!(id in c.chaussures)) { c.argent -= p; c.chaussures[id] = 0; } s.chaussures = id; vue = 'pieds'; maj(); };
   const objet = (id: string, p: number, places: number) => {
     if (!c.objets.includes(id)) { c.argent -= p; c.objets.push(id); if (places <= libre) s.objets.push(id); }
     else if (id !== 'gilet') s.objets = s.objets.includes(id) ? s.objets.filter(x => x !== id) : [...s.objets, id];
-    maj();
+    // On tourne autour du coureur pour montrer l'endroit où ça se range.
+    vue = id === 'casquette' ? 'visage' : id === 'batons' || id === 'veste' ? 'dos' : 'buste'; maj();
   };
-  const nourriture = (id: string, p: number, d: number) => { s.aliments[id] += d; c.argent -= p * d; maj(); };
-  return html`<div class="page">${frise(k)}
-    <section class="panneau rang entre"><div><h2>La veille de la course</h2><p>Prévisions : <b>${m.temperature} °C, ${m.pluie ? 'pluie' : 'temps sec'}, vent ${m.vent} km/h.</b> <span class="doux">Gobelet et couverture de survie sont fournis avec le dossard.</span></p></div>
-      <div class="rang" style="gap:30px"><div><b class="chiffre grosse ${c.argent < 10 ? 'mal' : ''}">${c.argent} €</b><p class="petit doux">en poche</p></div><div><div class="places" aria-label="${pris} places prises sur ${total}">${Array.from({ length: total }, (_, i) => html`<i class=${i < pris ? 'plein' : ''}></i>`)}</div><p class="petit doux">${libre ? `${libre} place${libre > 1 ? 's' : ''} libre${libre > 1 ? 's' : ''} dans le sac` : 'Sac plein'}</p></div></div></section>
-    <section class="panneau pile"><h3>Aux pieds</h3><div class="cartes">${CHAUSSURES.map(x => { const a = x.id in c.chaussures; return html`<button class="carte ${s.chaussures === x.id ? 'pris' : ''}" aria-pressed=${s.chaussures === x.id} ?disabled=${!a && c.argent < x.prix} @click=${() => { if (a) { s.chaussures = x.id; maj(); } else acheterChaussures(x.id, x.prix); }}><b>${x.nom}</b><span class="petit doux">${x.note}</span>${jaugeNote('Accroche', x.accroche)}${jaugeNote('Amorti', x.amorti)}${jaugeNote('Confort', x.confort)}<span class="petit">${a ? (c.chaussures[x.id] < 35 ? 'À toi, pas encore rodées' : `À toi, ${Math.round(c.chaussures[x.id])} km`) : html`<b>${x.prix} €</b>, neuves : ampoules probables`}</span></button>`; })}</div></section>
-    <div class="deux"><section class="panneau pile"><h3>Dans le sac et sur toi</h3><div class="cartes">${OBJETS.map(x => { const a = c.objets.includes(x.id), d = s.objets.includes(x.id) || (x.id === 'gilet' && a), plein = !d && x.places > libre; return html`<button class="carte ${d ? 'pris' : ''}" aria-pressed=${d} ?disabled=${(!a && c.argent < x.prix) || plein} @click=${() => objet(x.id, x.prix, x.places)}><b>${x.nom}</b><span class="petit doux">${x.note}</span><span class="petit">${a ? 'À toi' : html`<b>${x.prix} €</b>`}${x.places ? ', 1 place' : ', ne prend pas de place'}</span></button>`; })}</div></section>
-      <section class="panneau pile"><h3>Manger et boire</h3>
-        <div class="ligne-stock"><div><b>Eau</b><p class="petit doux">250 mL offerts, puis une place par 250 mL</p></div><div class="compteur"><button aria-label="Moins d’eau" ?disabled=${s.eau <= 250} @click=${() => { s.eau -= 250; maj(); }}>−</button><b>${s.eau} mL</b><button aria-label="Plus d’eau" ?disabled=${!libre || s.eau >= 1000} @click=${() => { s.eau += 250; maj(); }}>+</button></div></div>
-        ${ALIMENTS.map(x => html`<div class="ligne-stock"><div><b>${x.nom}</b>, ${x.prix} €<p class="petit doux">${x.note} ${c.testes.includes(x.id) ? '' : 'Jamais testé en courant.'}</p></div><div class="compteur"><button aria-label="Retirer : ${x.nom}" ?disabled=${!s.aliments[x.id]} @click=${() => nourriture(x.id, x.prix, -1)}>−</button><b>${s.aliments[x.id]}</b><button aria-label="Ajouter : ${x.nom}" ?disabled=${!libre || c.argent < x.prix} @click=${() => nourriture(x.id, x.prix, 1)}>+</button></div></div>`)}</section></div>
-    <div class="deux"><section class="panneau pile"><h3>Ton petit-déjeuner</h3><div class="cartes">${DEJEUNERS.map(d => html`<button class="carte ${k.dejeuner === d.id ? 'pris' : ''}" data-dejeuner=${d.id} aria-pressed=${k.dejeuner === d.id} @click=${() => { k.dejeuner = d.id; maj(); }}><b>${d.nom}</b><span class="petit doux">${d.detail}</span></button>`)}</div></section>
-      <section class="panneau pile"><h3>Ce que tu viens chercher</h3><div class="choix">${course.objectifs.map(o => html`<button class=${k.objectif === o.id ? 'pris' : ''} aria-pressed=${k.objectif === o.id} @click=${() => { k.objectif = o.id; maj(); }}>${o.nom}</button>`)}</div><p class="petit doux">Valider suffit pour continuer la saison. Le reste, c’est pour toi. Tes allures se décideront sur le terrain, étape par étape.</p>
-        ${c.blessure ? html`<p class="mal">${c.blessure.nom} : tu peux courir, mais ça se paiera.</p>` : nothing}
-        <div class="rang"><button class="btn or" ?disabled=${!k.dejeuner} @click=${partir}>Aller au départ</button>${k.dejeuner ? nothing : html`<span class="doux">Choisis d’abord ton petit-déjeuner.</span>`}</div></section></div></div>`;
+  const dos = !c.objets.includes('gilet'), nourriture = (id: string, p: number, d: number) => { s.aliments[id] += d; c.argent -= p * d; vue = 'buste'; maj(); }, boire = (d: number) => { s.eau += d; vue = dos ? 'dos' : 'buste'; maj(); }, ici = CHAUSSURES.find(x => x.id === s.chaussures)!, usure = c.chaussures[s.chaussures] ?? 0;
+  const compte = (n: string, moins: boolean, plus: boolean, d: (x: number) => void, v: unknown) => html`<div class="compteur"><button aria-label="Moins : ${n}" ?disabled=${moins} @click=${() => d(-1)}>−</button><b>${v}</b><button aria-label="Plus : ${n}" ?disabled=${plus} @click=${() => d(1)}>+</button></div>`;
+  return html`<div class="ecran haut">${frise(k)}<section class="volet large"><div class="rang entre"><h2>La veille</h2><div class="meteo">${ciel(m)}</div></div>
+    <div class="onglets">${ONGLETS.map(([i, n], j) => html`<button class=${j === onglet ? 'pris' : ''} aria-pressed=${j === onglet} @click=${() => aussi(j)}>${icone(i)}<span>${n}</span></button>`)}</div>
+    ${onglet === 0 ? html`<div class="bibs trois-col">${CHAUSSURES.map(x => { const a = x.id in c.chaussures; return html`<button class="bib ${s.chaussures === x.id ? 'pris' : ''}" data-chaussure=${x.id} aria-pressed=${s.chaussures === x.id} ?disabled=${!a && c.argent < x.prix} @click=${() => chausser(x.id, x.prix)}><b>${x.nom}</b>${points('Accroche', x.accroche)}${points('Amorti', x.amorti)}${points('Confort', x.confort)}${a ? html`<span class="cout a-toi">À toi</span>` : html`<span class="cout">${x.prix} €</span>`}</button>`; })}</div><p class="note">${ici.note}${usure < 35 ? html` <b class="mal">Toutes neuves : gare aux ampoules.</b>` : nothing}</p>`
+      : onglet === 1 ? html`<div class="bibs trois-col">${OBJETS.map(x => { const a = c.objets.includes(x.id), d = s.objets.includes(x.id) || (x.id === 'gilet' && a), plein = !d && x.places > libre; return html`<button class="bib ${d ? 'pris' : ''}" data-objet=${x.id} aria-pressed=${d} title=${x.note} ?disabled=${(!a && c.argent < x.prix) || plein} @click=${() => objet(x.id, x.prix, x.places)}>${icone(x.id)}<b>${x.nom}</b><small>${x.utile}</small>${a ? html`<span class="cout a-toi">À toi</span>` : html`<span class="cout">${x.prix} €</span>`}</button>`; })}</div><p class="note">Un clic pour prendre, un autre pour laisser.</p>`
+      : onglet === 2 ? html`<div class="bibs un"><div class="bib couche fixe">${icone('eau')}<b>Eau</b>${compte('eau', s.eau <= 250, !libre || s.eau >= 1000, d => boire(250 * d), `${s.eau} mL`)}</div>${ALIMENTS.map(x => html`<div class="bib couche fixe" data-aliment=${x.id}>${icone(x.id)}<b>${x.nom}<small>${c.testes.includes(x.id) ? x.note : 'Jamais testé : ton ventre va être surpris.'}</small></b><span class="cout">${x.prix} €</span>${compte(x.nom, !s.aliments[x.id], !libre || c.argent < x.prix, d => nourriture(x.id, x.prix, d), s.aliments[x.id])}</div>`)}</div>`
+      : html`<h3>Ton petit-déjeuner</h3><div class="bibs trois-col">${DEJEUNERS.map(d => html`<button class="bib ${k.dejeuner === d.id ? 'pris' : ''}" data-dejeuner=${d.id} aria-pressed=${k.dejeuner === d.id} @click=${() => { k.dejeuner = d.id; vue = 'entier'; maj(); }}>${icone(d.icone)}<b>${d.court}</b><small>${d.quand}</small></button>`)}</div><h3>Ce que tu viens chercher</h3><div class="bascule">${course.objectifs.map(o => html`<button class=${k.objectif === o.id ? 'pris' : ''} aria-pressed=${k.objectif === o.id} @click=${() => { k.objectif = o.id; maj(); }}>${o.nom}</button>`)}</div>${c.blessure ? html`<p class="mal">${c.blessure.nom} : tu peux courir, mais ça se paiera.</p>` : nothing}`}
+    <div class="pied-sac"><div class="bourse"><span class=${c.argent < 10 ? 'mal' : ''}>${icone('argent')}<b>${c.argent} €</b></span><span>${icone('sac')}<span class="places" aria-label="${pris} places prises sur ${total}">${Array.from({ length: total }, (_, i) => html`<i class=${i < pris ? 'plein' : ''}></i>`)}</span></span></div>
+      ${onglet < 3 ? html`<button class="btn or" data-suite @click=${() => aussi(onglet + 1)}>Suite</button>` : html`<button class="btn or" data-partir ?disabled=${!k.dejeuner} @click=${() => { onglet = 0; vue = 'pieds'; gestuelle('joie'); partir(); }}>Aller au départ</button>`}</div>${onglet === 3 && !k.dejeuner ? html`<p class="petit doux droite">Choisis d’abord ton petit-déjeuner.</p>` : nothing}</section></div>`;
 };
-export const boutons = (l: readonly { id: string; nom: string; detail?: string }[], v: string | undefined, f: (id: string) => void, etiquette: string) => html`<div class="choix" role="group" aria-label=${etiquette}>${l.map(x => html`<button class=${v === x.id ? 'pris' : ''} aria-pressed=${v === x.id} title=${x.detail ?? ''} @click=${() => f(x.id)}>${x.nom}</button>`)}</div>`;
-export const saison = () => html`<div class="cartes">${CALENDRIER.map(x => html`<div class="carte" style=${x.ouvert ? '' : 'opacity:.6'}><b>${x.nom}</b><span class="petit doux">${x.ouvert ? x.detail : `Verrouillée · ${x.detail}`}</span></div>`)}</div>`;
+export const boutons = (l: readonly { id: string; nom: string; detail?: string }[], v: string | undefined, f: (id: string) => void, etiquette: string) => html`<div class="bascule" role="group" aria-label=${etiquette}>${l.map(x => html`<button class=${v === x.id ? 'pris' : ''} aria-pressed=${v === x.id} title=${x.detail ?? ''} @click=${() => f(x.id)}>${x.nom}</button>`)}</div>`;
+export const saison = () => html`<div class="bibs un">${CALENDRIER.map(x => html`<div class="bib couche fixe ${x.ouvert ? '' : 'ferme'}">${icone(x.ouvert ? 'valide' : 'verrou')}<b>${x.nom}<small>${x.detail}</small></b></div>`)}</div>`;

@@ -1,55 +1,83 @@
 import '@fontsource/barlow/latin-400.css'; import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow/latin-600.css';
-import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css'; import '@fontsource/barlow-condensed/latin-700-italic.css';
 import './style.css';
 import { html, nothing, render } from 'lit-html';
 import { PASSES, TEMPERAMENTS } from '../donnees/competences';
+import { COURSES } from '../donnees/courses';
 import { analyser } from '../simulation/bilan';
-import { encaisserCourse, nouvelleCarriere } from '../simulation/carriere';
+import { encaisserCourse, nouvelleCarriere, partieLibre } from '../simulation/carriere';
 import type { MoteurCourse } from '../simulation/course';
+import { longueurTotale } from '../simulation/course';
 import type { TemperamentId } from '../simulation/types';
+import { ambianceEcran } from './ambiance';
 import { ecranBilan } from './bilan';
 import { arreter, ecranCourse, enCours, lancer, touche } from './course';
-import { decor, portrait } from './dessins';
-import { aller, jeu, maj } from './jeu';
-import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine } from './preparation';
+import { profil } from './dessins';
+import { icone } from './icones';
+import { aller, garder, jeu, maj } from './jeu';
+import { eclats, passer } from './passages';
+import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine, vueDuSac } from './preparation';
 import { QUALITES, reglages, retenir } from './reglages';
 import { exporter, importer } from './sauvegarde';
+import { brancher, volume } from './sons';
+import { equipementDe, habiller } from './tenue';
+import { gestuelle, installer, montrer, type Tableau } from './toile';
 
-const TENUES = ['#e4572e', '#2a9d8f', '#f2b632', '#5b6ee1', '#d6508b'], PEAUX = ['#f3cba8', '#dca37a', '#a86f48', '#6b4430'], COIFFURES = ['court', 'long', 'boucle', 'casquette'], NOMS = ['Court', 'Long', 'Bouclé', 'Casquette'];
-const neuf = { prenom: '', tenue: TENUES[0], peau: PEAUX[1], coiffure: 'court', femme: false, temperament: '' as TemperamentId | '', passe: '' };
+const TENUES = ['#e4572e', '#2a9d8f', '#f2b632', '#5b6ee1', '#d6508b', '#3d4a52'], PEAUX = ['#f3cba8', '#dca37a', '#a86f48', '#6b4430'], CHEVEUX = ['#46301f', '#1d1713', '#8a5530', '#c79a5a', '#a33d22', '#b9b4ab'];
+const COUPES = { homme: [['court', 'Courts'], ['long', 'Mi-longs'], ['boucle', 'Bouclés']], femme: [['court', 'Carré'], ['queue', 'Queue'], ['long', 'Tresse'], ['boucle', 'Bouclés']] } as const;
+const PRENOMS = ['Camille', 'Sacha', 'Noa', 'Lou', 'Alix', 'Charlie', 'Eden', 'Andrea', 'Maé', 'Robin', 'Yaël', 'Marlow'], de = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
+const neuf = { prenom: '', tenue: TENUES[0], peau: PEAUX[1], coiffure: 'court', cheveux: CHEVEUX[0], femme: Math.random() < 0.5, temperament: '' as TemperamentId | '', passe: '' };
+let etape = 0, choisie = 'calanques';
 
 function finDeCourse(m: MoteurCourse) {
   const p = jeu.partie!, k = p.carriere, r = m.resultat();
-  const bilan = analyser(m.e, r, { depart: k.depart, orientation: k.orientation!, journal: k.journal });
+  const bilan = analyser(m.e, r, k.libre ? undefined : { depart: k.depart, orientation: k.orientation!, journal: k.journal });
   encaisserCourse(k, r); p.fin = { resultat: r, bilan }; p.course = null;
   maj(); window.scrollTo(0, 0);
 }
 const continuer = () => { aller('jeu'); if (jeu.partie?.carriere.phase === 'course') lancer(finDeCourse); };
 
-/** La 3D ne se charge que si on la demande. */
-const voir3d = async () => { const c = jeu.partie?.carriere.coureur ?? neuf; const { ouvrirEssai } = await import('../rendu3d/essai'); ouvrirEssai({ tenue: c.tenue, peau: c.peau, coiffure: c.coiffure, femme: c.femme }, () => jeu.dessiner()); };
-const menu = () => html`<div class="menu"><h1>Encore<br>un col</h1><p class="accroche">Tu n’es pas ses jambes. Tu es sa tête.</p>
+/** La promenade en 3D ne se charge que si on la demande. */
+const voir3d = async () => { const c = jeu.partie?.carriere.coureur ?? neuf; montrer(null); const { ouvrirEssai } = await import('../rendu3d/essai'); ouvrirEssai({ tenue: c.tenue, peau: c.peau, coiffure: c.coiffure, femme: c.femme }, () => jeu.dessiner()); };
+const menu = () => html`<div class="menu"><h1><span>Encore</span><span>un col</span></h1><p class="accroche">Tu n’es pas ses jambes. Tu es sa tête.</p><nav>
   ${jeu.partie ? html`<button class="btn or" @click=${continuer}>Continuer avec ${jeu.partie.carriere.coureur.prenom}</button>` : nothing}
-  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => aller('creation')}>Nouvelle carrière</button><button class="btn" @click=${() => aller('options')}>Options</button><button class="btn" @click=${() => aller('credits')}>Crédits</button></div>`;
+  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => { etape = 0; aller('creation'); }}>Nouvelle carrière</button><button class="btn" @click=${() => aller('libre')}>Course libre</button>
+  <div class="rang"><button class="btn petit-btn" @click=${() => aller('options')}>${icone('reglages')}Réglages</button><button class="btn petit-btn" @click=${() => aller('credits')}>Crédits</button><button class="btn petit-btn rond" aria-label=${reglages.son ? 'Couper le son' : 'Remettre le son'} @click=${() => { volume(reglages.son ? 0 : 0.8); retenir(); jeu.dessiner(); }}>${icone(reglages.son ? 'volume' : 'muet')}</button></div></nav></div>`;
 
+/* ---------- Choisir son coureur : trois gestes, il est là, en vrai. ---------- */
+const ETAPES = ['Allure', 'Passé', 'Caractère'];
 const creation = () => {
-  const pret = neuf.prenom.trim() && neuf.temperament && neuf.passe, red = () => jeu.dessiner();
-  const rond = (l: string[], cle: 'tenue' | 'peau', n: string) => html`<div><p class="doux">${n}</p><div class="rang">${l.map((c, i) => html`<button class="pastille ${neuf[cle] === c ? 'pris' : ''}" style="background:${c}" aria-label="${n} ${i + 1}" aria-pressed=${neuf[cle] === c} @click=${() => { neuf[cle] = c; red(); }}></button>`)}</div></div>`;
-  return html`<div class="page"><section class="panneau pile"><h2>Qui prend le départ ?</h2><div class="preparation creation">
-    <div class="pile">${portrait(neuf)}<div><p class="doux">Silhouette</p><div class="choix">${[['Homme', false], ['Femme', true]].map(([n, f]) => html`<button class=${neuf.femme === f ? 'pris' : ''} aria-pressed=${neuf.femme === f} @click=${() => { neuf.femme = f as boolean; if (f && neuf.coiffure === 'court') neuf.coiffure = 'long'; red(); }}>${n}</button>`)}</div></div>${rond(TENUES, 'tenue', 'Tenue')}${rond(PEAUX, 'peau', 'Peau')}<div><p class="doux">Cheveux</p><div class="choix">${COIFFURES.map((c, i) => html`<button class=${neuf.coiffure === c ? 'pris' : ''} aria-pressed=${neuf.coiffure === c} @click=${() => { neuf.coiffure = c; red(); }}>${NOMS[i]}</button>`)}</div></div></div>
-    <div class="pile"><label>Prénom<input type="text" maxlength="16" autocomplete="off" .value=${neuf.prenom} @input=${(e: Event) => { neuf.prenom = (e.target as HTMLInputElement).value; red(); }}></label>
-      <h3>Sa vie d’avant le trail</h3><div class="cartes cinq">${PASSES.map(p => html`<button class="carte ${neuf.passe === p.id ? 'pris' : ''}" aria-pressed=${neuf.passe === p.id} @click=${() => { neuf.passe = p.id; red(); }}><b>${p.nom}</b><span class="petit doux">${p.detail}</span><span class="petit bien">${p.plus}</span><span class="petit mal">${p.moins}</span><span class="petit doux">${p.vie.argent} € en poche</span></button>`)}</div>
-      <div><h3>Son tempérament</h3><p class="doux petit">Il décide de ce qui l’use et de ce qui le relance en course.</p></div><div class="cartes">${Object.values(TEMPERAMENTS).map(t => html`<button class="carte ${neuf.temperament === t.id ? 'pris' : ''}" aria-pressed=${neuf.temperament === t.id} @click=${() => { neuf.temperament = t.id; red(); }}><b>${t.nom}</b><span class="petit bien">${t.force}</span><span class="petit mal">${t.faille}</span></button>`)}</div>
-      ${jeu.partie ? html`<p class="mal">Commencer efface la carrière de ${jeu.partie.carriere.coureur.prenom}. Tu peux l’exporter avant, dans les options.</p>` : nothing}
-      <div class="rang"><button class="btn or" ?disabled=${!pret} @click=${() => { jeu.partie = { carriere: nouvelleCarriere({ ...neuf, prenom: neuf.prenom.trim(), temperament: neuf.temperament as TemperamentId, graine: (Math.random() * 2 ** 31) | 0 }), course: null, fin: null }; jeu.ecran = 'jeu'; maj(); window.scrollTo(0, 0); }}>Commencer la saison</button><button class="lien" @click=${() => aller('menu')}>Retour</button></div></div></div></section></div>`;
+  const red = () => jeu.dessiner(), pret = [true, !!neuf.passe, !!neuf.temperament][etape], coupes = COUPES[neuf.femme ? 'femme' : 'homme'];
+  const rond = (l: string[], cle: 'tenue' | 'peau' | 'cheveux', n: string) => html`<div class="champ"><span>${n}</span><div class="rang">${l.map((c, i) => html`<button class="pastille ${neuf[cle] === c ? 'pris' : ''}" style="--c:${c}" aria-label="${n} ${i + 1}" aria-pressed=${neuf[cle] === c} @click=${() => { neuf[cle] = c; red(); }}></button>`)}</div></div>`;
+  const signes = (b: string[], m: string[]) => html`<span class="signes">${b.map(x => html`<i class="plus">${x}</i>`)}${m.map(x => html`<i class="moins">${x}</i>`)}</span>`;
+  const partir = () => { if (etape < 2) { etape++; gestuelle(etape === 1 ? 'scruter' : 'hanches'); red(); return; } gestuelle('joie', 2); jeu.partie = { carriere: nouvelleCarriere({ ...neuf, prenom: neuf.prenom.trim() || de(PRENOMS), temperament: neuf.temperament as TemperamentId, graine: (Math.random() * 2 ** 31) | 0 }), course: null, fin: null }; jeu.ecran = 'jeu'; maj(); window.scrollTo(0, 0); };
+  return html`<div class="ecran"><section class="volet"><ol class="etapes">${ETAPES.map((n, i) => html`<li class=${i === etape ? 'ici' : i < etape ? 'fait' : ''}><button ?disabled=${i > etape && !(i === 1 || neuf.passe)} @click=${() => { etape = i; red(); }}><b>${i + 1}</b>${n}</button></li>`)}</ol>
+    ${etape === 0 ? html`<h2>Qui prend le départ ?</h2><div class="panneau pile large">
+        <div class="champ"><label for="prenom">Prénom</label><div class="rang"><input id="prenom" type="text" maxlength="16" autocomplete="off" placeholder="Au hasard" .value=${neuf.prenom} @input=${(e: Event) => { neuf.prenom = (e.target as HTMLInputElement).value; }}><button class="btn petit-btn rond" aria-label="Un prénom au hasard" @click=${() => { neuf.prenom = de(PRENOMS.filter(x => x !== neuf.prenom)); red(); }}>${icone('de')}</button></div></div>
+        <div class="champ"><span>Silhouette</span><div class="bascule">${([['Homme', false], ['Femme', true]] as const).map(([n, f]) => html`<button class=${neuf.femme === f ? 'pris' : ''} aria-pressed=${neuf.femme === f} @click=${() => { neuf.femme = f; if (!COUPES[f ? 'femme' : 'homme'].some(c => c[0] === neuf.coiffure)) neuf.coiffure = 'court'; red(); }}>${n}</button>`)}</div></div>
+        <div class="champ"><span>Coupe</span><div class="bascule">${coupes.map(([id, n]) => html`<button class=${neuf.coiffure === id ? 'pris' : ''} aria-pressed=${neuf.coiffure === id} @click=${() => { neuf.coiffure = id; red(); }}>${n}</button>`)}</div></div>
+        ${rond(CHEVEUX, 'cheveux', 'Cheveux')}${rond(PEAUX, 'peau', 'Peau')}${rond(TENUES, 'tenue', 'Maillot')}</div>`
+      : etape === 1 ? html`<h2>Avant le trail, c’était…</h2><div class="bibs un">${PASSES.map(p => html`<button class="bib couche ${neuf.passe === p.id ? 'pris' : ''}" data-passe=${p.id} aria-pressed=${neuf.passe === p.id} @click=${() => { neuf.passe = p.id; gestuelle(p.id === 'foot' ? 'etirer' : p.id === 'rando' ? 'scruter' : 'hanches'); red(); }}>${icone(p.id)}<b>${p.court}</b>${signes(p.bons, p.faibles)}</button>`)}</div>`
+      : html`<h2>Et dans la tête ?</h2><div class="bibs un">${Object.values(TEMPERAMENTS).map(t => html`<button class="bib couche ${neuf.temperament === t.id ? 'pris' : ''}" data-temperament=${t.id} aria-pressed=${neuf.temperament === t.id} @click=${() => { neuf.temperament = t.id; gestuelle(t.id === 'solaire' ? 'joie' : t.id === 'fonceur' ? 'court' : t.id === 'solitaire' ? 'scruter' : 'hanches', 2.4); red(); }}>${icone(t.id)}<b>${t.nom}</b>${signes([t.court[0]], [t.court[1]])}</button>`)}</div>`}
+    ${jeu.carriere && etape === 2 ? html`<p class="avertit">La carrière de ${jeu.carriere.carriere.coureur.prenom} sera effacée. Tu peux l’exporter avant, dans les réglages.</p>` : nothing}
+    <div class="rang entre"><button class="btn" @click=${() => { if (etape) { etape--; red(); } else aller('menu'); }}>${icone('retour')}Retour</button><button class="btn or" data-suite ?disabled=${!pret} @click=${partir}>${etape < 2 ? 'Suite' : 'Commencer'}</button></div></section></div>`;
 };
-const options = () => html`<div class="page" style="max-width:760px"><section class="panneau pile"><h2>Options</h2><p>Ta partie s’enregistre toute seule dans ce navigateur. Exporte-la pour la garder ou la reprendre ailleurs.</p>
-  <div class="rang"><button class="btn" ?disabled=${!jeu.partie} @click=${() => exporter(jeu.partie!)}>Exporter la partie</button><button class="btn" @click=${() => document.getElementById('fichier')!.click()}>Importer une partie</button><input id="fichier" type="file" accept="application/json" hidden @change=${async (e: Event) => { const i = e.target as HTMLInputElement, f = i.files?.[0]; if (!f) return; const p = await importer(f); i.value = ''; if (p) { jeu.partie = p; jeu.avis = `Partie de ${p.carriere.coureur.prenom} importée.`; } else jeu.avis = 'Ce fichier n’est pas une partie d’Encore un col. Choisis un fichier exporté depuis cet écran.'; maj(); }}></div>
-  <h3>Affichage de la course</h3><div class="choix">${QUALITES.map(q => html`<button class=${reglages.q === q.id ? 'pris' : ''} aria-pressed=${reglages.q === q.id} @click=${() => { reglages.q = q.id; retenir(); jeu.dessiner(); }}>${q.nom}</button>`)}</div><p class="doux petit">Si l’image saccade, choisis « Légère ». « Sans 3D » garde la course sur la carte.</p>
-  <label class="rang"><input type="checkbox" .checked=${reglages.ips} @change=${(e: Event) => { reglages.ips = (e.target as HTMLInputElement).checked; retenir(); }}>Afficher les images par seconde</label><button class="btn" style="justify-self:start" @click=${voir3d}>Se promener en 3D</button>
-  ${jeu.avis ? html`<p role="status"><b>${jeu.avis}</b></p>` : nothing}<button class="lien" style="justify-self:start" @click=${() => aller('menu')}>Retour au menu</button></section></div>`;
-const credits = () => html`<div class="page" style="max-width:760px"><section class="panneau pile"><h2>Crédits</h2><p><b>Ce jeu n’est pas un conseil médical ni un plan d’entraînement.</b> Ses chiffres sont simplifiés pour le jeu. Pour courir pour de vrai, demande à quelqu’un dont c’est le métier.</p>
-  <p>Courses, marques et personnages sont inventés.</p><p>Coût de l’effort selon la pente : Minetti et coll., Journal of Applied Physiology, 2002. Police Barlow : The Barlow Project Authors, licence OFL 1.1. 3D : Three.js (licence MIT), corps et vêtements MakeHuman (CC0), sols, plantes et rochers Poly Haven (CC0).</p><button class="lien" style="justify-self:start" @click=${() => aller('menu')}>Retour au menu</button></section></div>`;
+
+/* ---------- Course libre : un coureur déjà prêt, un pays au choix. ---------- */
+const DESCRIPTIF: Record<string, string> = { melezes: 'Forêt et crête', calanques: 'Falaises et mer', volcan: 'Jungle et lave', blanche: 'Neige et lac gelé' };
+const libre = () => { const c = COURSES[choisie]; return html`<div class="ecran"><section class="volet"><h2>Où est-ce qu’on court ?</h2>
+  <div class="pays">${Object.values(COURSES).map(x => html`<button class="vignette ${x.id === choisie ? 'pris' : ''}" data-course=${x.id} aria-pressed=${x.id === choisie} @click=${() => { choisie = x.id; jeu.dessiner(); }}><img src="./fonds/${x.id}.webp" alt=""><b>${x.nom}</b><span>${DESCRIPTIF[x.id]}</span></button>`)}</div>
+  <div class="panneau pile">${profil(c, { hauteur: 130 })}<div class="rang entre"><p><b>${(longueurTotale(c) / 1000).toFixed(1).replace('.', ',')} km</b> · ${c.sections.reduce((a, s) => a + Math.max(0, s.denivele), 0)} m de montée</p><p class="doux">Coureur déjà entraîné, 260 € pour s’équiper</p></div></div>
+  <div class="rang entre"><button class="btn" @click=${() => aller('menu')}>${icone('retour')}Retour</button><button class="btn or" data-suite @click=${() => { const k = jeu.carriere?.carriere.coureur; jeu.libre = { carriere: partieLibre(choisie, { ...neuf, ...(k ? { tenue: k.tenue, peau: k.peau, coiffure: k.coiffure, femme: k.femme, cheveux: k.cheveux ?? neuf.cheveux, prenom: k.prenom, temperament: k.temperament } : {}), prenom: k?.prenom ?? (neuf.prenom.trim() || de(PRENOMS)), temperament: k?.temperament ?? (neuf.temperament || 'solaire'), graine: (Math.random() * 2 ** 31) | 0 }), course: null, fin: null }; jeu.ecran = 'jeu'; jeu.dessiner(); window.scrollTo(0, 0); }}>Préparer le sac</button></div></section></div>`; };
+
+const options = () => html`<div class="ecran"><section class="volet"><h2>Réglages</h2><div class="panneau pile large">
+  <div class="champ"><label for="son">Son</label><input id="son" type="range" min="0" max="1" step="0.05" .value=${String(reglages.son)} @input=${(e: Event) => { volume(+(e.target as HTMLInputElement).value); retenir(); }}></div>
+  <div class="champ"><span>Image</span><div class="bascule">${QUALITES.map(q => html`<button class=${reglages.q === q.id ? 'pris' : ''} aria-pressed=${reglages.q === q.id} @click=${() => { reglages.q = q.id; retenir(); jeu.dessiner(); }}>${q.nom}</button>`)}</div></div><p class="doux petit">L’image saccade ? Choisis « Légère ». « Sans 3D » joue la course sur la carte.</p>
+  <label class="case"><input type="checkbox" .checked=${reglages.ips} @change=${(e: Event) => { reglages.ips = (e.target as HTMLInputElement).checked; retenir(); }}>Afficher les images par seconde</label>
+  <div class="champ"><span>Ta partie</span><div class="rang"><button class="btn petit-btn" ?disabled=${!jeu.carriere} @click=${() => exporter(jeu.carriere!)}>Exporter</button><button class="btn petit-btn" @click=${() => document.getElementById('fichier')!.click()}>Importer</button><input id="fichier" type="file" accept="application/json" hidden @change=${async (e: Event) => { const i = e.target as HTMLInputElement, f = i.files?.[0]; if (!f) return; const p = await importer(f); i.value = ''; if (p) { jeu.partie = p; jeu.avis = `Partie de ${p.carriere.coureur.prenom} importée.`; } else jeu.avis = 'Ce fichier n’est pas une partie d’Encore un col. Choisis un fichier exporté depuis cet écran.'; maj(); }}></div></div><p class="doux petit">Elle s’enregistre toute seule dans ce navigateur.</p>
+  ${jeu.avis ? html`<p role="status"><b>${jeu.avis}</b></p>` : nothing}</div><div class="rang entre"><button class="btn" @click=${() => aller('menu')}>${icone('retour')}Menu</button><button class="btn" @click=${voir3d}>Se promener en 3D</button></div></section></div>`;
+const credits = () => html`<div class="ecran"><section class="volet"><h2>Crédits</h2><div class="panneau pile large"><p><b>Ce jeu n’est pas un conseil médical ni un plan d’entraînement.</b> Ses chiffres sont simplifiés. Pour courir pour de vrai, demande à quelqu’un dont c’est le métier.</p>
+  <p>Courses, marques et personnages sont inventés.</p><p>Sons : Joseph Sardin, BigSoundBank.com (CC0). Corps et vêtements : MakeHuman (CC0). Animaux : Quaternius (CC0). Sols, plantes et rochers : Poly Haven (CC0). Police Barlow : The Barlow Project Authors (OFL 1.1). 3D : Three.js (MIT). Coût de l’effort selon la pente : Minetti et coll., Journal of Applied Physiology, 2002.</p></div><button class="btn" style="justify-self:start" @click=${() => aller('menu')}>${icone('retour')}Menu</button></section></div>`;
 
 const ecranJeu = () => {
   const k = jeu.partie?.carriere;
@@ -61,11 +89,24 @@ const ecranJeu = () => {
   if (k.phase === 'course') return ecranCourse();
   return ecranBilan(k);
 };
+/** L'image derrière l'écran, et le coureur qu'on y voit. */
+function tableau(): Tableau | null {
+  const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'jeu' && k) {
+    const pays = k.courseId, nu = { ...k.sac, objets: [] as string[] }; if (k.phase === 'course') return document.body.classList.contains('en3d') ? null : { pays, vue: 'entier', look: null };
+    if (k.phase === 'materiel') return { pays, vue: vueDuSac(), look: habiller(k.coureur, k.sac), eq: equipementDe(k.coureur.objets, k.sac) };
+    if (k.phase === 'bilan' || k.phase === 'reussite') return { pays, vue: 'entier', look: null }; return { pays, vue: k.phase === 'orientation' ? 'entier' : 'loin', look: habiller(k.coureur, nu) };
+  }
+  if (e === 'creation') return { pays: 'melezes', vue: etape === 0 ? 'entier' : etape === 1 ? 'entier' : 'buste', look: habiller(neuf) }; const c = k?.coureur ?? neuf;
+  return { pays: e === 'libre' ? choisie : k?.courseId ?? 'melezes', vue: e === 'menu' ? 'menu' : 'entier', miroir: e === 'menu', look: habiller(c) };
+}
+const RANGS = { menu: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
 const app = document.getElementById('app')!;
 jeu.dessiner = () => {
-  if (jeu.ecran !== 'jeu' && enCours()) arreter();
-  render({ menu, creation, options, credits, jeu: ecranJeu }[jeu.ecran](), app);
+  if (jeu.ecran !== 'jeu' && enCours()) { arreter(); garder(); } const k = jeu.partie?.carriere, e = jeu.ecran, ph = e === 'jeu' && k ? PHASES.indexOf(k.phase) : 0;
+  const peindre = () => { montrer(tableau()); render({ menu, creation, libre, options, credits, jeu: ecranJeu }[jeu.ecran](), app); };
+  if (enCours()) return peindre(); ambianceEcran(e, k?.phase);
+  passer(e === 'creation' ? `creation${etape}` : e === 'jeu' && k ? `jeu:${k.phase}:${k.semaine}:${k.tentative}` : e, RANGS[e] + (e === 'creation' ? etape * 0.1 : e === 'jeu' && k ? (k.tentative * 100 + k.semaine * 2 + ph) * 0.01 + (ph > 2 ? 1 : 0) : 0), peindre);
 };
-render(decor(), document.getElementById('decor')!);
+installer(); eclats(); brancher();
 addEventListener('keydown', touche);
 jeu.dessiner();

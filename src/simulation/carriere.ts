@@ -17,28 +17,40 @@ export type Jauge = (typeof JAUGES)[number];
 
 /** Tout ce qui fait avancer la préparation : sert à jouer, et à rejouer « et si j'avais choisi l'autre ? ». */
 export interface Prepa {
-  graine: number; tentative: number; coureur: Coureur; semaine: number; semaines: number; orientation: string | null; conges: number;
+  graine: number; tentative: number; /** Sa vie d'avant : certaines scènes n'arrivent qu'à lui. */ passe?: string; coureur: Coureur; semaine: number; semaines: number; orientation: string | null; conges: number;
   carte: string | null; vus: string[]; suites: { id: string; semaine: number }[];
   journal: { carte: string; choix: number }[];
 }
 export interface Carriere extends Prepa {
   version: 2; courseId: string; phase: 'orientation' | 'semaine' | 'compte-rendu' | 'materiel' | 'course' | 'bilan' | 'reussite';
   depart: Prepa; rendu: CompteRendu | null; sac: Sac; dejeuner: string; objectif: string;
+  /** Course libre : pas de préparation, rien à débloquer. */
+  libre?: boolean;
   /** Absent des sauvegardes d'avant cette fonction. */
   rencontresVues?: string[];
   historique: { tentative: number; temps: number | null; place: number | null; valide: boolean }[];
 }
-export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; femme?: boolean; temperament: TemperamentId; passe: string; graine: number }): Carriere {
+export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; femme?: boolean; cheveux?: string; temperament: TemperamentId; passe: string; graine: number }): Carriere {
   const passe = PASSES.find(x => x.id === p.passe) ?? PASSES[0];
   const coureur: Coureur = {
-    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, femme: !!p.femme, temperament: p.temperament, comp: { ...passe.comp },
+    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, femme: !!p.femme, cheveux: p.cheveux, temperament: p.temperament, comp: { ...passe.comp },
     forme: passe.forme, fatigue: passe.forme, casse: 8, ...passe.vie, blessure: null,
     chaussures: { placard: 380 }, objets: [], testes: ['compote'], reperages: 0, masse: 68,
   };
-  const prepa: Prepa = { graine: p.graine, tentative: 1, coureur, semaine: 0, semaines: SEMAINES_INITIALES, orientation: null, conges: 2, carte: null, vus: [], suites: [], journal: [] };
+  const prepa: Prepa = { graine: p.graine, tentative: 1, passe: passe.id, coureur, semaine: 0, semaines: SEMAINES_INITIALES, orientation: null, conges: 2, carte: null, vus: [], suites: [], journal: [] };
   return { ...prepa, version: 2, courseId: 'melezes', phase: 'orientation', depart: structuredClone(prepa), rendu: null, sac: { chaussures: 'placard', objets: [], eau: 500, aliments: { gel: 0, compote: 0, barre: 0 } }, dejeuner: '', objectif: 'valider', historique: [] };
 }
-export const courseDe = (k: Carriere) => COURSES[k.courseId];
+/** Une course isolée : quelqu'un de bien préparé pour ce parcours-là, avec de quoi remplir son sac. */
+export function partieLibre(courseId: string, p: Omit<Parameters<typeof nouvelleCarriere>[0], 'passe'>): Carriere {
+  const k = nouvelleCarriere({ ...p, passe: 'rando' }), c = k.coureur; k.courseId = courseId; k.libre = true; k.phase = 'materiel'; k.semaine = k.semaines; k.orientation = 'fond';
+  for (const [q, v] of Object.entries(courseDe(k).exigences) as [Comp, number][]) c.comp[q] = Math.max(c.comp[q], v + 3);
+  Object.assign(c, { forme: 36, fatigue: 27, casse: 6, moral: 68, sommeil: 70, proches: 60, travail: 60, argent: 260, testes: ['compote', 'gel', 'barre'], reperages: 1 }); c.chaussures = { placard: 380, marmotte: 90 }; k.sac.chaussures = 'marmotte'; k.depart = structuredClone({ ...k.depart, coureur: c }); return k;
+}
+/** La même course libre, un autre jour. On garde le matériel, on retrouve des jambes fraîches. */
+export function rejouerLibre(k: Carriere): void { const d = structuredClone(k.depart.coureur); d.chaussures = { ...k.coureur.chaussures }; d.objets = [...k.coureur.objets]; k.coureur = d; k.tentative++; k.dejeuner = ''; k.sac.aliments = { gel: 0, compote: 0, barre: 0 }; k.phase = 'materiel'; }
+/** En course libre on part déjà prêt : le chrono à battre est donc plus serré, sinon il n'y aurait rien à jouer. */
+const SERREES = Object.fromEntries(Object.values(COURSES).map(c => [c.id, { ...c, qualification: Math.round((c.qualification * 0.93) / 30) * 30 }]));
+export const courseDe = (k: Carriere) => (k.libre ? SERREES : COURSES)[k.courseId];
 export const graineCourse = (k: Carriere) => (k.graine + k.tentative * 7919) >>> 0;
 export const meteoDe = (k: Carriere) => tirerMeteo(courseDe(k), graineCourse(k));
 
@@ -49,7 +61,7 @@ export function sante(c: Coureur): number {
 }
 const jauges = (k: Prepa): Record<Jauge, number> => ({ sante: sante(k.coureur), moral: Math.round(k.coureur.moral), sommeil: Math.round(k.coureur.sommeil), proches: Math.round(k.coureur.proches), travail: Math.round(k.coureur.travail), argent: k.coureur.argent, conges: k.conges });
 
-const jouable = (id: string, k: Prepa) => { const c = CARTE[id]; return !c.condition || c.condition(k as Carriere); };
+const jouable = (id: string, k: Prepa) => { const c = CARTE[id]; return (!c.condition || c.condition(k as Carriere)) && (!c.pour || c.pour.some(p => p === k.orientation || p === k.passe)); };
 /** Choisit la carte de la semaine : conséquence attendue, puis urgence, puis tirage parmi les cartes neuves. */
 export function tirerCarte(k: Prepa): string {
   const cle = `carte:${k.tentative}:${k.semaine}`, neuves = (l: typeof CARTES) => l.filter(c => !k.vus.includes(c.id) && jouable(c.id, k));
@@ -61,7 +73,14 @@ export function tirerCarte(k: Prepa): string {
   if (k.semaine >= 2 && k.semaine <= k.semaines - 3 && !k.coureur.reperages && !k.vus.includes('reperage') && tirage(k.graine, cle + ':rep') < 0.18) return 'reperage';
   let l = neuves(CARTES.filter(c => !c.urgence && !c.seulementSuite && c.id !== 'chaussures'));
   if (!l.length) l = CARTES.filter(c => !c.urgence && !c.seulementSuite && jouable(c.id, k) && c.id !== k.vus.at(-1));
+  // Ce qui touche à ta façon de te préparer, ou à ta vie d'avant, a trois fois plus de chances d'arriver.
+  l = l.flatMap(c => (c.pour ? [c, c, c] : [c]));
   return l[Math.floor(tirage(k.graine, cle) * l.length)].id;
+}
+/** Cinq façons de se préparer, tirées parmi onze : jamais les mêmes d'une carrière ou d'une tentative à l'autre. Il y en a toujours une douce et une qui prépare aux pentes. */
+export function orientationsProposees(k: Pick<Prepa, 'graine' | 'tentative'>): typeof ORIENTATIONS {
+  const h = (id: string) => tirage(k.graine, `orientation:${k.tentative}:${id}`), l = [...ORIENTATIONS].sort((a, b) => h(a.id) - h(b.id)), prendre = (ids: string[]) => l.find(o => ids.includes(o.id))!, base = [prendre(['vie', 'trajet', 'nocturne']), prendre(['pente', 'atelier', 'cabane'])];
+  return [...base, ...l.filter(o => !base.includes(o)).slice(0, 3)].sort((a, b) => a.seances - b.seances || a.id.localeCompare(b.id));
 }
 export function choisirOrientation(k: Carriere, id: string): void { k.orientation = id; k.carte = tirerCarte(k); k.phase = 'semaine'; }
 export const payable = (k: Prepa, n: number): boolean => { const c = CARTE[k.carte!].choix[n].cout; return (c?.argent ?? 0) <= Math.max(0, k.coureur.argent) && (c?.conges ?? 0) <= k.conges; };
@@ -147,6 +166,6 @@ export function repartir(k: Carriere): void {
   k.orientation = null; k.carte = null; k.journal = []; k.suites = []; k.rendu = null; k.dejeuner = ''; k.phase = 'orientation';
   // La nourriture se rachète à chaque course ; le matériel reste.
   k.sac.aliments = { gel: 0, compote: 0, barre: 0 };
-  const { graine, tentative, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal } = k;
-  k.depart = structuredClone({ graine, tentative, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal });
+  const { graine, tentative, passe, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal } = k;
+  k.depart = structuredClone({ graine, tentative, passe, coureur, semaine, semaines, orientation, conges, carte, vus, suites, journal });
 }

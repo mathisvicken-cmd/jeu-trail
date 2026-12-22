@@ -1,5 +1,6 @@
 import { ALIMENTS, CHAUSSURES, DEJEUNERS, OBJETS } from '../donnees/materiel';
-import { AMBIANCES_RAVITO, EFFICACITE, EVENEMENTS, REMEDES, SIGNES, type Effet } from '../donnees/evenementsCourse';
+import { AMBIANCES_RAVITO, EFFICACITE, EVENEMENTS, REMEDES, sectionsDe, SIGNES, type Effet } from '../donnees/evenementsCourse';
+import { AMBIANCES_PAYS } from '../donnees/rencontresAilleurs';
 import { TEMPERAMENTS } from '../donnees/competences';
 import { borner, cloche, tirage } from './alea';
 import { coutCourse, coutMarche, dureeTenable, partGlucides, partTenable, vitesseCourse, vitesseMarche, vma } from './physio';
@@ -111,13 +112,15 @@ export class MoteurCourse {
   /** Qui croise-t-on, et où ? Tiré une fois pour la course : une ou deux rencontres par section. */
   private tirerRencontres() {
     const pris = new Set<string>(), sections = this.e.course.sections;
-    // Les rencontres sont écrites pour les Mélèzes ; un autre parcours (les tests) n'en a pas.
+    // Un parcours sans rencontres écrites (les tests) n'en a pas.
     if (!this.e.course.rencontres) return;
     // 0 = jamais croisé ; plus le nombre est grand, plus c'est récent.
     const vieux = (id: string) => (this.e.dejaVus ?? []).lastIndexOf(id) + 1;
     sections.forEach((s, i) => {
-      const ici = Object.values(EVENEMENTS).filter(ev => ev.sections.includes(i));
-      const ordre = (l: typeof ici) => [...l].sort((a, b) => vieux(a.id) - vieux(b.id) || tirage(this.e.graine, `rencontre:${a.id}`) - tirage(this.e.graine, `rencontre:${b.id}`));
+      const ici = Object.values(EVENEMENTS).filter(ev => sectionsDe(ev, this.e.course.id).includes(i));
+      // Ce qui n'existe qu'ici passe plus souvent devant ce qu'on croise partout.
+      const rang = (ev: (typeof ici)[number]) => tirage(this.e.graine, `rencontre:${ev.id}`) - (ev.sections.length ? 0 : 0.45);
+      const ordre = (l: typeof ici) => [...l].sort((a, b) => vieux(a.id) - vieux(b.id) || rang(a) - rang(b));
       const groupes = new Set<string>();
       for (const ev of ordre(ici.filter(x => x.fixe !== undefined))) {
         if (ev.groupe && groupes.has(ev.groupe)) continue;
@@ -176,7 +179,7 @@ export class MoteurCourse {
     if (sec.ravito && s.x >= sec.longueur - PAS * 1.5 && !this.vus.has(`ravito:${i}`)) {
       this.vus.add(`ravito:${i}`);
       return {
-        cle: `ravito:${i}`, genre: 'ravito', titre: sec.ravito.nom, texte: AMBIANCES_RAVITO[Math.floor(tirage(this.e.graine, `ambiance:${i}`) * AMBIANCES_RAVITO.length)], index: i,
+        cle: `ravito:${i}`, genre: 'ravito', titre: sec.ravito.nom, texte: (l => l[Math.floor(tirage(this.e.graine, `ambiance:${i}`) * l.length)])(AMBIANCES_PAYS[this.e.course.id] ?? AMBIANCES_RAVITO), index: i,
         options: [
           { id: 'traverser', nom: 'Traverser en disant merci', detail: '4 s' },
           { id: 'boire', nom: 'Boire et remplir', detail: '25 s' },

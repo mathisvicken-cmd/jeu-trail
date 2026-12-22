@@ -1,4 +1,5 @@
 import { bruit, cretes, doux, fbm, hasard, melanger } from './bruit';
+import type { Decor } from './decors';
 export type Milieu = 'village' | 'foret' | 'pierrier' | 'alpage' | 'crete';
 export interface Troncon { longueur: number; /** Pente constante, ou fonction de la distance dans le tronçon. */ pente: number | ((x: number) => number); milieu: Milieu; virages: number }
 const PAS = 1;
@@ -14,9 +15,10 @@ export class Parcours {
   /** Fond de vallée, sous le terrain et au pied des montagnes. */ readonly bas: number;
   /** Hauteur de la surface réellement affichée. Tout ce qui touche le sol doit passer par elle. */ surface: ((x: number, z: number) => number) | null = null;
   readonly x0: number; readonly z0: number; readonly nx: number; readonly nz: number;
-  /** Côté d'une case du relief. */ readonly maille: number; /** Milieu de la boucle et distance au bord. */ readonly rayon: number; /** Niveau du fond de vallée. */ readonly fond: number;
+  /** Côté d'une case du relief. */ readonly maille: number; /** Milieu de la boucle et distance au bord. */ readonly rayon: number; /** Niveau du fond de vallée. */ fond: number;
   private base: Float32Array; private pres: Int32Array; /** Distance au sentier, lue sur la grille : elle ne saute jamais. */ private large: Float32Array | null = null;
-  constructor(troncons: Troncon[], public graine = 7, readonly boucle = false) {
+  /** Niveau de la mer, ou très bas s'il n'y en a pas. */ niveau = -1e9; private mer: { angle: number; ouvert: number; ile: boolean } | null = null; private cone: { x: number; z: number; r: number; h: number } | null = null; private hautMonts = 1;
+  constructor(troncons: Troncon[], public graine = 7, readonly boucle = false, decor?: Decor) {
     const CELLULE = this.maille = boucle ? 12 : 3, MARGE = boucle ? 1300 : 400;
     this.longueur = troncons.reduce((a, t) => a + t.longueur, 0); const n = this.n = Math.floor(this.longueur / PAS) + 1;
     const f = () => new Float32Array(n);
@@ -42,6 +44,7 @@ export class Parcours {
     // La boucle est centrée sur l'origine : les calculs de la carte graphique restent précis.
     if (boucle) { const mx = (min(this.x) + max(this.x)) / 2, mz = (min(this.z) + max(this.z)) / 2; for (let j = 0; j < n; j++) { this.x[j] -= mx; this.z[j] -= mz; } }
     this.rayon = Math.max(max(this.x) - min(this.x), max(this.z) - min(this.z)) / 2;
+    if (decor) { this.hautMonts = decor.monts.haut; if (decor.mer) { const m = decor.mer, j = Math.floor((m.vers ?? 0) * (n - 1)); this.niveau = plusBas - m.sous; this.fond = this.niveau - 30; this.mer = { angle: Math.atan2(this.x[j], this.z[j]), ouvert: m.ouvert ?? 0, ile: !!m.ile }; } if (decor.volcan) { const v = decor.volcan, l = Math.hypot(v.x, v.z), D = this.rayon + v.r * 0.62; this.cone = { x: (v.x / l) * D, z: (v.z / l) * D, r: v.r, h: v.h }; } }
     this.x0 = min(this.x) - MARGE; this.z0 = min(this.z) - MARGE;
     const nx = this.nx = Math.ceil((max(this.x) + MARGE - this.x0) / CELLULE) + 1, nz = this.nz = Math.ceil((max(this.z) + MARGE - this.z0) / CELLULE) + 1;
     // Grille large : hauteur moyenne du sentier alentour, plus le profil de travers, le tout adouci.
@@ -70,11 +73,21 @@ export class Parcours {
   }
   /** Relief lointain. Le bord du terrain descend le rejoindre : pas de tranche visible entre les deux. */
   montagne(px: number, pz: number): number {
+    const y = this.relief(px, pz); let q = this.mer?.ile ? this.niveau - 45 : this.mer ? melanger(y, this.niveau - 45, this.large_(px, pz, this.rayon + 150)) : y;
+    const c = this.cone; if (c) { const dx = px - c.x, dz = pz - c.z, d = Math.hypot(dx, dz) / c.r, a = Math.atan2(dx, dz); if (d < 1.25) { const u = Math.max(0, 1 - d), rav = 1 - 0.13 * Math.abs(bruit(a * 5, d * 2.4, 88)) * doux(0.05, 0.4, d); q = Math.max(q, this.niveau - 45 + (c.h + 45) * (u ** 1.55 * rav + 0.10 * fbm(px / 420, pz / 420, 4, 89) * u) - c.h * 0.16 * doux(0.075, 0.02, d)); } }
+    return q;
+  }
+  /** Part de mer dans cette direction, au-delà du rayon `r0`. */
+  private large_(px: number, pz: number, r0: number) { const m = this.mer!; let e = Math.atan2(px, pz) - m.angle; e -= Math.round(e / (2 * Math.PI)) * 2 * Math.PI; const r = Math.hypot(px, pz); return doux(m.ouvert + 0.28, m.ouvert - 0.12, Math.abs(e) + 0.22 * fbm(px / 700, pz / 700, 3, 87)) * doux(r0 - 40, r0 + 40, r); }
+  private relief(px: number, pz: number): number {
     const x = px - this.x0 - (this.nx * this.maille) / 2, z = pz - this.z0 - (this.nz * this.maille) / 2, r = Math.max(0, Math.hypot(x, z) - (this.boucle ? this.rayon - 500 : 0));
     const wx = 260 * fbm(x / 900, z / 900, 3, 77), wz = 260 * fbm(x / 900 + 9, z / 900, 3, 78), loin = doux(1300, 4000, r), masse = 0.62 + 0.75 * fbm(x / 3600 + 4, z / 3600, 2, 80);
-    return this.fond - 25 + 30 * fbm(x / 400, z / 400, 3, 81) * doux(500, 1500, r) + 2500 * loin * Math.max(0.25, masse) * cretes((x + wx) / 2900 + 8.2, (z + wz) / 2900 + 1.4, 9, 82) ** 1.25 + 150 * loin * cretes((x + wx) / 420, (z + wz) / 420, 4, 95) + 380 * doux(800, 2200, r) * cretes((x + wx) / 800, (z + wz) / 800, 6, 90) * (1 - loin * 0.5);
+    return this.fond - 25 + 30 * fbm(x / 400, z / 400, 3, 81) * doux(500, 1500, r) + 2500 * this.hautMonts * loin * Math.max(0.25, masse) * cretes((x + wx) / 2900 + 8.2, (z + wz) / 2900 + 1.4, 9, 82) ** 1.25 + 150 * loin * cretes((x + wx) / 420, (z + wz) / 420, 4, 95) + 380 * doux(800, 2200, r) * cretes((x + wx) / 800, (z + wz) / 800, 6, 90) * (1 - loin * 0.5);
   }
   /** Hauteur où poser un pied, une touffe, un rocher : celle du sol affiché. */
+  /** Endroits dégagés par une rencontre : ovales le long du sentier. */
+  readonly vides: { x: number; z: number; c: number; si: number; ru: number; rd: number; s: number }[] = [];
+  noye(x: number, z: number): boolean { for (const o of this.vides) { const ex = x - o.x, ez = z - o.z, u = (ex * o.si + ez * o.c) / o.ru, v = (ex * o.c - ez * o.si) / o.rd; if (u * u + v * v < 1) return true; } return false; }
   poser(px: number, pz: number): number { return this.surface ? this.surface(px, pz) : this.sol(px, pz); }
   private cote(px: number, pz: number, j: number) { return (px - this.x[j]) * Math.cos(this.cap[j]) - (pz - this.z[j]) * Math.sin(this.cap[j]) > 0 ? 1 : -1; }
   private travers(j: number, d: number) {
@@ -99,7 +112,9 @@ export class Parcours {
     const vi = this.lire(this.village, p.s), bord = doux(0.7 + 2.4 * vi, 1.9 + 5 * vi, e), calme = 1 - 0.85 * vi * doux(40, 14, e);
     let y = melanger(pres, large, loin);
     y += calme * (bord * (0.16 + 0.2 * fbm(px / 2.3, pz / 2.3, 3, 20)) + doux(2, 9, e) * 1.0 * fbm(px / 11, pz / 11, 3, 30) + doux(8, 45, e) * 7 * fbm(px / 55, pz / 55, 4, 40));
-    if (this.large) { const w = this.large, E = melanger(melanger(w[o], w[o + 1], fx - a), melanger(w[o + this.nx], w[o + this.nx + 1], fx - a), fz - b); y += doux(70, 420, E) * 46 * fbm(px / 430, pz / 430, 4, 45); if (E > 300) y = melanger(y, this.montagne(px, pz) - 12, doux(300, 1150, E + 160 * fbm(px / 300, pz / 300, 3, 44))); }
+    if (this.large) { const w = this.large, E = melanger(melanger(w[o], w[o + 1], fx - a), melanger(w[o + this.nx], w[o + this.nx + 1], fx - a), fz - b); y += doux(70, 420, E) * 46 * fbm(px / 430, pz / 430, 4, 45); if (E > 300) y = melanger(y, this.montagne(px, pz) - 12, doux(300, 1150, E + 160 * fbm(px / 300, pz / 300, 3, 44)));
+      // La mer : falaise ou grève, à quelques dizaines de mètres du sentier, du côté du large.
+      if (this.mer?.ouvert) { const j = Math.min(this.n - 1, Math.max(0, Math.round(p.s))), k = doux(34 + 14 * fbm(px / 40, pz / 40, 3, 85), 74 + 26 * fbm(px / 60, pz / 60, 3, 86), E) * this.large_(px, pz, Math.hypot(this.x[j], this.z[j]) - 30); if (k > 0) y = melanger(y, this.niveau - 24, k); } }
     else if (e > 165) y = melanger(y, this.montagne(px, pz) - 7, doux(165, 380, e + 60 * fbm(px / 90, pz / 90, 3, 44)));
     // Le sentier lui-même : légèrement creusé, jamais tout à fait plat.
     return y - 0.05 * (1 - bord) * (1 - e * e * 0.3) + 0.022 * bruit(px * 1.7, pz * 1.7, 50) + 0.03 * bruit(px * 0.6, pz * 0.6, 51);

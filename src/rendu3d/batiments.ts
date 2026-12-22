@@ -2,6 +2,7 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasard } from './bruit';
 import { avecBrume } from './ciel';
+import type { Decor } from './decors';
 import type { Parcours } from './parcours';
 import type { Textures } from './terrain';
 
@@ -22,28 +23,31 @@ class Chantier {
     this.face(k, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], coul, e); this.face(k, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], coul, e); this.face(k, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], coul, e);
     this.face(k, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], coul, e); this.face(k, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], coul, e); this.face(k, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], coul, e);
   }
-  finir(t: Textures): Group {
-    const g = new Group(); const mats: Record<string, MeshStandardMaterial> = { pierre: matiere(t.mur_pierre), enduit: matiere(t.enduit), bois: matiere(t.planches), toit: matiere(t.toit, '#d8d8dc'), uni: (() => { const m = matiere(null, '#ffffff', 0.7); m.vertexColors = true; m.customProgramCacheKey = () => 'uni'; return m; })() };
+  finir(t: Textures, toit: string): Group {
+    const g = new Group(); const mats: Record<string, MeshStandardMaterial> = { pierre: matiere(t.mur_pierre), enduit: (() => { const m = matiere(t.enduit); if (!BARDAGE || BARDAGE < 0.4) m.color.setScalar(1.75); return m; })(), bois: matiere(t.planches), toit: matiere(t.toit, toit), neige: (() => { const m = matiere(null, '#eef3f9', 0.85); m.customProgramCacheKey = () => 'plein'; return m; })(), uni: (() => { const m = matiere(null, '#ffffff', 0.7); m.vertexColors = true; m.customProgramCacheKey = () => 'uni'; return m; })() };
     for (const [k, o] of this.l) { const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(o.p), 3)); b.setAttribute('uv', new BufferAttribute(new Float32Array(o.u), 2)); b.setAttribute('color', new BufferAttribute(new Float32Array(o.c), 3)); b.setIndex(o.i); b.computeVertexNormals(); const m = new Mesh(b, mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); }
     return g;
   }
 }
-const VOLETS = ['#7c3b2a', '#3d6152', '#4a6b8a', '#8a6a3a', '#5a4636'], CREPIS = ['#fff6e2', '#f6e0bd', '#f1d3b4', '#ffffff', '#ead9c4'];
+let CREPIS = ['#ffffff'], BARDAGE = 0.5, NEIGE = 0;
+const VOLETS = ['#7c3b2a', '#3d6152', '#4a6b8a', '#8a6a3a', '#5a4636'];
 /** Maison de montagne : soubassement de pierre, étage crépi ou bardé, toit d'ardoise débordant. La façade regarde +Z. */
 function maison(c: Chantier, k: number, l: number, p: number, etages: number, tout: 'pierre' | '' = '') {
-  const a = l / 2, b = p / 2, h0 = 2.7, H = h0 + etages * 2.5, bardage = !tout && hasard(k, 300) < 0.5, haut = tout || (bardage ? 'bois' : 'enduit'), ton = tout ? '#ffffff' : bardage ? '#e8c49a' : CREPIS[k % 5], f = a * 0.62, d = 0.95, v = VOLETS[(k * 3) % 5];
-  const bas = tout || hasard(k, 301) < 0.65 ? 'pierre' : 'enduit', tb = bas === 'pierre' ? '#f2ece2' : ton;
+  const a = l / 2, b = p / 2, h0 = 2.7, H = h0 + etages * 2.5, bardage = !tout && hasard(k, 300) < BARDAGE, haut = tout || (bardage ? 'bois' : 'enduit'), ton = tout ? '#ffffff' : bardage ? '#e8c49a' : CREPIS[k % 5], f = a * 0.62, d = 0.95, v = VOLETS[(k * 3) % 5];
+  const bas = tout || hasard(k, 301) < (BARDAGE ? 0.65 : 0.2) ? 'pierre' : 'enduit', tb = bas === 'pierre' ? '#f2ece2' : ton;
   const murs = (m: string, t: string, y0: number, y1: number, e = 2.4) => { c.face(m, [-a, y0, b], [a, y0, b], [a, y1, b], [-a, y1, b], t, e); c.face(m, [a, y0, -b], [-a, y0, -b], [-a, y1, -b], [a, y1, -b], t, e); c.face(m, [a, y0, b], [a, y0, -b], [a, y1, -b], [a, y1, b], t, e); c.face(m, [-a, y0, -b], [-a, y0, b], [-a, y1, b], [-a, y1, -b], t, e); };
   murs(bas, tb, -4, h0); if (H > h0) murs(haut, ton, h0, H); c.face(haut, [-a, H, b], [a, H, b], [0, H + f, b], null, ton); c.face(haut, [a, H, -b], [-a, H, -b], [0, H + f, -b], null, ton);
   // Toit : deux pans épais, faîtage dans l'axe de la façade.
   for (const s of [-1, 1]) { const x1 = s * (a + d), y1 = H - (d * f) / a, z = b + d * 0.9, e = 0.2, q = (x: number, y: number, zz: number): V3 => [x, y, zz], A = q(0, H + f, z), B = q(x1, y1, z), C = q(x1, y1, -z), D = q(0, H + f, -z), up = (w: V3): V3 => [w[0], w[1] + e, w[2]]; c.face('toit', up(s > 0 ? A : B), up(s > 0 ? B : A), up(s > 0 ? C : D), up(s > 0 ? D : C), '#ffffff', 2.2); c.face('bois', A, D, C, B, '#8d6f55'); c.face('bois', A, B, up(B), up(A), '#6d5542'); c.face('bois', D, up(D), up(C), C, '#6d5542'); c.face('bois', B, C, up(C), up(B), '#6d5542'); }
+  // Un hiver de neige, posé dessus : une couche épaisse, au bord arrondi.
+  if (NEIGE) for (const s of [-1, 1]) { const x1 = s * (a + d * 0.94), y1 = H - (d * 0.94 * f) / a + 0.2, z = b + d * 0.84, e = 0.26 + 0.1 * hasard(k, 330), m = s * (a + d) * 0.86, ym = H + f - (Math.abs(m) * f) / a + 0.2 + e, q = (x: number, y: number, zz: number): V3 => [x, y, zz], pan = (p: V3, r: V3, t: V3, u: V3) => (s > 0 ? c.face('neige', p, r, t, u) : c.face('neige', r, p, u, t)); const t0 = H + f + 0.2; pan(q(0, t0 + e * 1.15, z), q(m, ym, z), q(m, ym, -z), q(0, t0 + e * 1.15, -z)); pan(q(m, ym, z), q(x1, y1, z), q(x1, y1, -z), q(m, ym, -z)); c.face('neige', q(0, t0, z), q(x1, y1, z), q(m, ym, z), q(0, t0 + e * 1.15, z)); c.face('neige', q(0, t0, -z), q(x1, y1, -z), q(m, ym, -z), q(0, t0 + e * 1.15, -z)); }
   c.boite('pierre', a * 0.35, H + f * 0.3, -b * 0.4, a * 0.35 + 0.75, H + f + 0.75, -b * 0.4 + 0.75);
   // Ouvertures, sur la façade et les côtés
   const baie = (w: (x: number, y: number, z: number) => V3, x: number, y: number, lg: number, ht: number, porte: boolean) => {
     const r = (x0: number, y0: number, x1: number, y1: number, z: number, m: string, col: string) => { c.face(m, w(x0, y0, z), w(x1, y0, z), w(x1, y1, z), w(x0, y1, z), col, 1.6); };
     const bx = (x0: number, y0: number, x1: number, y1: number, z: number, m: string, col: string) => { r(x0, y0, x1, y1, z, m, col); c.face(m, w(x0, y0, 0), w(x0, y0, z), w(x0, y1, z), w(x0, y1, 0), col, 1.6); c.face(m, w(x1, y0, z), w(x1, y0, 0), w(x1, y1, 0), w(x1, y1, z), col, 1.6); c.face(m, w(x0, y1, z), w(x1, y1, z), w(x1, y1, 0), w(x0, y1, 0), col, 1.6); };
     bx(x - lg / 2 - 0.09, y - 0.08, x + lg / 2 + 0.09, y + ht + 0.12, 0.05, 'bois', '#c9a27c'); if (porte) { r(x - lg / 2, y, x + lg / 2, y + ht, 0.07, 'bois', v); r(x - lg * 0.28, y + ht * 0.6, x + lg * 0.28, y + ht * 0.88, 0.08, 'uni', '#25323a'); return; }
-    r(x - lg / 2, y, x + lg / 2, y + ht, 0.06, 'uni', '#22303a'); r(x - 0.03, y, x + 0.03, y + ht, 0.075, 'uni', '#e9e0d0'); r(x - lg / 2, y + ht * 0.62, x + lg / 2, y + ht * 0.62 + 0.05, 0.075, 'uni', '#e9e0d0');
+    r(x - lg / 2, y, x + lg / 2, y + ht, 0.06, 'uni', NEIGE && hasard(k, x * 11, y * 3) < 0.45 ? '#f0b45c' : '#22303a'); r(x - 0.03, y, x + 0.03, y + ht, 0.075, 'uni', '#e9e0d0'); r(x - lg / 2, y + ht * 0.62, x + lg / 2, y + ht * 0.62 + 0.05, 0.075, 'uni', '#e9e0d0');
     for (const s of [-1, 1]) bx(x + s * (lg / 2 + 0.12) + (s < 0 ? -lg / 2 : 0), y - 0.03, x + s * (lg / 2 + 0.12) + (s < 0 ? 0 : lg / 2), y + ht + 0.03, 0.09, 'bois', v);
     if (hasard(k, x * 7, y) < 0.6) { bx(x - lg / 2, y - 0.3, x + lg / 2, y - 0.1, 0.28, 'bois', '#6b4a33'); for (let i = 0; i < 7; i++) { const u = x - lg / 2 + 0.09 + (i * (lg - 0.18)) / 6, g = 0.09 + 0.05 * hasard(k, i, 9), yy = y - 0.08 + 0.05 * hasard(k, i, 8), q = hasard(k, i, 7) < 0.3 ? '#4e7a35' : ['#d8342c', '#e85d8a', '#f0f0f0'][k % 3]; c.face('uni', w(u - g, yy, 0.16), w(u + g, yy, 0.2), w(u + g * 0.6, yy + g * 1.7, 0.24), w(u - g * 0.6, yy + g * 1.7, 0.2), q); } }
   };
@@ -67,8 +71,8 @@ export interface Plan { depart?: number; arrivee?: number; ravitos: number[]; vi
 export interface Place { x: number; z: number; cap: number; s: number; joie: number; age: number }
 
 /** Tout ce que les gens ont construit : village, arches, barrières, ravito. Rend aussi les places du public. */
-export function constructions(p: Parcours, t: Textures, plan: Plan, dense: number): { groupe: Group; public_: Place[] } {
-  const groupe = new Group(), c = new Chantier(), public_: Place[] = []; let k = 0;
+export function constructions(p: Parcours, t: Textures, plan: Plan, dense: number, D: Decor): { groupe: Group; public_: Place[] } {
+  const groupe = new Group(), c = new Chantier(), public_: Place[] = []; let k = D.graine * 100 - 1100; CREPIS = D.crepi; BARDAGE = D.bardage; NEIGE = D.neige;
   const poser = (s: number, d: number, tour = 0) => { const a = p.point(s, d); let haut = p.sol(a.x, a.z); const milieu = haut; for (const [u, v] of [[-4.5, -4], [4.5, -4], [-4.5, 4], [4.5, 4]]) haut = Math.max(haut, p.sol(a.x + u, a.z + v)); c.poser(a.x, milieu + Math.min(1.4, (haut - milieu) * 0.6), a.z, a.cap + (d > 0 ? -Math.PI / 2 : Math.PI / 2) + tour); };
   const prises: { x: number; z: number; r: number }[] = [], libre = (s: number, d: number, r: number) => { const a = p.point(s, d); if (Math.abs(p.proche(a.x, a.z).d) < Math.abs(d) - 1.2 || prises.some(q => Math.hypot(q.x - a.x, q.z - a.z) < q.r + r)) return false; prises.push({ ...a, r }); return true; };
   for (const [a, b] of plan.villages) {
@@ -90,7 +94,7 @@ export function constructions(p: Parcours, t: Textures, plan: Plan, dense: numbe
     for (const [q, m] of [[pieds, uni('#c9c6bd', 0.4)], [toit, toile], [nappe, uni('#e9dfc8', 0.9)], [mergeGeometries(gob), bleu], [mergeGeometries(fruits), orange], [new BoxGeometry(1.9, 0.07, 0.38).translate(-3.4, 0.44, 0.6), new MeshStandardMaterial({ map: t.planches, roughness: 0.9 })], [mergeGeometries([-4.2, -2.6].map(x => new BoxGeometry(0.12, 0.6, 0.34).translate(x, 0.12, 0.6))), uni('#6a4c34')]] as [BufferGeometry, MeshStandardMaterial][]) { m.onBeforeCompile = avecBrume; const o = new Mesh(q, m); o.castShadow = o.receiveShadow = true; g.add(o); }
     g.add(pan); groupe.add(g); [[-0.9, 5.1], [0.7, 5.15]].forEach(([u, d], i) => { const q = p.point(s + u, d); public_.push({ x: q.x, z: q.z, cap: q.cap - Math.PI / 2, s: s + u, joie: 0.25, age: 0.3 + i * 0.5 }); });
   }
-  groupe.add(c.finir(t));
+  groupe.add(c.finir(t, D.toit));
   for (const [s, mot, coul] of [[plan.depart, 'DÉPART', '#e4572e'], [plan.arrivee, 'ARRIVÉE', '#2a7f86']] as const) {
     if (s === undefined) continue; const a = p.point(s), y = p.sol(a.x, a.z), g = new Group(); g.position.set(a.x, y, a.z); g.rotation.y = a.cap;
     // Arche gonflable, avec ses boudins cousus
@@ -109,10 +113,11 @@ export function constructions(p: Parcours, t: Textures, plan: Plan, dense: numbe
   return { groupe, public_ };
 }
 /** Objets d'une rencontre : tronc en travers, table de camping, pancarte. */
-export function objet(nom: 'tronc' | 'table' | 'pancarte', t: Textures): Group {
+export function objet(nom: 'tronc' | 'table' | 'pancarte' | 'fontaine', t: Textures): Group {
+  if (nom === 'fontaine') { const c = new Chantier(); c.boite('pierre', -0.85, -0.6, -0.55, 0.85, 1.55, -0.2, '#fff6e6', 1.3); c.boite('pierre', -0.95, 1.55, -0.62, 0.95, 1.72, -0.13, '#ffffff', 1.3); c.boite('pierre', -0.75, -0.6, -0.2, 0.75, 0.46, 0.55, '#fff2dc', 1.3); c.boite('pierre', -0.82, 0.46, -0.2, 0.82, 0.56, -0.12, '#fff', 1.3); c.boite('pierre', -0.82, 0.46, 0.5, 0.82, 0.58, 0.62, '#fff', 1.3); for (const x of [-0.82, 0.7]) c.boite('pierre', x, 0.46, -0.2, x + 0.12, 0.58, 0.6, '#fff', 1.3); const g = c.finir(t, '#fff'), eau = new Mesh(new PlaneGeometry(1.4, 0.62).rotateX(-Math.PI / 2).translate(0, 0.53, 0.19), uni('#4d9fb5', 0.08)), bec = new Mesh(new CylinderGeometry(0.026, 0.026, 0.3, 10).rotateX(Math.PI / 2).translate(0, 1.08, -0.05), uni('#9b6f35', 0.35)), jet = new Mesh(new CylinderGeometry(0.012, 0.02, 0.54, 8, 1, true).translate(0, 0.81, 0.11), uni('#d9f0f7', 0.05)); g.add(eau, bec, jet); return g; }
   const g = new Group(), add = (b: BufferGeometry, m: MeshStandardMaterial) => { m.onBeforeCompile = avecBrume; const o = new Mesh(b, m); o.castShadow = o.receiveShadow = true; g.add(o); };
   const ecorce = () => new MeshStandardMaterial({ map: t.ecorce, color: '#c4ab90', roughness: 1 });
-  if (nom === 'tronc') { add(new CylinderGeometry(0.2, 0.3, 9, 14, 6).rotateZ(Math.PI / 2 + 0.05).translate(3.7, 0.72, 0), ecorce()); add(mergeGeometries([[2.4, 0.5], [3.6, -0.7], [5.2, 0.9], [6.8, -0.4]].map(([x, r]) => new CylinderGeometry(0.02, 0.05, 1.1, 6).translate(0, 0.55, 0).rotateX(r).translate(x, 0.75, 0))), ecorce()); }
+  if (nom === 'tronc') { add(new CylinderGeometry(0.2, 0.3, 9, 14, 6).rotateZ(Math.PI / 2 + 0.05).translate(3.7, 0.78, 0), ecorce()); add(mergeGeometries([[2.4, 0.5], [3.6, -0.7], [5.2, 0.9], [6.8, -0.4]].map(([x, r]) => new CylinderGeometry(0.02, 0.05, 1.1, 6).translate(0, 0.55, 0).rotateX(r).translate(x, 0.75, 0))), ecorce()); }
   if (nom === 'pancarte') { add(new CylinderGeometry(0.016, 0.016, 0.7, 6).translate(0, 1.55, 0.34), uni('#b08a5c')); const p = new Mesh(new PlaneGeometry(0.95, 0.42), ecriteau('COURAJE !', 0.95, 0.42, '#fff8e8', '#c8322a')); p.position.set(0, 2.05, 0.36); p.castShadow = true; g.add(p); }
   if (nom === 'table') { add(new BoxGeometry(1.3, 0.04, 0.7).translate(0, 0.74, 0), uni('#f3f0e6')); add(mergeGeometries([[-0.6, -0.3], [0.6, -0.3], [-0.6, 0.3], [0.6, 0.3]].map(([x, z]) => new CylinderGeometry(0.015, 0.015, 0.8, 6).translate(x, 0.36, z))), uni('#9aa0a2', 0.4)); add(new CylinderGeometry(0.16, 0.14, 0.05, 20).translate(-0.3, 0.79, 0), uni('#4b2a4f', 0.5)); add(mergeGeometries([0.15, 0.27, 0.39, 0.5].map((x, i) => new CylinderGeometry(0.034, 0.027, 0.1, 10).translate(x, 0.81, i % 2 ? 0.1 : -0.08))), uni('#d2436b', 0.35)); add(new CylinderGeometry(0.02, 0.02, 2.4, 8).translate(0, 1.2, -0.45), uni('#d8d3c6')); add(new CylinderGeometry(0.03, 1.25, 0.42, 10, 1, true).translate(0, 2.35, -0.45), uni('#e8a02c', 0.85)); }
   return g;

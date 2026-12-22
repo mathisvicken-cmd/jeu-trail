@@ -6,6 +6,8 @@ import type { Ligne } from '../simulation/bilan';
 import type { Echantillon } from '../simulation/course';
 import { chrono, formater } from '../simulation/physio';
 import { aller, jeu, maj, nb } from './jeu';
+import { icone } from './icones';
+import { rejouerLibre } from '../simulation/carriere';
 import { saison } from './preparation';
 
 let survol: number | null = null;
@@ -36,17 +38,17 @@ export const ecranBilan = (k: Carriere) => {
   if (!f) return html`<div class="page"><section class="panneau pile"><h2>Bilan introuvable</h2><button class="btn" @click=${() => aller('menu')}>Menu</button></section></div>`;
   const { resultat: r, bilan: b } = f, c = courseDe(k), ok = k.phase === 'reussite', o = c.objectifs.find(x => x.id === k.objectif) ?? c.objectifs[0];
   const atteint = r.fini && (o.secondes ? r.temps <= o.secondes : o.place ? r.place <= o.place : ok);
-  const lent = r.temps - c.qualification, partie = (q: Ligne['quand']) => b.lignes.filter(l => l.quand === q).slice(0, 6);
+  const lent = r.temps - c.qualification, partie = (q: Ligne['quand']) => b.lignes.filter(l => l.quand === q).slice(0, k.libre ? 6 : 4);
   return html`<div class="page">
     <section class="panneau verdict"><div class="chiffre ${ok ? 'bien' : ''}">${r.fini ? chrono(r.temps) : r.abandon === 'barriere' ? 'Hors délai' : 'Abandon'}</div>
-      <div><h2>${ok ? 'Course validée' : 'Course à refaire'}</h2><p>${ok ? `Tu passes avec ${formater(-lent)} d’avance.` : r.fini ? `Il manquait ${formater(lent)}. ${lent < 180 ? 'Trois fois rien. C’est bien ça le problème.' : 'La montagne n’a pas bougé, elle attendra.'}` : r.abandon === 'barriere' ? 'La barrière horaire a fermé avant toi.' : 'Tu as rendu ton dossard. Ça aussi, c’est une décision.'}${r.fini ? ` ${r.place}e sur ${c.peloton.taille}.` : ''}</p>
+      <div><h2>${ok ? (k.libre ? 'Chrono battu' : 'Course validée') : k.libre ? 'Pas cette fois' : 'Course à refaire'}</h2><p>${ok ? `Tu passes avec ${formater(-lent)} d’avance.` : r.fini ? `Il manquait ${formater(lent)}. ${lent < 180 ? 'Trois fois rien. C’est bien ça le problème.' : 'La montagne n’a pas bougé, elle attendra.'}` : r.abandon === 'barriere' ? 'La barrière horaire a fermé avant toi.' : 'Tu as rendu ton dossard. Ça aussi, c’est une décision.'}${r.fini ? ` ${r.place}e sur ${c.peloton.taille}.` : ''}</p>
       ${o.id !== 'valider' ? html`<p class=${atteint ? 'bien' : 'doux'}>Ton objectif, « ${o.nom.toLowerCase()} » : ${atteint ? 'atteint.' : 'pas cette fois.'}</p>` : nothing}</div></section>
-    <section class="panneau pile"><div><h2>Ce que tes choix ont changé</h2><p class="doux">Chaque ligne vient de la même course, rejouée en changeant cette seule décision. Les écarts ne s’additionnent pas.</p></div>
-      <div class="trois"><div><h3>Ces ${k.semaines} semaines</h3>${b.entrainement !== null ? html`<p class="petit">${b.entrainement > 0 ? html`Sans t’entraîner du tout : <b>${formater(b.entrainement)} de plus</b>.` : html`Tu es au départ avec trop de fatigue : <b>${formater(b.entrainement)} de perdu</b> par rapport au premier jour.`}</p>` : nothing}${ecarts(partie('vie'), 'Tes choix de vie se valaient tous, cette fois.')}</div>
+    <section class="panneau pile"><div><h2>Ce que tes choix ont changé</h2><p class="doux">La même course, rejouée en changeant une seule décision à la fois.</p></div>
+      <div class=${k.libre ? 'deux' : 'trois'}>${k.libre ? nothing : html`<div><h3>Ces ${k.semaines} semaines</h3>${b.entrainement !== null ? html`<p class="petit">${b.entrainement > 0 ? html`Sans t’entraîner du tout : <b>${formater(b.entrainement)} de plus</b>.` : html`Tu es au départ avec trop de fatigue : <b>${formater(b.entrainement)} de perdu</b> par rapport au premier jour.`}</p>` : nothing}${ecarts(partie('vie'), 'Tes choix de vie se valaient tous, cette fois.')}</div>`}
       <div><h3>Pendant la course</h3>${ecarts(partie('pendant'), 'Aucune décision n’a vraiment changé ton temps.')}</div>
       <div><h3>Ton matériel</h3>${ecarts(partie('materiel'), 'Rien à redire sur ton équipement.')}
         ${b.manque.length ? html`<h3 style="margin-top:20px">À travailler</h3>${b.manque.slice(0, 4).map(m => html`<div class="ecart"><span class="chiffre">${formater(m.gain)}</span><div><b>${COMPETENCES[m.comp].nom} : ${Math.round(m.niveau)}</b><p class="petit doux">à gagner en montant à ${m.vise}</p></div></div>`)}` : nothing}</div></div></section>
     ${r.trace.length > 5 ? html`<section class="panneau pile"><h2>Dans les jambes et dans la tête</h2>${courbe(r.trace)}${r.etat.creuxPasses.length ? html`<p>${r.etat.creuxPasses.map(x => `Km ${nb(x.km, 1)} : c’était ${NOM_CAUSE[x.cause]}. `)}${r.fini ? 'Chaque creux traversé agrandit un peu la grotte : ton mental progresse.' : ''}</p>` : nothing}</section>` : nothing}
-    <section class="panneau rang entre">${ok ? html`<div class="pile"><h3>Ta saison</h3>${saison()}<p class="doux">Le Tour des Aiguilles Pâles arrivera dans une prochaine version du jeu.</p></div>` : html`<p>Tu gardes tes acquis et ta fatigue. Quatre semaines pour mieux faire, 18 € d’inscription, et la météo sera différente.</p>`}
-      <div class="rang"><button class="lien" @click=${() => aller('menu')}>Menu</button>${ok ? nothing : html`<button class="btn or" @click=${() => { repartir(k); jeu.partie!.fin = null; maj(); window.scrollTo(0, 0); }}>Se préparer de nouveau</button>`}</div></section></div>`;
+    <section class="panneau rang entre">${k.libre ? html`<p>Même parcours, autre météo, autres rencontres.</p>` : ok ? html`<div class="pile"><h3>Ta saison</h3>${saison()}<p class="doux">Le Tour des Aiguilles Pâles arrivera dans une prochaine version du jeu.</p></div>` : html`<p>Tu gardes tes acquis et ta fatigue. Quatre semaines pour mieux faire, 18 € d’inscription.</p>`}
+      <div class="rang"><button class="btn petit-btn" @click=${() => aller('menu')}>${icone('retour')}Menu</button>${k.libre ? html`<button class="btn petit-btn" @click=${() => aller('libre')}>Autre pays</button>` : nothing}${ok && !k.libre ? html`<button class="btn or" @click=${() => aller('libre')}>Courir ailleurs</button>` : html`<button class="btn or" @click=${() => { if (k.libre) rejouerLibre(k); else repartir(k); jeu.partie!.fin = null; maj(); window.scrollTo(0, 0); }}>${k.libre ? 'Recommencer' : 'Se préparer de nouveau'}</button>`}</div></section></div>`;
 };

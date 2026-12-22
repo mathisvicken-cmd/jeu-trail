@@ -1,10 +1,13 @@
 import type { Cause, Coureur, Meteo, Sac } from '../simulation/types';
+import { AILLEURS, PARTOUT } from './rencontresAilleurs';
 export interface Effet { secondes?: number; moral?: number; fraicheur?: number; ampoule?: number; froid?: number; casse?: number; eau?: number; glucides?: number; gens?: boolean; texte: string; ton?: 'bien' | 'mal' | 'info' }
 export interface Contexte { coureur: Coureur; meteo: Meteo; sac: Sac; decisions: Record<string, string>; eau: number; reserve: number }
 export interface EvenementCourse {
   id: string; titre: string; texte: string;
-  /** Sections (indices) où la rencontre peut avoir lieu. */
+  /** Sections (indices) des Mélèzes où la rencontre peut avoir lieu. */
   sections: number[];
+  /** Et sur les autres courses. */
+  ailleurs?: Record<string, number[]>;
   /** Toujours présent, à cette position (0 à 1) de la section. Sinon : tiré au sort. */
   fixe?: number;
   /** Un seul événement du groupe a lieu par course. */
@@ -117,12 +120,12 @@ const L: EvenementCourse[] = [
     { id: 'tarte', nom: 'Prendre une part de tarte', detail: '18 secondes', effet: { secondes: 18, moral: 14, glucides: 18, gens: true, ton: 'bien', texte: 'Tu finis la course avec les dents bleues. Aucun regret, dans aucune langue.' } },
     { id: 'merci', nom: 'Remercier sans t’arrêter', effet: { moral: 4, gens: true, texte: '« Au retour, alors ! » C’est une boucle. Tu n’oses pas le lui dire.' } } ] },
   { id: 'micro', sections: [5], titre: 'Le speaker parle de toi', texte: 'Le vent porte le micro. Il annonce ton dossard, ton prénom, et ton club. Tu n’as pas de club.', defaut: 'calme', choix: [
-    { id: 'relancer', nom: 'Relancer, il t’attend', detail: 'Ça va coûter des jambes', effet: { secondes: -14, fraicheur: -0.05, moral: 8, texte: 'Il reste plus d’un kilomètre. Le speaker a déjà changé de sujet.' } },
+    { id: 'relancer', nom: 'Relancer, il t’attend', detail: 'Ça va coûter des jambes', effet: { secondes: -14, fraicheur: -0.05, moral: 8, texte: 'Il reste presque un kilomètre. Le speaker a déjà changé de sujet.' } },
     { id: 'calme', nom: 'Rester dans ta foulée', effet: { moral: 5, texte: 'Tu souris bêtement. Un club, quelle idée.' } } ] },
   { id: 'sprint', groupe: 'final', sections: [5], fixe: 0.72, titre: 'Dernière ligne droite', texte: 'L’arche est là. Devant toi, un dossard qui faiblit.', defaut: 'tenir', choix: [
     { id: 'tout', nom: 'Tout lâcher', detail: 'S’il reste quelque chose', effet: { secondes: -14, fraicheur: -0.05, moral: 6, ton: 'bien', texte: 'Ralenti, zoom, bruit de tambour : dossard doublé. Il ne t’a pas vu arriver.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 9, moral: -4, texte: 'Tu appuies. Rien ne vient. L’arche a la politesse de t’attendre.' } } },
     { id: 'tenir', nom: 'Tenir l’allure et profiter', effet: { moral: 5, texte: 'Tu lèves la tête. Il y a du monde. C’est pour toi aussi.' } } ] },
-  { id: 'duel', groupe: 'final', sections: [5], fixe: 0.72, titre: 'Une ombre à côté de la tienne', texte: 'Quelqu’un revient. Tu entends son souffle, puis tu vois son ombre dépasser la tienne sur le goudron. L’arche est à trois cents mètres.', defaut: 'main', choix: [
+  { id: 'duel', groupe: 'final', sections: [5], fixe: 0.72, titre: 'Une ombre à côté de la tienne', texte: 'Quelqu’un revient. Tu entends son souffle, puis tu vois son ombre dépasser la tienne. L’arche est en vue.', defaut: 'main', choix: [
     { id: 'attaquer', nom: 'Attaquer le premier', detail: 'S’il reste quelque chose', effet: { secondes: -15, fraicheur: -0.05, moral: 7, ton: 'bien', texte: 'Ralenti, zoom, tambour. L’ombre recule, recule, disparaît.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 7, moral: -4, texte: 'Parti trop tôt. L’ombre repasse, avec le bruit de tambour qui était prévu pour toi.' } } },
     { id: 'coller', nom: 'Rester dans sa foulée, sprinter à la fin', effet: { secondes: -9, fraicheur: -0.03, moral: 6, texte: 'Vingt mètres de l’arche, tu déboîtes. Une demi-chaussure d’avance.' }, rate: { chance: 0.35, competence: 'mental', effet: { secondes: -4, moral: 2, texte: 'Une demi-chaussure de retard. Vous vous tombez dans les bras quand même.' } } },
     { id: 'main', nom: 'Lui tendre la main', effet: { secondes: 3, moral: 14, gens: true, ton: 'bien', texte: 'Vous passez l’arche ensemble. Le speaker se trompe dans les deux prénoms.' } } ] },
@@ -130,7 +133,9 @@ const L: EvenementCourse[] = [
     { id: 'fixer', nom: 'Fixer les chiffres et tout donner', detail: 'S’il reste quelque chose', effet: { secondes: -16, fraicheur: -0.05, moral: 5, ton: 'bien', texte: 'Tu passes l’arche en regardant une horloge. Il y aura une photo de ça.' }, rate: { chance: 0.5, competence: 'mental', effet: { secondes: 10, moral: -5, texte: 'Les jambes font grève à cent mètres. Les chiffres, eux, sont en pleine forme.' } } },
     { id: 'regulier', nom: 'Oublier l’horloge, finir propre', effet: { secondes: -3, moral: 5, texte: 'Dos droit, bras souples. Tu passes la ligne comme si tu n’avais rien fait.' } } ] },
 ];
-export const EVENEMENTS: Record<string, EvenementCourse> = Object.fromEntries(L.map(e => [e.id, e]));
+export const EVENEMENTS: Record<string, EvenementCourse> = Object.fromEntries([...L.map(e => ({ ...e, ailleurs: PARTOUT[e.id] })), ...AILLEURS].map(e => [e.id, e]));
+/** Sections d'une course où cette rencontre peut avoir lieu. */
+export const sectionsDe = (e: EvenementCourse, course: string): number[] => (course === 'melezes' ? e.sections : e.ailleurs?.[course] ?? []);
 export const REMEDES: { id: string; nom: string; detail: string }[] = [
   { id: 'ralentir', nom: 'Lever le pied deux minutes', detail: 'Laisser redescendre le souffle' },
   { id: 'manger', nom: 'Avaler quelque chose', detail: 'Prend dans ton sac' },

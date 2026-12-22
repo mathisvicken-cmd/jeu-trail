@@ -2,7 +2,7 @@ import { CARTE } from '../donnees/cartesVie';
 import { ALIMENTS, CHAUSSURES, DEJEUNERS, OBJETS } from '../donnees/materiel';
 import { EVENEMENTS, NOM_CAUSE, REMEDES } from '../donnees/evenementsCourse';
 import { ORIENTATIONS } from '../donnees/orientations';
-import { rejouerPrepa, type Prepa } from './carriere';
+import { orientationsProposees, rejouerPrepa, type Prepa } from './carriere';
 import { courir, EFFORTS, STYLES_DESCENTE, STYLES_MONTEE, terrain, type ResultatCourse } from './course';
 import type { Comp, Coureur, Decisions, EntreeCourse } from './types';
 
@@ -72,7 +72,7 @@ export function analyser(e: EntreeCourse, r: ResultatCourse, prepa?: { depart: P
       if (j.carte === 'chaussures') return; // déjà compté dans le matériel
       comparer('vie', carte.qui, carte.choix[j.choix].nom, carte.choix.map((x, n) => ({ nom: x.nom, n })).filter(x => x.n !== j.choix).map(x => ({ nom: x.nom, t: vivre(prepa.orientation, { semaine, choix: x.n }) })));
     });
-    comparer('vie', 'Ton orientation', nom(ORIENTATIONS, prepa.orientation), ORIENTATIONS.filter(o => o.id !== prepa.orientation).map(o => ({ nom: o.nom, t: vivre(o.id, null) })));
+    comparer('vie', 'Ton orientation', nom(ORIENTATIONS, prepa.orientation), orientationsProposees(prepa.depart).filter(o => o.id !== prepa.orientation).map(o => ({ nom: o.nom, t: vivre(o.id, null) })));
     const d = prepa.depart.coureur;
     entrainement = avec({ comp: d.comp, forme: d.forme, fatigue: Math.min(d.fatigue, d.forme), casse: d.casse }) - base;
   }

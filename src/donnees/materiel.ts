@@ -9,11 +9,11 @@ export const CHAUSSURES: Chaussure[] = [
 ];
 /** `places` : ce que l'objet occupe dans le sac. 0 = porté sur soi. Gobelet et couverture obligatoires sont fournis avec l'inscription. */
 export const OBJETS: Objet[] = [
-  { id: 'casquette', nom: 'Casquette', prix: 12, poids: 50, places: 0, note: 'Aide quand il fait chaud. Et donne de l’allure.' },
-  { id: 'veste', nom: 'Veste imperméable', prix: 60, poids: 190, places: 1, note: 'Inutile neuf fois sur dix. La dixième, elle sauve ta course.' },
-  { id: 'batons', nom: 'Bâtons pliants', prix: 65, poids: 380, places: 1, note: 'Soulagent dans le très raide. Encombrent partout ailleurs.' },
-  { id: 'gilet', nom: 'Gilet de trail', prix: 75, poids: 120, places: 0, note: 'Remplace ta vieille ceinture : trois places de plus.' },
-  { id: 'montre', nom: 'Montre GPS', prix: 110, poids: 50, places: 0, note: 'Aide à tenir l’effort choisi, surtout au départ.' },
+  { id: 'casquette', utile: 'Contre le chaud', nom: 'Casquette', prix: 12, poids: 50, places: 0, note: 'Aide quand il fait chaud. Et donne de l’allure.' },
+  { id: 'veste', utile: 'Contre la pluie et le vent', nom: 'Veste imperméable', prix: 60, poids: 190, places: 1, note: 'Inutile neuf fois sur dix. La dixième, elle sauve ta course.' },
+  { id: 'batons', utile: 'Pour les murs', nom: 'Bâtons pliants', prix: 65, poids: 380, places: 1, note: 'Soulagent dans le très raide. Encombrent partout ailleurs.' },
+  { id: 'gilet', utile: '3 places de plus', nom: 'Gilet de trail', prix: 75, poids: 120, places: 0, note: 'Remplace ta vieille ceinture : trois places de plus.' },
+  { id: 'montre', utile: 'Tenir son allure', nom: 'Montre GPS', prix: 110, poids: 50, places: 0, note: 'Aide à tenir l’effort choisi, surtout au départ.' },
 ];
 export const ALIMENTS: Aliment[] = [
   { id: 'compote', nom: 'Compote', prix: 2, glucides: 16, risque: 0.7, poids: 95, note: 'Passe tout seul, mais pèse.' },
@@ -21,7 +21,7 @@ export const ALIMENTS: Aliment[] = [
   { id: 'barre', nom: 'Barre aux noix', prix: 3, glucides: 28, risque: 1.15, poids: 50, note: 'Nourrit bien, se mâche longtemps.' },
 ];
 export const DEJEUNERS = [
-  { id: 'habituel', nom: 'Le petit-déj habituel, 3 h avant', detail: 'Pain, confiture, banane.', stock: 1, ventre: 0, sommeil: 0 },
-  { id: 'enorme', nom: 'Brunch de champion, 1 h avant', detail: 'Au cas où. Porridge, œufs, brioche.', stock: 1.06, ventre: 34, sommeil: 0 },
-  { id: 'rien', nom: 'Un café et on y va', detail: 'Une demi-heure de lit gagnée.', stock: 0.62, ventre: 0, sommeil: 3 },
+  { id: 'habituel', court: 'Comme d’habitude', quand: '3 h avant', icone: 'tartine', nom: 'Le petit-déj habituel, 3 h avant', detail: 'Pain, confiture, banane.', stock: 1, ventre: 0, sommeil: 0 },
+  { id: 'enorme', court: 'Brunch de champion', quand: '1 h avant', icone: 'brunch', nom: 'Brunch de champion, 1 h avant', detail: 'Au cas où. Porridge, œufs, brioche.', stock: 1.06, ventre: 34, sommeil: 0 },
+  { id: 'rien', court: 'Un café et on y va', quand: 'Une demi-heure de lit gagnée', icone: 'cafe', nom: 'Un café et on y va', detail: 'Une demi-heure de lit gagnée.', stock: 0.62, ventre: 0, sommeil: 3 },
 ];

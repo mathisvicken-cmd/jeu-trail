@@ -6,7 +6,9 @@
 |---|---|---|
 | Polices Barlow et Barlow Condensed | The Barlow Project Authors, via `@fontsource` | SIL OFL 1.1 |
 | lit-html (affichage) | Google LLC | BSD-3-Clause |
-| Décor, portrait, icône | Dessinés par le code du jeu | Projet |
+| Pictogrammes, icône | Dessinés par le code du jeu | Projet |
+| Images de fond (`public/fonds/`) | Photographiées dans le jeu | Projet |
+| Sons (`public/sons/`) | Joseph Sardin, BigSoundBank.com (« Additional sounds: Joseph SARDIN - BigSoundBank.com »), découpés et mélangés par `outils/sons.py` | CC0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
 
 ### Fichiers 3D (`public/3d/`)
@@ -21,6 +23,10 @@ Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du doss
 | `branche.webp`, `ecorce.webp`, `herbe.webp` | Poly Haven : `fir_tree_01`, `pine_bark`, `grass_medium_01` (fleurs dessinées par le script) | CC0 |
 | `route`, `mur_pierre`, `enduit`, `planches`, `toit` | Poly Haven : `asphalt_04`, `broken_wall`, `white_plaster_02`, `weathered_brown_planks`, `grey_roof_01` | CC0 |
 | `rochers.glb`, `fougeres.glb` | Poly Haven : `rock_moss_set_02`, `fern_02` | CC0 |
+| `calanques/` | Poly Haven : `rocks_ground_09`, `withered_grass`, `forrest_sand_01`, `rock_pitted_mossy` | CC0 |
+| `volcan/` | Poly Haven : `terrain_red_01`, `burned_ground_01`, `lichen_rock`, `rock_ground_02` | CC0 |
+| `blanche/` | Poly Haven : `snow_floor`, `snow_02`, `snow_03`, `rock_face_03` | CC0 |
+| `betes/` | Quaternius, via OpenGameArt ; surfaces lissées par `outils/betes-lisser.mjs` | CC0 |
 
 Les mouvements du coureur, le relief, les montagnes, les arbres et le ciel sont calculés par le code du jeu. Aucune animation Mixamo.
 

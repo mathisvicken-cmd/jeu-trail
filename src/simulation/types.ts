@@ -6,7 +6,7 @@ export type Cause = 'depart' | 'energie' | 'froid' | 'chaleur' | 'solitude' | 'm
 export type TemperamentId = 'fonceur' | 'solitaire' | 'solaire' | 'cogiteur';
 
 export interface Temperament {
-  id: TemperamentId; nom: string; force: string; faille: string;
+  id: TemperamentId; nom: string; force: string; faille: string; /** En trois mots, pour l'écran de départ. */ court: [string, string];
   /** Multiplie la vitesse à laquelle chaque cause use le moral (1 = neutre). */
   stress: Partial<Record<Cause, number>>;
   /** Multiplie le bien que font les gens croisés. */
@@ -18,7 +18,7 @@ export interface Temperament {
 }
 
 export interface Chaussure { id: string; nom: string; prix: number; accroche: number; amorti: number; confort: number; poids: number; vie: number; note: string }
-export interface Objet { id: string; nom: string; prix: number; poids: number; places: number; note: string }
+export interface Objet { id: string; nom: string; /** À quoi ça sert, en quatre mots. */ utile: string; prix: number; poids: number; places: number; note: string }
 export interface Aliment { id: string; nom: string; prix: number; glucides: number; risque: number; poids: number; note: string }
 
 export interface Section {
@@ -43,7 +43,7 @@ export interface Meteo { temperature: number; pluie: boolean; vent: number }
 
 export interface Coureur {
   prenom: string; tenue: string; peau: string; coiffure: string; temperament: TemperamentId;
-  /** Silhouette et tenue. Absent des anciennes sauvegardes : homme. Sans effet sur la performance. */ femme?: boolean;
+  /** Silhouette et tenue. Absent des anciennes sauvegardes : homme. Sans effet sur la performance. */ femme?: boolean; /** Couleur des cheveux. */ cheveux?: string;
   comp: Competences;
   /** Charge chronique (forme) et aiguë (fatigue), en points de charge par jour. */
   forme: number; fatigue: number; casse: number;
@@ -52,6 +52,8 @@ export interface Coureur {
   chaussures: Record<string, number>; // modèle -> km parcourus
   objets: string[]; testes: string[]; reperages: number; masse: number;
 }
+/** Ce qui reste sur le coureur en pleine course. */
+export interface EtatPorte { eau: number; aliments: Record<string, number>; sansVeste?: boolean }
 export interface Sac { chaussures: string; objets: string[]; eau: number; aliments: Record<string, number> }
 
 /** Décisions du joueur, par clé. Ex. « effort:2 » -> « dur ». */
