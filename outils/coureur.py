@@ -212,6 +212,10 @@ def fabriquer(genre):
     cache = np.zeros(len(V), bool); cache[[i for i in sup if i < len(V)]] = True
     jambe = (V[:, 1] < ourlet + 1.1) & (V[:, 1] > J['foot_l'][1] + .5) & (np.abs(V[:, 0]) < abs(J['hand_l'][0]) - .1); cache[jambe] = False
     if genre == 'female': cache[W[:, [i for i, o in enumerate(OS) if o.startswith(('upperarm', 'lowerarm', 'clavicle', 'neck'))]].sum(1) > .22] = False
+    # Au bord des emmanchures et du col, la peau continue sous le tissu : sinon on voit au travers du corps quand le bras se lève.
+    kh = haut.soude(); ar = np.sort(np.vstack([kh[haut.f[:, [0, 1]]], kh[haut.f[:, [1, 2]]], kh[haut.f[:, [2, 0]]]]), axis=1); ua, na = np.unique(ar, axis=0, return_counts=True); P1 = np.zeros((kh.max() + 1, 3)); P1[kh] = haut.v; bords = P1[np.unique(ua[na == 1])]; bords = bords[bords[:, 1] > J['spine_02'][1] + .3]
+    db, _ = cKDTree(bords).query(V); buste = (V[:, 1] > J['spine_02'][1]) & (V[:, 1] < J['head'][1]) & cache; montre = buste & (db < 1.1) & (genre == 'female'); cache[montre] = False
+    dt, it = cKDTree(haut.v).query(V); Nb = Maille(V, BT, BF[np.char.equal(BG.astype(str), 'body')], W); nb = np.zeros_like(V); nb[Nb.src] = Nb.normales(); V = V - nb * (montre & (dt < .6) & (db > .12))[:, None] * .07
     cache |= (V[:, 1] < J['thigh_l'][1] + .9) & (V[:, 1] > ourlet + 1.1) & (np.abs(V[:, 0]) < abs(J['hand_l'][0]) - .6)
     peau = Maille(V, BT, b[~cache[b[..., 0]].all(1)], W); M['peau'] = peau
     # Casquette : une coque sur le crâne, plus une visière

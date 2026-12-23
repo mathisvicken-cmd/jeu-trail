@@ -11,6 +11,7 @@ import type { Textures } from './terrain';
 import { TRAME } from './vegetation';
 import { Volume } from './volume';
 import { Batons } from './batons';
+import { renforcer } from './renforts';
 
 export interface Allures { femme: boolean; peau: string; tenue: string; short: string; gilet: string; accent: string; chaussures: string; cheveux: string; coiffure: 'short02' | 'short04' | 'ponytail01' | 'afro01' | 'braid01' | 'bob01'; casquette: boolean; /** Couleur des chaussettes. */ chaussettes?: string; /** Dossard, pour les coureurs du peloton. */ dossard?: number; /** Tenue de ville : pantalon et manches longues. */ pantalon?: string; manches?: string }
 const BRUIT = `float hb(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nb(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hb(i),hb(i+vec3(1,0,0)),f.x),mix(hb(i+vec3(0,1,0)),hb(i+vec3(1,1,0)),f.x),f.y),mix(mix(hb(i+vec3(0,0,1)),hb(i+vec3(1,0,1)),f.x),mix(hb(i+vec3(0,1,1)),hb(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
@@ -25,10 +26,10 @@ export class Coureur {
   /** 0 = invisible, 1 = là. Les coureurs apparaissent et disparaissent en fondu. */ readonly fondu = { value: 1 }; /** En deçà de cette distance, il s'efface devant l'objectif. */ readonly pres = { value: 2.1 }; private ombres: Mesh[] = [];
   private modele: Object3D; private corps: () => Corps; private porte: Object3D[] = []; private taille = 0.93; private fini: (m: Mesh) => void = () => {}; private objets: Partial<Record<'l' | 'r', Object3D>> = {}; private tMode = 0;
   /** Veste enfilée : 0 non, 1 oui. */ readonly veste = { value: 0 }; /** Bouche ouverte, de 0 à 1 : suit la voix. */ readonly bouche = { value: 0 }; private gorge: Mesh | null = null;
-  /** Ouvre la bouche, de 0 à 1. */ parler(v: number) { this.bouche.value = v; if (this.gorge) this.gorge.visible = v > 0.03; }
+  /** Ouvre la bouche, de 0 à 1. */ parler(v: number) { this.voix = v; this.ouvrir(); } private voix = 0; private mordu = 0; private ouvrir() { const v = (this.bouche.value = Math.max(this.voix, this.mordu)); if (this.gorge) this.gorge.visible = v > 0.03; }
   private batons: Batons | null = null;
   constructor(modele: Object3D, t: Textures, readonly look: Allures, public ombre = true) {
-    const o = this.modele = clone(modele), femme = look.femme; this.racine.add(o); const c = (h: string) => new Color(h), accent = c(look.accent);
+    renforcer(modele); const o = this.modele = clone(modele), femme = look.femme; this.racine.add(o); const c = (h: string) => new Color(h), accent = c(look.accent);
     // Les modèles allégés sont en coordonnées entières : cette matrice redonne la position au repos, en mètres.
     const repos = (m: Mesh) => { const k = m as SkinnedMesh; return k.isSkinnedMesh ? new Matrix4().copy(o.matrixWorld).invert().multiply(k.skeleton.bones[0].matrixWorld).multiply(k.skeleton.boneInverses[0]) : new Matrix4(); };
     o.updateMatrixWorld(true);
@@ -104,7 +105,7 @@ export class Coureur {
   private habiller(x: Object3D) { x.traverse(y => { const m = y as Mesh; if (!m.isMesh) return; m.frustumCulled = false; const s = m.material as MeshStandardMaterial, k = s.customProgramCacheKey(), a = s.onBeforeCompile; m.material = s.clone(); (m.material as MeshStandardMaterial).onBeforeCompile = a; this.fini(m); (m.material as MeshStandardMaterial).customProgramCacheKey = () => k + '-porte'; }); }
   /** Met un objet dans une main, ou l'enlève. Il est tenu pour de vrai : il suit la paume, les doigts se referment autour. */
   tenir(c: 'l' | 'r', quoi: string | null, niveau?: number) {
-    this.objets[c]?.removeFromParent(); delete this.objets[c]; this.foulee.bras[c].poing = null; if (!quoi) return; const o = aliment(quoi, niveau), t = TENUES_MAIN[quoi]; this.habiller(o); const h = this.foulee.racine.getObjectByName('hand_' + c)!, g = new Group(), r = (t?.r ?? 0.02) * this.foulee.echelle, k = this.foulee.creux(c, r); g.add(o); o.position.y = -(t?.y ?? 0.05); h.add(g);
+    this.objets[c]?.removeFromParent(); delete this.objets[c]; this.foulee.bras[c].poing = null; if (!quoi) return; const o = aliment(quoi, niveau), t = TENUES_MAIN[quoi]; this.habiller(o); if (t?.sorte === 'mordre' && t.fois) this.croquer(o); const h = this.foulee.racine.getObjectByName('hand_' + c)!, g = new Group(), r = (t?.r ?? 0.02) * this.foulee.echelle, k = this.foulee.creux(c, r); g.add(o); o.position.y = -(t?.y ?? 0.05); h.add(g);
     // L'axe de l'objet suit le pouce, sa face regarde vers l'extérieur de la main.
     g.position.copy(k.p); g.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(new Vector3().crossVectors(k.t, k.n).negate(), k.t, k.n.clone().negate())); g.scale.setScalar(this.foulee.echelle); this.objets[c] = g; this.foulee.bras[c].rayon = r; this.foulee.bras[c].poing = t?.poing ?? 0.9;
   }
@@ -119,19 +120,33 @@ export class Coureur {
   consommer(c: 'l' | 'r', quoi: string, T: number, D: number, surLevres: (quoi: Bruit) => void) {
     if (!this.repas || this.repas.quoi !== quoi || this.repas.c !== c || T < this.tRepas - 0.2) {
       this.finirRepas(); const x = c === 'l' ? 1 : -1, l = this.porte.filter(o => o.userData.id === quoi), R = this.foulee.racine, p = (o: Object3D) => R.worldToLocal(o.getWorldPosition(new Vector3())), range = l.sort((a, b) => p(b).x * x - p(a).x * x)[0], poche = !range && ['gourde', 'gel', 'compote', 'barre'].includes(quoi), t = TENUES_MAIN[quoi], e = this.foulee.echelle;
-      const place = (): Place | null => {
-        if (range) { const u = new Vector3(0, 1, 0).applyQuaternion(range.getWorldQuaternion(new Quaternion())).applyQuaternion(R.getWorldQuaternion(new Quaternion()).invert()), q = p(range).addScaledVector(u, t.y * e); return { c: q, u, dos: q.z < 0 }; }
+      let bas: boolean | null = null, dos: boolean | null = null; const place = (): Place | null => {
+        if (range) { const u = new Vector3(0, 1, 0).applyQuaternion(range.getWorldQuaternion(new Quaternion())).applyQuaternion(R.getWorldQuaternion(new Quaternion()).invert()), q = p(range).addScaledVector(u, t.y * e); dos ??= q.z < 0; bas ??= q.y < this.foulee.epaule(c).y - 0.38 * e; return { c: q, u: bas ? new Vector3(-0.15 * x, dos ? 0.45 : 0.7, 0.75).normalize() : u, dos }; }
         return poche ? { c: this.foulee.poitrine(new Vector3(0.12 * x, -0.13, 0.13)), u: new Vector3(0, 1, 0), dos: false } : null;
       };
-      this.repas = new Repas(c, quoi, D, place, surLevres); this.range = range ?? null; this.foulee.avantBras = () => { if (this.repas) this.repas.poser(this.foulee, this.tRepas); };
+      this.repas = new Repas(c, quoi, D, place, surLevres, this.batons); this.range = range ?? null; this.foulee.avantBras = () => { if (this.repas) this.repas.poser(this.foulee, this.tRepas); };
     }
-    this.tRepas = T; const r = this.repas, dedans = r.enMain; if (dedans !== !!this.objets[c]) { this.tenir(c, dedans ? quoi : null, this.range?.userData.niveau); if (this.range) this.range.visible = !dedans; } const g = this.objets[c]; if (g && TENUES_MAIN[quoi].sorte === 'mordre') { const k = Math.max(0.05, r.reste); g.scale.set(1, k, 1).multiplyScalar(this.foulee.echelle); }
+    this.tRepas = T; const r = this.repas, dedans = r.enMain; if (dedans !== !!this.objets[c]) { this.tenir(c, dedans ? quoi : null, this.range?.userData.niveau); if (this.range) this.range.visible = !dedans; } const g = this.objets[c]; if (g && this.range && dedans) { // Il quitte sa poche et y revient en glissant dans la main, sans changer d'angle d'un coup.
+      const h = g.parent!; h.updateWorldMatrix(true, false); this.range.updateWorldMatrix(true, false); const k = r.loge(T), y = TENUES_MAIN[quoi].y, m = h.matrixWorld.clone().invert().multiply(this.range.matrixWorld).multiply(new Matrix4().makeTranslation(0, y, 0)), p = new Vector3(), q = new Quaternion(), s = new Vector3(), d = (g.userData.repos ??= { p: g.position.clone(), q: g.quaternion.clone() }) as { p: Vector3; q: Quaternion }; m.decompose(p, q, s); g.position.copy(d.p).lerp(p, k); g.quaternion.copy(d.q).slerp(q, k); }
+    this.morsure.value = r.reste > 0.99 ? 9 : r.bout(); if (this.mordu || r.bouche) { this.mordu = r.bouche; this.ouvrir(); }
   }
-  private range: Object3D | null = null;
-  finirRepas() { const r = this.repas; if (!r) return; this.repas = null; this.foulee.avantBras = null; this.foulee.leve = 0; if (this.objets[r.c]) this.tenir(r.c, null); if (this.range) this.range.visible = true; this.range = null; this.vers.l = this.vers.r = false; }
+  /** Écart, en mètres, entre le bout de l'objet et les lèvres tant qu'il devrait les toucher ; sinon `null`. */
+  boutAuxLevres(): number | null {
+    const r = this.repas, g = r && this.objets[r.c]; if (!r || !g || r.aux < 0.995 || r.loge(this.tRepas) > 0) return null; const q = TENUES_MAIN[r.quoi], R = this.foulee.racine, L = this.foulee.levres(); R.updateMatrixWorld(true);
+    const haut = r.bout(q), P = (y: number, x = 0) => R.worldToLocal(g.localToWorld(new Vector3(x, y - q.y, 0))), a = P(haut), u = a.clone().sub(P(haut - 0.05)).normalize(), v = L.p.clone().sub(a), l = v.dot(u); return Math.max(0, Math.hypot(v.addScaledVector(u, -l).length() - q.bec[1], Math.max(0, l, -l - 0.02)));
+  }
+  private range: Object3D | null = null; private morsure = { value: 9 };
+  /** Ce qu'on a mangé n'est plus là : le bord est entamé, avec la trace des dents. */
+  private croquer(o: Object3D) {
+    const M = this.morsure; o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert();
+    o.traverse(y => { const m = y as Mesh; if (!m.isMesh) return; const s = m.material as MeshStandardMaterial, a = s.onBeforeCompile, k = s.customProgramCacheKey(), O = { value: inv.clone().multiply(m.matrixWorld) }; s.side = DoubleSide;
+      s.onBeforeCompile = (q, r) => { a.call(s, q, r); q.uniforms.uMorsure = M; q.uniforms.uObjet = O; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uObjet;varying vec3 vObjet;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjet=(uObjet*vec4(position,1.)).xyz;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMorsure;varying vec3 vObjet;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(vObjet.y>uMorsure-.008*abs(sin(vObjet.x*210.+1.))-.9*vObjet.x*vObjet.x)discard;'); };
+      s.customProgramCacheKey = () => k + '-croque'; });
+  }
+  finirRepas() { const r = this.repas; if (!r) return; this.repas = null; this.foulee.avantBras = null; this.foulee.leve = 0; this.mordu = 0; this.ouvrir(); if (this.objets[r.c]) this.tenir(r.c, null); if (this.range) this.range.visible = true; this.range = null; this.vers.l = this.vers.r = false; }
   private brasse(dt: number) { for (const c of ['l', 'r'] as const) { const b = this.foulee.bras[c]; if (this.repas?.c === c) continue; b.poids = Math.min(1, Math.max(0, b.poids + (this.vers[c] ? 2.6 : -2.4) * dt)); } }
   /** Bâtons en main dans la montée. */
-  sortirBatons(oui: boolean) { if (oui === !!this.batons) return; if (this.batons) { this.batons.ranger(); this.batons = null; return; } this.batons = new Batons(this.foulee, x => this.habiller(x), () => (this.repas ? this.repas.c : this.vers.l || this.objets.l ? 'l' : this.vers.r || this.objets.r ? 'r' : null)); }
+  sortirBatons(oui: boolean) { if (oui === !!this.batons) return; if (this.batons) { this.batons.ranger(); this.batons = null; return; } this.batons = new Batons(this.foulee, x => this.habiller(x), () => { const r = this.repas; if (r) return { c: r.c, part: r.passage, lache: r.lache }; const c = this.vers.l || this.objets.l ? 'l' : this.vers.r || this.objets.r ? 'r' : null; return c && { c, part: 0, lache: true }; }); }
   /** Reprend le geste du début, même si c'est encore le même. */
   refaire() { this.tMode = 0; }
   /** Joue un geste. Rend vrai quand il est fini. `a` : l'allure, pour ceux qui se font en avançant. */

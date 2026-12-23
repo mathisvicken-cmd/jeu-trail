@@ -5,7 +5,7 @@ import { Quaternion, Vector3, type Matrix4, type Mesh, type SkinnedMesh } from '
  * Chaque morceau est un manchon : autour d'un axe, le rayon de la surface selon la hauteur et l'angle.
  */
 const ANGLES = 20, PAS = 0.025;
-interface Manchon { os: string; o: Vector3; /** Axe, puis devant et côté, au repos. */ d: Vector3; z: Vector3; x: Vector3; t0: number; n: number; r: Float32Array }
+interface Manchon { os: string; o: Vector3; /** Axe, puis devant et côté, au repos. */ d: Vector3; z: Vector3; x: Vector3; t0: number; n: number; r: Float32Array; /** Bouts libres : la poussée y naît doucement, sans à-coup. */ bas: boolean; haut: boolean }
 export interface Repere { p: Vector3; q: Quaternion }
 const TRONC = /^(pelvis|spine|clavicle|breast)/;
 
@@ -16,7 +16,7 @@ export class Volume {
     const pts: { v: Vector3; n: string }[] = [];
     for (const { maille, repos } of mailles) {
       const g = maille.geometry, P = g.getAttribute('position'), I = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'), B = (maille as SkinnedMesh).skeleton?.bones; if (!B || !I) continue;
-      for (let i = 0; i < P.count; i++) { let k = 0, w = -1; for (let j = 0; j < 4; j++) { const q = W.getComponent(i, j); if (q > w) { w = q; k = I.getComponent(i, j); } } pts.push({ v: new Vector3().fromBufferAttribute(P, i).applyMatrix4(repos), n: B[k].name }); }
+      for (let i = 0; i < P.count; i++) { let k = 0, w = -1; for (let j = 0; j < 4; j++) { const q = W.getComponent(i, j); if (q > w) { w = q; k = I.getComponent(i, j); } } pts.push({ v: new Vector3().fromBufferAttribute(P, i).applyMatrix4(repos), n: B[k].name.replace(/^xp_(?=thigh|calf)/, '') }); }
     }
     const h = [os('pelvis'), os('spine_01'), os('spine_02'), os('spine_03')], bas = os('thigh_l').y - 0.1, haut = os('upperarm_l').y - 0.05, noms = ['pelvis', 'spine_01', 'spine_02', 'spine_03'];
     const tronc = pts.filter(p => TRONC.test(p.n) || (/^thigh/.test(p.n) && p.v.y > bas));
@@ -28,7 +28,7 @@ export class Volume {
     for (const p of pts) { v.copy(p.v).sub(o); const t = v.dot(d); if (t < t0 - PAS || t > t1 + PAS) continue; const a = v.dot(x), b = v.dot(z), j = Math.min(n - 1, Math.max(0, Math.round((t - t0) / PAS))), k = ((Math.round((Math.atan2(a, b) / (2 * Math.PI)) * ANGLES) % ANGLES) + ANGLES) % ANGLES; r[j * ANGLES + k] = Math.max(r[j * ANGLES + k], Math.hypot(a, b)); }
     // Une case sans point prend la valeur de ses voisines.
     for (let j = 0; j < n; j++) for (let k = 0; k < ANGLES; k++) if (!r[j * ANGLES + k]) for (let e = 1; e < ANGLES / 2; e++) { const a = r[j * ANGLES + ((k + e) % ANGLES)], b = r[j * ANGLES + ((k - e + ANGLES) % ANGLES)]; if (a || b) { r[j * ANGLES + k] = a && b ? (a + b) / 2 : a || b; break; } }
-    this.m.push({ os: nom, o: o.clone(), d: d.clone(), z, x, t0, n, r });
+    this.m.push({ os: nom, o: o.clone(), d: d.clone(), z, x, t0, n, r, bas: nom === 'pelvis' || nom.startsWith('thigh'), haut: nom === 'spine_03' || nom.startsWith('thigh') });
   }
   private lire(m: Manchon, t: number, a: number) {
     const j = Math.min(m.n - 1.001, Math.max(0, (t - m.t0) / PAS)), k = (((a / (2 * Math.PI)) * ANGLES) % ANGLES + ANGLES) % ANGLES, j0 = Math.floor(j), k0 = Math.floor(k) % ANGLES, k1 = (k0 + 1) % ANGLES, u = j - j0, w = k - Math.floor(k), g = (q: number, s: number) => m.r[q * ANGLES + s];
@@ -39,7 +39,7 @@ export class Volume {
     const s = new Vector3(), v = new Vector3(), q = new Quaternion(); let max = 0;
     for (const m of this.m) {
       const R = repere(m.os); v.copy(p).sub(R.p); if (v.lengthSq() > 0.42) continue; v.applyQuaternion(q.copy(R.q).invert()); const t = v.dot(m.d); if (t < m.t0 || t > m.t0 + (m.n - 1) * PAS) continue;
-      const a = v.dot(m.x), b = v.dot(m.z), l = Math.hypot(a, b), e = this.lire(m, t, Math.atan2(a, b)) + r - l; if (e <= max) continue; max = e;
+      const a = v.dot(m.x), b = v.dot(m.z), l = Math.hypot(a, b), bord = Math.min(1, m.bas ? (t - m.t0) / 0.07 : 1, m.haut ? (m.t0 + (m.n - 1) * PAS - t) / 0.07 : 1), e = (this.lire(m, t, Math.atan2(a, b)) + r - l) * bord; if (e <= max) continue; max = e;
       s.copy(m.x).multiplyScalar(a).addScaledVector(m.z, b).normalize().addScaledVector(m.x, cote * fort).normalize().multiplyScalar(e * 1.05).applyQuaternion(R.q);
     }
     return s;

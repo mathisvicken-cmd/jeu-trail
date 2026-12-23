@@ -2,27 +2,23 @@
 
 Pour reprendre : lire ce fichier, puis `prompt-jeu-trail.md` (la demande) et `docs/PLAN.md` (la conception).
 
-## Feuille de route de Mathis (23 décembre 2026) — elle prime sur tout le reste
+## Le cahier de Mathis fait foi : `docs/CAHIER.md`
 
-La conception et les priorités se décident dans une autre conversation. Ici : coder, assembler, tester, publier. Un choix qui change beaucoup le jeu et n'est pas tranché ici va dans « Questions à trancher » du compte rendu.
+Il remplace toutes les feuilles de route précédentes et prime sur `prompt-jeu-trail.md` et `docs/PLAN.md`. Une livraison à la fois, publier, compte rendu (partie 11 du cahier), puis s'arrêter et attendre son retour.
 
-**Cap.** Jeu pour tous avec l'âme trail, compréhensible sans courir et juste pour un traileur. Ordinateur seulement. Carrière d'environ 3 heures : 6 à 8 courses jusqu'à un grand ultra au nom inventé (remplace les 15 courses). Deux personnages qui reviennent : un rival, le dossard 118 aux chaussettes ananas, et une proche, Inès. Une course ratée ne bloque plus : la saison continue, avec moins de points.
+- [ ] **Livraison 1 : le corps, l'arrivée et les témoins** (en cours)
+  - [ ] 1. Boire et manger sans aucun défaut, avec tests sur les angles des articulations
+  - [ ] 2. L'atelier : page publiée où Mathis juge chaque geste. Un geste n'est terminé que quand il l'a validé.
+  - [ ] 3. L'arrivée : foule, clameur, speaker, cloches, musique, médaille, ravito, Inès, appel de Noé
+  - [ ] 4. Essai de voix sur 10 répliques, page d'écoute avant/après
+  - [ ] 5. L'image témoin : rendu actuel et deux variantes du style. Attendre son choix avant de l'appliquer.
+- [ ] Livraison 2 : la course vécue
+- [ ] Livraison 3 : l'histoire (d'abord `docs/histoire.md`, et son accord)
+- [ ] Livraison 4 : la finition
+- Aucune nouvelle course avant son accord. Saison, grand ultra et secrets : après un test par cinq personnes.
+- Les ouvertures `?debut=a` et `?debut=b` n'ont pas été retenues ; le code (`affichage/ouverture.ts`) sert de réserve de morceaux pour la livraison 3.
 
-**Une étape à la fois, puis s'arrêter et attendre son retour.**
-
-- [x] **Étape 1 : deux ouvertures à comparer.** *(Publiée le 23 décembre ; en attente du choix de Mathis entre A et B.)* Seul le début change ; après la création, tout reste identique. Liens `?debut=a` et `?debut=b` ; sans paramètre, jeu inchangé. Décors, personnages et écrans existants ; pas de nouvelles voix, texte seul là où la réplique n'existe pas.
-  - A, en pleine montée (environ 60 s) : côte des Mélèzes, coureur déjà à bout (coureur et prénom par défaut), le 118 double en sifflotant, une décision (le suivre ou garder son allure), la conséquence, Inès crie le prénom plus haut, « Quatre semaines plus tôt… », création.
-  - B, la petite histoire (environ 90 s) : au bureau, Bruno parie que je ne finirai pas ; relever le pari fièrement ou avec prudence ; le soir, Inès promet de venir ; le dossard 118 sur la liste des inscrits ; création.
-- [ ] **Étape 2 : les 10 premières minutes.** L'ouverture gagnante devient le début normal. Tutoriel dans la première course, une notion à la fois, sans page de règles. Chaque choix dit ce qu'on risque avant et montre ce qu'il a fait après. Mesurer et réduire ce qui est téléchargé avant de jouer. Au moins 30 images par seconde sur son Mac. Sur téléphone, un message clair : le jeu se joue sur ordinateur.
-- [ ] **Étape 3 : on s'attache.** Le 118 et Inès se souviennent des courses précédentes. Un visage qui joue : clignements, grimace dans l'effort, sourire aux encouragements. Inès au bord du chemin seulement si on a pris soin d'elle pendant la préparation.
-- [ ] **Étape 4 : la saison.** Calendrier, classement, 6 à 8 courses, fin sur le grand ultra. Avant de coder : proposer le calendrier, la durée de chaque course et la forme de l'ultra, et attendre son accord.
-- [ ] **Étape 5 : finitions.** Arrivée à l'image de la course vécue, public plus varié, musique discrète, film des moments forts, équilibrage.
-
-**Règles.** Travailler sur `main` et publier à la fin de chaque étape. Ne pas casser les sauvegardes, ou prévenir avant. Tenir ce fichier à jour. Une étape est finie quand les tests passent, qu'elle a été jouée dans un navigateur et que les captures ont été regardées d'un œil critique.
-
-**Compte rendu de fin d'étape**, en français simple, prêt à copier : 1. ce qui est fait, avec les liens ; 2. ce qui est vérifié et ce qui ne l'est pas ; 3. ce qui reste faible ; 4. ce que Mathis doit tester, pas à pas ; 5. questions à trancher.
-
-## Avant cette feuille de route
+## Avant le cahier
 
 **Étapes 1 et 2 validées. Étape 3 : sixième version (vrais mouvements enregistrés, voix du coureur selon son état, départ derrière la ligne), à tester avec Mathis.**
 
@@ -41,13 +37,13 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - [x] Étape 3, quatrième retour : gestes et objets refaits, oiseaux, dialogues réécrits et calés sur l'action, voix expressives, lèvres qui bougent, crique, blague, rendu (occlusion, conifères, maisons, ruisseaux)
 - [x] Étape 3, cinquième retour : mouvements capturés sur de vraies personnes, tous les gestes revus, voix du coureur en trois états, tout le monde derrière la ligne, point complet et idées remis à Mathis dans un document
 - [ ] Tester cette version avec Mathis ; lui demander les sons qui agacent et le nombre d'images par seconde sur son Mac
-- La suite est dans la feuille de route, en haut.
+- La suite est dans le cahier.
 
 ## Décisions prises
 - Three.js, TypeScript, Vite ; `simulation` (calcul), `donnees` (contenu), `affichage` (écrans, avec lit-html).
 - Le joueur ne dirige pas le coureur, il décide ; chaque décision vaut pour une partie entière du parcours.
 - Le corps fixe le plafond, le mental décide de ce qu'on en tire.
-- Une course ratée bloque la carrière et se recommence : 4 semaines de préparation, acquis et fatigue conservés, autre météo. *(Remplacé par la feuille de route : à changer à l'étape 4.)*
+- Une course ratée bloque la carrière et se recommence : 4 semaines de préparation, acquis et fatigue conservés, autre météo. *(Remplacé par le cahier : une course ratée ne bloquera plus.)*
 - « Valider » = passer sous le temps de qualification (1 h 21 sur les Mélèzes). L'objectif personnel, plus ambitieux, ne bloque pas.
 - Le bilan rejoue la même course en changeant une seule décision. Chaque aléa a sa propre clé de tirage (`alea.ts`), sinon ces comparaisons seraient fausses.
 - Orienter tout le jeu sur la décision : dépenser ou non une chose rare (argent, congés, temps, sommeil). Uniquement des décisions de la vraie vie, **pas de kit de soins**.

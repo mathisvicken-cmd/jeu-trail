@@ -244,5 +244,5 @@ export const REMEDES_VUS: Record<string, (p: Plateau, manger: string | null) => 
   ignorer: () => [{ dur: 3, v: 1.05, regard: -0.3 }],
 };
 /** Une gorgée sans s'arrêter, de temps en temps : l'eau qui baisse dans la gourde, on la voit partir. */
-export const gorgee: Pas[] = [{ dur: 4.4, v: 0.95, main: ['r', 'bouche', 'gourde'] }];
+export const gorgee: Pas[] = [{ dur: 5, v: 0.95, main: ['r', 'bouche', 'gourde'] }];
 export const manger = (id: string): Pas[] => [{ dur: 4.8, v: 0.94, main: ['r', 'bouche', id], angle: 0.8, zoom: 0.85, mot: 'manger', dit: 4.3, son: id === 'barre' ? 'croque' : 'gel' }];

@@ -1,6 +1,7 @@
 import { Bone, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import { Allant, instant, lirePrise, O, type PoseLue, type Style } from './mouvements';
 import { orienter } from './prises';
+import { Renforts } from './renforts';
 import type { Repere, Volume } from './volume';
 
 /**
@@ -43,6 +44,7 @@ const DOIGTS = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const;
 interface Phalange { /** Pouce couché dans le plan de la paume, main à plat. */ couche?: Quaternion; o: Bone; d: number; i: number; axe: Vector3; ecart: Vector3 }
 /** Pliure de chaque phalange (radians) : main relâchée, puis main fermée. L'auriculaire se ferme plus que l'index, comme en vrai. */
 const RELACHE = [[0.2, 0.18, 0.15], [0.3, 0.38, 0.22], [0.38, 0.46, 0.27], [0.44, 0.52, 0.3], [0.46, 0.54, 0.32]], SERRE = [[0.62, 0.55, 0.5], [1.12, 1.35, 0.72], [1.24, 1.42, 0.78], [1.3, 1.46, 0.8], [1.32, 1.46, 0.82]];
+/** Un bras plié : directions du bras et de l'avant-bras, axe du coude, poignet. */ interface Pli { b: Vector3; f: Vector3; n: Vector3; w: Vector3 }
 interface Os { os: Bone; dir: Vector3; axe: Vector3; repos: Quaternion; long: number }
 
 /** Cadence naturelle (cycles par seconde) et longueur de foulée pour une allure. */
@@ -72,7 +74,7 @@ export class Foulee {
   /** Remet le corps dans la pose du modèle, le temps d'y accrocher un objet. */
   repos() { for (const [o, [q, p]] of this.depart) { o.quaternion.copy(q); o.position.copy(p); } this.racine.updateMatrixWorld(true); }
   constructor(public racine: Object3D) {
-    racine.updateMatrixWorld(true);
+    racine.updateMatrixWorld(true); this.renforts = new Renforts(racine);
     racine.traverse(o => { if ((o as Bone).isBone) { this.os[o.name] = o as Bone; this.depart.set(o as Bone, [o.quaternion.clone(), o.position.clone()]); } });
     const p = (n: string) => racine.worldToLocal(this.os[n].getWorldPosition(new Vector3()));
     const membre = (n: string, fin: string, axe: Vector3) => { const dir = p(fin).sub(p(n)); this.membres[n] = { os: this.os[n], dir: dir.clone().normalize(), axe, long: dir.length(), repos: new Quaternion().setFromRotationMatrix(repere(dir, axe, new Matrix4())).invert() }; };
@@ -93,7 +95,7 @@ export class Foulee {
     this.hanche = p('thigh_l').sub(p('pelvis')); this.haut = p('thigh_l').y;
     this.pointe = p('ball_l').sub(p('foot_l')); this.hauteurPointe = p('ball_l').y; this.cheville = p('foot_l').y;
   }
-  private hauteurPointe: number;
+  private hauteurPointe: number; private renforts: Renforts;
 
   private global(o: Object3D | null): Quaternion { return (o && this.gq.get(o)) || new Quaternion(); }
   /** Donne à un os une orientation dans le repère du coureur. */
@@ -111,10 +113,21 @@ export class Foulee {
   private get k() { const u = this.reste / this.dureeR; return this.reste > 0 ? u * u * u * (u * (6 * u - 15) + 10) : 0; }
   private raccorder(n: string, o: Bone) { const v = this.vieux.get(n); if (!v) return; if (this.neuf) this.ecarts.set(n, v.clone().multiply(o.quaternion.clone().invert())); const e = this.ecarts.get(n); if (e) o.quaternion.premultiply(new Quaternion().slerp(e, this.k)); }
   private debuter(dt: number) { this.temps += dt; this.gq.clear(); this.reperes.clear(); if (!this.neuf) this.reste = Math.max(0, this.reste - dt); this.finBut.l = this.finBut.r = null; }
+  private dernier: Record<'l' | 'r', Vector3 | null> = { l: null, r: null };
   /** Dernière touche : les bras rejoignent leur pose, une fois les mains placées. */
   private finir() {
     if (this.reste > 0) for (const c of ['l', 'r'] as const) for (const n of ['clavicle_', 'upperarm_', 'lowerarm_', 'hand_']) { const o = this.os[n + c]; this.raccorder(n + c, o); this.gq.set(o, this.global(o.parent).clone().multiply(o.quaternion)); }
-    this.neuf = false; this.vu = true;
+    this.adoucir(); this.neuf = false; this.vu = true; this.renforts.maj();
+  }
+  private passe = new Map<string, { brut: Quaternion; vu: Quaternion; ecart: Quaternion; t: number }>(); private tPasse = -9;
+  /** Dernier filet : si un bras devait sauter d'une image à l'autre, il repart d'où il était et rejoint sa place en un quart de seconde. */
+  private adoucir() {
+    const dt = this.temps - this.tPasse; this.tPasse = this.temps; if (dt <= 0) return;
+    for (const c of ['l', 'r'] as const) { const N = ['clavicle_', 'upperarm_', 'lowerarm_', 'hand_'].map(n => n + c), saute = dt < 0.12 && N.some((n, i) => { const p = this.passe.get(n); return p && p.brut.angleTo(this.os[n].quaternion) > (i === 3 ? 22 : 16) * Math.max(dt, 1 / 60); });
+      for (const n of N) { const o = this.os[n], brut = o.quaternion.clone(); let p = this.passe.get(n); if (!p || dt >= 0.12) this.passe.set(n, (p = { brut, vu: brut.clone(), ecart: new Quaternion(), t: 1 }));
+        if (saute) { p.ecart.copy(p.vu).multiply(brut.clone().invert()); if (p.ecart.w < 0) p.ecart.set(-p.ecart.x, -p.ecart.y, -p.ecart.z, -p.ecart.w); p.t = 0; } p.t = Math.min(1, p.t + dt / 0.34);
+        if (p.t < 1) { o.quaternion.copy(new Quaternion().slerp(p.ecart, 1 - MathUtils.smootherstep(p.t, 0, 1))).multiply(brut); o.updateMatrixWorld(true); this.gq.set(o, this.global(o.parent).clone().multiply(o.quaternion)); } p.brut.copy(brut); p.vu.copy(o.quaternion); }
+    }
   }
   private bassin(p: Vector3, q: Quaternion) { const b = this.os.pelvis; this.poser('pelvis', q); b.parent!.updateMatrixWorld(true); p.y -= b.parent!.position.y; if (this.neuf) this.ecartB.copy(this.vieuxB).sub(p); if (this.reste > 0) p.addScaledVector(this.ecartB, this.k); b.position.copy(p); }
   private hancheDe(c: 'l' | 'r') { const b = this.os.pelvis, h = this.hanche.clone(); if (c === 'r') h.x *= -1; return h.applyQuaternion(this.global(b)).add(b.position).setY(h.y + b.parent!.position.y); }
@@ -143,15 +156,17 @@ export class Foulee {
   }
   /** Pied et orteils ; près du sol, talon levé, les orteils restent à plat. */
   private chausser(c: 'l' | 'r', q: Quaternion, haut: number) { this.poser('foot_' + c, q); const a = Math.asin(MathUtils.clamp(-new Vector3(0, 0, 1).applyQuaternion(q).y, -1, 1)), plie = MathUtils.clamp(a - 0.1, 0, 1.05) * (1 - doux(0.16, 0.3, haut)); this.poser('ball_' + c, q.clone().multiply(new Quaternion().setFromAxisAngle(X, -plie))); }
+  private ecart = { l: { b: new Quaternion(), f: new Quaternion(), t: -9 }, r: { b: new Quaternion(), f: new Quaternion(), t: -9 } };
   /** Bras tels qu'ils ont été enregistrés, tenus hors du corps. */
   private brasLu(c: 'l' | 'r', Q: readonly Quaternion[], plus: Quaternion | null, ecarte = 0) {
     const x = c === 'l' ? 1 : -1, qU = Q[O.bras[c]], f = (q: Quaternion, v: Vector3) => { v.applyQuaternion(q); return plus ? v.applyQuaternion(plus) : v; }, b = f(qU, new Vector3(x, 0, 0)), a = f(Q[O.avant[c]], new Vector3(x, 0, 0)), n = new Vector3().crossVectors(b, a).addScaledVector(f(qU, new Vector3(0, -0.87 * x, 0.5 * x)), 0.22);
     if (ecarte) { const z = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x * ecarte); b.applyQuaternion(z); a.applyQuaternion(z); n.applyQuaternion(z); } n.addScaledVector(b, -n.dot(b)).normalize();
-    const o = this.epaule(c), U = this.membres['upperarm_' + c].long, L = this.membres['lowerarm_' + c].long, d = f(Q[O.main[c]], new Vector3(x, 0, 0)), t = f(Q[O.main[c]], new Vector3(0, 0, 1)), r = this.degager(c, o, { b, f: a, n, w: o.clone().addScaledVector(b, U).addScaledVector(a, L) }, false);
+    const o = this.epaule(c), U = this.membres['upperarm_' + c].long, L = this.membres['lowerarm_' + c].long, d = f(Q[O.main[c]], new Vector3(x, 0, 0)), t = f(Q[O.main[c]], new Vector3(0, 0, 1)), r0 = this.degager(c, o, { b, f: a, n, w: o.clone().addScaledVector(b, U).addScaledVector(a, L) }, false);
+    // Le bras s'écarte du corps en douceur : on lisse l'écart, jamais le mouvement lui-même.
+    const e = this.ecart[c], qb = new Quaternion().setFromUnitVectors(b, r0.b), qf = new Quaternion().setFromUnitVectors(a, r0.f), k = this.temps - e.t > 0.12 ? 1 : 1 - Math.exp(-14 * Math.max(0, this.temps - e.t)); e.b.slerp(qb, k); e.f.slerp(qf, k); e.t = this.temps; const r = { b: b.clone().applyQuaternion(e.b), f: a.clone().applyQuaternion(e.f), n: n.clone().applyQuaternion(e.b) }; r.n.addScaledVector(r.b, -r.n.dot(r.b)).normalize();
     this.viser('upperarm_' + c, r.b, r.n); this.viser('lowerarm_' + c, r.f, r.n); // Le poignet ne se casse pas au-delà de 45°.
     const an = r.f.angleTo(d); if (an > 0.78) { const w = new Vector3().crossVectors(d, r.f).normalize(); d.applyAxisAngle(w, an - 0.78); t.applyAxisAngle(w, an - 0.78); } t.addScaledVector(d, -t.dot(d)).normalize(); const H = orienter(d, t).multiply(this.paumes[c].q);
-    // L'avant-bras tourne avec la main : la torsion se partage entre le coude et le poignet.
-    const l = this.global(this.os['lowerarm_' + c]).clone(), e = H.clone().multiply(l.clone().invert()), s = e.x * r.f.x + e.y * r.f.y + e.z * r.f.z, g = 2 * Math.atan2(s, e.w), tors = MathUtils.clamp(g > Math.PI ? g - 2 * Math.PI : g < -Math.PI ? g + 2 * Math.PI : g, -1.7, 1.7); this.poser('lowerarm_' + c, l.premultiply(new Quaternion().setFromAxisAngle(r.f, tors * 0.5))); this.poser('hand_' + c, H);
+    this.poser('hand_' + c, H); // La rotation de la main se répartit le long de l'avant-bras : voir renforts.ts.
   }
   private viser(n: string, dir: Vector3, axe: Vector3) { const m = this.membres[n]; this.poser(n, new Quaternion().setFromRotationMatrix(repere(dir, axe, new Matrix4())).multiply(m.repos)); }
   private bruit(k: number, f = 1) { const t = this.temps * f; return (Math.sin(t * 1.13 + k * 7.1) + Math.sin(t * 1.93 + k * 3.7) * 0.6 + Math.sin(t * 0.47 + k * 11.3)) / 2.6; }
@@ -159,6 +174,8 @@ export class Foulee {
   get echelle() { return this.haut / 0.93; }
   /** Creux de la main au repos, dans le repère de l'os : pour y accrocher un objet d'épaisseur `r`. */
   creux(c: 'l' | 'r', r: number) { const m = this.paumes[c]; return { p: m.f.clone().multiplyScalar(m.long * 0.86).addScaledVector(m.n, r + 0.014 * this.echelle), t: m.t, n: m.n }; }
+  /** La main telle qu'elle est posée : direction des doigts, du pouce et de la paume. */
+  main(c: 'l' | 'r') { const m = this.paumes[c], q = this.global(this.os['hand_' + c]); return { f: m.f.clone().applyQuaternion(q), t: m.t.clone().applyQuaternion(q), n: m.n.clone().applyQuaternion(q) }; }
   /** Les lèvres : où elles sont, et l'orientation de la tête. */
   levres() { const h = this.os.head, q = this.global(h).clone(); return { q, p: this.racine.worldToLocal(h.getWorldPosition(new Vector3())).add(this.bec.clone().applyQuaternion(q)) }; }
   /** Où est l'épaule. */ epaule(c: 'l' | 'r') { return this.racine.worldToLocal(this.os['upperarm_' + c].getWorldPosition(new Vector3())); }
@@ -186,25 +203,63 @@ export class Foulee {
     }
     return r;
   }
+  /**
+   * Tenir un objet comme un vrai bras le ferait. L'objet est à une place et dans un sens ; restent libres la hauteur du coude, la main qui tourne
+   * autour de l'objet, et un peu de jeu dans son inclinaison. On cherche la position la plus confortable, tout près de celle de l'image d'avant :
+   * chaque articulation reste dans ce qu'un corps sait faire, le bras ne traverse rien, et rien ne saute.
+   */
+  private saisir(c: 'l' | 'r', o: Vector3, b: Bras): { r: Pli; H: Quaternion } {
+    const x = c === 'l' ? 1 : -1, m = this.paumes[c], e = this.echelle, U = this.membres['upperarm_' + c].long, L = this.membres['lowerarm_' + c].long, T = this.repereDe('spine_03').q, cote = new Vector3(x, 0, 0).applyQuaternion(T), haut = new Vector3(0, 1, 0).applyQuaternion(T), av = new Vector3(0, 0, 1).applyQuaternion(T), bas = haut.clone().negate(), ep = (b.rayon ?? 0) + 0.014 * e, plat = !b.axe, axe = (b.axe ?? b.paume!).clone().normalize(), jeu = b.souple ?? (plat ? 0.3 : 0.5), V = this.volume;
+    // Les angles se comptent depuis le côté : ni la bouche ni les poches ne sont dans cette direction, donc rien ne se retourne en chemin.
+    const p1 = cote.clone().addScaledVector(axe, -cote.dot(axe)); if (p1.lengthSq() < 0.02) p1.copy(av).addScaledVector(axe, -av.dot(axe)); p1.normalize(); const p2 = new Vector3().crossVectors(axe, p1);
+    const t = new Vector3(), f = new Vector3(), n = new Vector3(), C = new Vector3(), w = new Vector3(), v = new Vector3(), k1 = new Vector3(), k2 = new Vector3(), bb = new Vector3(), ff = new Vector3(), E = new Vector3(), tmp = new Vector3(), q = new Vector3(), av0 = this.coudes[c], neuf = !av0 || this.temps - av0.t > 0.12, visee = b.coude ? b.coude.clone().normalize() : null;
+    const hors = (v: number, a: number, z: number) => (v < a ? a - v : v > z ? v - z : 0);
+    const essai = (S: number[], garde: boolean): number => {
+      t.copy(axe).addScaledVector(p1, S[2]).addScaledVector(p2, S[3]).normalize(); f.copy(p1).multiplyScalar(Math.cos(S[1])).addScaledVector(p2, Math.sin(S[1])); f.addScaledVector(t, -f.dot(t)).normalize(); if (plat) { n.copy(t); t.crossVectors(n, f).multiplyScalar(x); } else n.crossVectors(f, t).multiplyScalar(x);
+      C.copy(b.but); if (b.bout) C.addScaledVector(axe, b.bout).addScaledVector(t, -b.bout); w.copy(C).addScaledVector(f, -m.long * 0.86).addScaledVector(n, -ep); v.copy(w).sub(o); const brut = v.length(), dist = MathUtils.clamp(brut, 0.16, (U + L) * 0.985); v.normalize();
+      // Le coude : un angle autour de la ligne épaule-poignet, compté du côté vers le bas.
+      k1.copy(cote).addScaledVector(v, -cote.dot(v)); if (k1.lengthSq() < 1e-4) k1.copy(bas).addScaledVector(v, -bas.dot(v)); k1.normalize(); k2.crossVectors(v, k1).multiplyScalar(-x); const al = Math.acos(MathUtils.clamp((U * U + dist * dist - L * L) / (2 * U * dist), -1, 1)); tmp.copy(k1).multiplyScalar(Math.cos(S[0])).addScaledVector(k2, Math.sin(S[0])); bb.copy(v).multiplyScalar(Math.cos(al)).addScaledVector(tmp, Math.sin(al)); E.copy(o).addScaledVector(bb, U); ff.copy(o).addScaledVector(v, dist).sub(E).normalize();
+      const coude = Math.acos(MathUtils.clamp(bb.dot(ff), -1, 1)), leve = Math.acos(MathUtils.clamp(bb.dot(bas), -1, 1)), poignet = Math.asin(MathUtils.clamp(ff.dot(n), -1, 1)), lat = -Math.asin(MathUtils.clamp(ff.dot(t), -1, 1));
+      // Rotation de l'épaule : on ramène le bras le long du corps, et l'on regarde où pointe l'avant-bras.
+      q.crossVectors(bb, bas); const lq = q.length(); tmp.copy(ff); if (lq > 1e-4) tmp.applyAxisAngle(q.multiplyScalar(1 / lq), leve); const rot = Math.atan2(-tmp.dot(cote), tmp.dot(av)); // + vers le ventre
+      tmp.copy(bb).negate().addScaledVector(ff, bb.dot(ff)).normalize(); q.copy(t).addScaledVector(ff, -t.dot(ff)).normalize(); const pau = -x * Math.atan2(new Vector3().crossVectors(tmp, q).dot(ff), tmp.dot(q));
+      let k = (plat ? 0.5 : 1.5) * poignet * poignet + 1.5 * lat * lat + (plat ? 0 : 1.1 * (1 + n.dot(cote))) + 0.16 * pau * pau + 0.22 * (rot - 0.35) ** 2 + 1.3 * Math.max(0, Math.min(leve, Math.acos(MathUtils.clamp(-bb.y, -1, 1))) - 0.7) ** 2 + 0.3 * Math.max(0, -bb.dot(av)) + 60 * Math.max(0, -bb.dot(av) - 0.84) + (1.1 / jeu) * (S[2] ** 2 + S[3] ** 2) + 30 * (hors(poignet, -0.75, plat ? 1.18 : 0.8) + hors(lat, -0.42, 0.28)) + 24 * (hors(pau, -1.3, 1.35) + hors(rot, -1.0, 1.4)) + 40 * (hors(Math.hypot(S[2], S[3]), 0, jeu) + hors(coude, 0, 2.5)) + 40 * Math.max(0, 0.45 - ff.dot(f)) + 300 * Math.abs(brut - dist) + 20 * hors(bb.dot(cote), -0.55, 1);
+      if (visee) k += (plat ? 0.9 : 0.35) * (1 - tmp.copy(bb).dot(visee));
+      if (V) for (const [z, y] of [[0, 0.05], [0.4, 0.044], [0.8, 0.038]] as const) { const d = V.sortir(tmp.copy(E).lerp(w, z), y * e, x, this.repereDe, 0.5).length(); k += 900 * d * d + 14 * d; }
+      if (av0 && !neuf) k += 0.9 * ((S[0] - av0.S[0]) ** 2 + (S[1] - av0.S[1]) ** 2) + 2 * ((S[2] - av0.S[2]) ** 2 + (S[3] - av0.S[3]) ** 2); if (garde) essaiPris = { b: bb.clone(), f: ff.clone(), n: new Vector3().crossVectors(bb, ff).normalize(), w: o.clone().addScaledVector(v, dist), F: f.clone(), T: t.clone() }; return k;
+    }; let essaiPris: (Pli & { F: Vector3; T: Vector3 }) | null = null;
+    let S: number[], mieux = Infinity; if (neuf) { S = [1, 0, 0, 0]; for (let i = 0; i < 9; i++) for (let j = 0; j < 14; j++) { const s = [-0.1 + i * 0.27, (j / 14) * Math.PI * 2 - Math.PI, 0, 0], k = essai(s, false); if (k < mieux) { mieux = k; S = s; } } } else { S = [...av0!.S]; mieux = essai(S, false); }
+    for (let pas = neuf ? 0.2 : 0.08, i = 0; i < (neuf ? 14 : 7); i++) { let bouge = false; for (let j = 0; j < 4; j++) for (const s of [pas, -pas]) { const S2 = [...S]; S2[j] += s * (j < 2 ? 1 : 0.6); const k = essai(S2, false); if (k < mieux - 1e-7) { mieux = k; S = S2; bouge = true; break; } } if (!bouge) pas *= 0.45; }
+    // Une bien meilleure prise de l'autre côté de l'objet ? La main tourne pour y aller, sans à-coup.
+    if (!neuf) { let ailleurs = mieux - 0.35, vers: number[] | null = null; for (let j = 1; j < 6; j++) for (const d of [0, -0.6, 0.6]) { const s = [S[0] + d, S[1] + (j > 3 ? j - 6 : j) * 1.05, 0, 0], k = essai(s, false) - 0.85 * ((s[0] - av0!.S[0]) ** 2 + (s[1] - av0!.S[1]) ** 2); if (k < ailleurs) { ailleurs = k; vers = s; } } if (vers) S = vers; }
+    // Le coude et la main ne changent d'avis que doucement.
+    if (!neuf) { const dt = Math.max(1e-3, this.temps - av0!.t), v0 = av0!.v; S = S.map((s, i) => { const but = (s - av0!.S[i]) / dt, k = 1 - Math.exp(-dt * 16), lim = i < 2 ? 5 : 2.5; v0[i] += (MathUtils.clamp(but, -lim, lim) - v0[i]) * k; return av0!.S[i] + v0[i] * dt; }); }
+    essai(S, true); const g = essaiPris!; this.coudes[c] = { S, v: neuf ? [0, 0, 0, 0] : av0!.v, t: this.temps }; return { r: g, H: orienter(g.F, g.T).multiply(m.q) };
+  }
+  /** Entre le balancement du bras et sa position finale : le poignet fait le chemin, le coude suit, et rien ne coupe à travers le ventre. */
+  private fondre(c: 'l' | 'r', o: Vector3, r: Pli, k: number): Pli {
+    if (k > 0.999) return r; const e = this.echelle, x = c === 'l' ? 1 : -1, w0 = this.racine.worldToLocal(this.os['hand_' + c].getWorldPosition(new Vector3())), e0 = this.racine.worldToLocal(this.os['lowerarm_' + c].getWorldPosition(new Vector3())), e1 = o.clone().addScaledVector(r.b, this.membres['upperarm_' + c].long), w = w0.clone().lerp(r.w, k), V = this.volume;
+    if (V) for (const d of [0, 0.075]) { const p = V.sortir(w.clone().addScaledVector(r.f, d * e), 0.045 * e, x, this.repereDe, 0.6); w.addScaledVector(p, 1 - k ** 4); }
+    const ec = (E: Vector3, W: Vector3) => { const v = W.clone().sub(o).normalize(), p = E.clone().sub(o); return p.addScaledVector(v, -p.dot(v)); }, a = ec(e0, w0), b = ec(e1, r.w); if (a.lengthSq() < 1e-6) a.copy(b); a.normalize(); b.normalize(); return this.plier(c, o, w, a.lerp(b, k).normalize());
+  }
+  private coudes: Record<'l' | 'r', { S: number[]; v: number[]; t: number } | null> = { l: null, r: null }; private monte = { l: 0, r: 0 };
+  /** L'épaule accompagne le bras qui monte : la clavicle se lève d'un tiers environ de ce que fait le bras au-delà de 30°. */
+  private hausser(c: 'l' | 'r', b: Vector3, k: number) {
+    const x = c === 'l' ? 1 : -1, T = this.repereDe('spine_03').q, haut = new Vector3(0, 1, 0).applyQuaternion(T), av = new Vector3(0, 0, 1).applyQuaternion(T), leve = Math.acos(MathUtils.clamp(-b.dot(haut), -1, 1)), but = 0.3 * doux(0.5, 2.3, leve) * k; this.monte[c] += MathUtils.clamp(but - this.monte[c], -0.02, 0.02);
+    if (this.monte[c] < 0.002) return; const q = this.global(this.os['clavicle_' + c]).clone().premultiply(new Quaternion().setFromAxisAngle(av, x * this.monte[c])).premultiply(new Quaternion().setFromAxisAngle(haut, -x * 0.5 * this.monte[c] * Math.max(0, b.dot(av)))); this.poser('clavicle_' + c, q); this.os['clavicle_' + c].updateMatrixWorld(true); this.reperes.clear();
+  }
   /** Amène une main vers un point. `k` : part du chemin, 0 à 1. */
   private tendre(c: 'l' | 'r', b: Bras, k: number) {
-    const cote = c === 'l' ? 1 : -1, U = this.membres['upperarm_' + c], L = this.membres['lowerarm_' + c], o = this.racine.worldToLocal(U.os.getWorldPosition(new Vector3())), m = this.paumes[c], main = b.axe || b.paume, pole = b.coude ?? new Vector3(cote * 0.75, -0.75, -0.35), f = new Vector3(), t = new Vector3(), n = new Vector3(), qH = this.global(this.os['hand_' + c]).clone();
-    let oriente: Quaternion | null = null, r = this.plier(c, o, b.but, pole); if (!main) r = this.degager(c, o, r, false);
-    // La main dépend de l'avant-bras, qui dépend du poignet : quelques allers-retours suffisent.
-    if (main) for (let i = 0; i < 4; i++) {
-      const f2 = r.f, a = b.axe ?? b.paume!; f.copy(f2).addScaledVector(a, -f2.dot(a)); if (f.lengthSq() < 0.02) f.set(0, 0.2, 1).addScaledVector(a, -a.y * 0.2 - a.z); f.normalize();
-      if (b.axe) { t.copy(a); // Le poignet ne se casse pas : au-delà de 35°, c'est l'objet qui penche un peu.
-        const casse = Math.asin(MathUtils.clamp(f2.dot(a), -1, 1)), trop = Math.sign(casse) * Math.max(0, Math.abs(casse) - (b.souple ?? 0.8)); if (trop) { const x = new Vector3().crossVectors(f, a).normalize(); f.applyAxisAngle(x, trop * 0.8); t.applyAxisAngle(x, trop * 0.8); } n.crossVectors(f, t).multiplyScalar(cote); }
-      else { // La main posée à plat se plie jusqu'à 70° au poignet, pas plus : ensuite la paume se décolle.
-        n.copy(a); const casse = Math.acos(MathUtils.clamp(f2.dot(f), -1, 1)), trop = Math.max(0, casse - 1.22); if (trop) { const x = new Vector3().crossVectors(f, f2).normalize(); f.applyAxisAngle(x, trop); n.applyAxisAngle(x, trop); } t.crossVectors(n, f).multiplyScalar(cote); }
-      const C = b.but.clone(); if (b.axe && b.bout) C.addScaledVector(b.axe, b.bout).addScaledVector(t, -b.bout); r = this.plier(c, o, C.addScaledVector(f, -m.long * 0.86).addScaledVector(n, -(b.rayon ?? 0) - 0.014 * this.echelle), pole); r = this.degager(c, o, r, true); oriente = orienter(f, t).multiply(m.q);
-    }
-    const b2 = r.b, f2 = r.f, n2 = r.n;
-    const qU = this.global(U.os).clone(), qL = this.global(L.os).clone();
-    this.viser('upperarm_' + c, b2, n2); const u = this.global(U.os).clone(); this.viser('lowerarm_' + c, f2, n2); const l = this.global(L.os).clone();
-    // L'avant-bras tourne avec la main : la torsion se partage entre le coude et le poignet.
-    if (oriente) { const d = (oriente as Quaternion).clone().multiply(l.clone().invert()), s = d.x * f2.x + d.y * f2.y + d.z * f2.z, a = 2 * Math.atan2(s, d.w), tors = MathUtils.clamp(a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a, -1.9, 1.9); l.premultiply(new Quaternion().setFromAxisAngle(f2, tors * 0.55)); }
-    this.poser('upperarm_' + c, qU.slerp(u, k)); this.poser('lowerarm_' + c, qL.slerp(l, k)); this.poser('hand_' + c, qH.slerp(oriente ?? l, k));
+    const cote = c === 'l' ? 1 : -1, U = this.membres['upperarm_' + c], L = this.membres['lowerarm_' + c]; if (this.dernier[c]) this.hausser(c, this.dernier[c]!, k); const o = this.racine.worldToLocal(U.os.getWorldPosition(new Vector3())), m = this.paumes[c], main = b.axe || b.paume, pole = b.coude ?? new Vector3(cote * 0.75, -0.75, -0.35), qH = this.global(this.os['hand_' + c]).clone();
+    let oriente: Quaternion | null = null, r: Pli; if (main) { const g = this.saisir(c, o, b); r = g.r; oriente = g.H; } else r = this.degager(c, o, this.plier(c, o, b.but, pole), false);
+    const lieu = (n: string) => this.racine.worldToLocal(this.os[n].getWorldPosition(new Vector3())), e0 = lieu('lowerarm_' + c), b0 = e0.clone().sub(o).normalize(), f0 = lieu('hand_' + c).sub(e0).normalize(), n0 = new Vector3().crossVectors(b0, f0); if (n0.lengthSq() < 0.01) n0.copy(r.n); else n0.normalize();
+    const cadre = (d: Vector3, n: Vector3) => new Quaternion().setFromRotationMatrix(repere(d, n, new Matrix4())).multiply(L.repos), l0 = cadre(f0, n0).invert().multiply(qH), l1 = oriente ? cadre(r.f, r.n).invert().multiply(oriente) : new Quaternion();
+    r = this.fondre(c, o, r, k); const b2 = r.b, f2 = r.f, n2 = r.n; this.dernier[c] = b2;
+    this.viser('upperarm_' + c, b2, n2); this.viser('lowerarm_' + c, f2, n2); const l = this.global(L.os).clone();
+    // En chemin, la main tourne autour de l'avant-bras, pas dans le vide : le poignet reste entre deux positions qu'il sait tenir.
+    const A = l1.slerp(l0, 1 - k); qH.copy(l).multiply(A); const O = qH.clone().multiply(m.q.clone().invert()), V = f2.clone().applyQuaternion(O.clone().invert()), z = MathUtils.clamp(V.z * cote, -0.87, b.axe ? 0.89 : 0.95) * cote, y = MathUtils.clamp(V.y, -0.38, 0.55);
+    if (z !== V.z || y !== V.y || V.x < 0.14) { V.set(Math.sqrt(Math.max(0.02, 1 - z * z - y * y)), y, z).normalize().applyQuaternion(O); qH.premultiply(new Quaternion().setFromUnitVectors(V, f2)); }
+    this.poser('hand_' + c, qH);
   }
   /** Ferme ou ouvre les doigts, sans à-coup. 0 : tendus, 0,4 : au repos, 1 : fermés. Chaque doigt a sa petite vie. */
   private serrer(c: 'l' | 'r', but: number, evase = 0) {
