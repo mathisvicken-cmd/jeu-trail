@@ -10,6 +10,12 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - Étape 0 : plan validé.
 - Étape 1, deuxième version : 5 profils de départ, 5 orientations, une décision de vie par semaine, budget et places limitées dans le sac, course où tout se décide étape par étape, rencontres tirées au sort, coups de mou, bilan, échec à recommencer, sauvegarde avec export et import, tests, publication automatique.
 
+## Cap fixé avec Mathis (23 déc. 2026)
+- Public : tous, avec l'âme trail (compréhensible sans courir, juste pour un traileur).
+- Ordinateur seulement : pas de version téléphone.
+- Carrière complète en 3 heures environ, soit 6 à 8 courses (remplace la quinzaine).
+- Prochaine étape : les 10 premières minutes (chargement, tutoriel dans la première course, clarté des choix, fluidité), puis test par 5 personnes. Le rival, le visage et les proches viennent après.
+
 ## À faire
 - [x] Étape 1 validée par Mathis (34 rencontres ajoutées pour varier les courses)
 - [x] Étape 2 : rendu jugé superbe ; bugs d'affichage, fondus, caméra libre et coureuse repris ensuite
@@ -18,7 +24,7 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - [x] Étape 3, troisième retour : boire, collisions, chiens, bruits des boutons, premières voix
 - [x] Étape 3, quatrième retour : gestes et objets refaits, oiseaux, dialogues réécrits et calés sur l'action, voix expressives, lèvres qui bougent, crique, blague, rendu (occlusion, conifères, maisons, ruisseaux)
 - [ ] Tester cette version avec Mathis ; lui demander les sons qui agacent et le nombre d'images par seconde sur son Mac
-- [ ] Demandé par Mathis pour la version 1 : carrière d'une quinzaine de courses jusqu'à un grand ultra (nom inventé), gagner la saison
+- [ ] Demandé par Mathis pour la version 1 : carrière de 6 à 8 courses (environ 3 heures) jusqu'à un grand ultra (nom inventé), gagner la saison
 - [ ] Étape 4 : mental, rencontres, carrière, histoire (d'abord `docs/recits.md`)
 - [ ] Étape 5 : 40 km et 100 km
 - [ ] Étape 6 : finitions (son, tutoriel, équilibrage, performance)
