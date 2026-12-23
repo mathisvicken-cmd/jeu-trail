@@ -1557,7 +1557,7 @@
  "banc.moi2.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Donne-moi un an."
+  "texte": "Donne-moi une année. Un an."
  },
  "banc.3": {
   "qui": "Ton ami",
@@ -1632,7 +1632,7 @@
  "adieu.3": {
   "qui": "Dossard 118",
   "voix": "ananas",
-  "texte": "… Faut que j’y aille."
+  "texte": "Euh… Faut que j’y aille."
  },
  "rival.passe.1": {
   "qui": "Dossard 118",

@@ -35,3 +35,8 @@ for (const femme of [false, true]) describe(femme ? 'la coureuse' : 'le coureur'
   });
   it.each(FICHES.filter(f => !f.objet || f.bras).map(f => [f.nom, f] as const))('%s : aucun saut', async (_, F) => { const m = await mesurer(F, { femme }, 40); expect([...m.angles]).toEqual([]); expect(m.bras).toBeLessThan(1700); expect(m.main).toBeLessThan(1800); });
 });
+
+// Le bras ne part jamais du même endroit : parfois tendu loin derrière. Une seule graine laissait passer un coude qui se retourne.
+describe('d’où que parte le bras', () => {
+  it.each([['gourde-cote', 3], ['joie', 40]] as const)('%s', async (id, marge) => { const F = FICHES.find(f => f.id === id)!; for (const femme of [false, true]) for (const graine of [1, 3, 5, 12, 14, 18, 29, 41]) { const m = await mesurer(F, { femme, graine }, marge); expect([...m.angles], `graine ${graine}`).toEqual([]); expect(m.main, `graine ${graine}`).toBeLessThan(1800); } }, 40000);
+});

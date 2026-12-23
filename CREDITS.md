@@ -10,6 +10,8 @@
 | Images de fond (`public/fonds/`) | Photographiées dans le jeu | Projet |
 | Sons (`public/sons/`) | Joseph Sardin, BigSoundBank.com (« Additional sounds: Joseph SARDIN - BigSoundBank.com »), découpés et mélangés par `outils/sons.py` | CC0 |
 | Bruits des boutons (`public/sons/ui-*`) | Synthèse, `outils/boutons.py` | Projet |
+| Musiques (`public/musique/`) | Via OpenGameArt.org : `depart` = « La montagne » (Loyalty Freak Music), `arrivee` = « Determined to fly » (OwlishMedia), `duel` = « Opening theme, action/suspense » (nene), `dur` = « Snowfall » (Kistol) ; raccourcies et égalisées | CC0 |
+| Clameur de l'arrivée (`fond-clameur`, `fond-cloches`, `cris`) | Joseph Sardin, BigSoundBank.com, superposés par `outils/clameur.py` | CC0 |
 | Sifflotement du dossard 118 (`public/sons/sifflote.mp3`) | Air et son calculés, `outils/sifflote.py` | Projet |
 | Voix (`public/voix/`) | Voix artificielles fabriquées avec Qwen3-TTS (Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), chaque personnage décrit en mots dans `outils/repliques.py`, sans copier la voix de personne ; coupées et égalisées par `outils/voix.py` | Apache 2.0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
@@ -21,6 +23,7 @@ Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du doss
 | Fichiers | Source | Licence |
 |---|---|---|
 | `male*.glb`, `female*.glb` | Corps, squelette, cheveux et vêtements MakeHuman / MPFB (makehumancommunity.org), paquets `makehuman_system_assets`, `shirts01`, `pants01`, `shoes01`, `equipment01`, `hats01`. Gilet et casquette taillés par `outils/coureur.py` | CC0 |
+| `visages.bin` : expressions du visage | Cibles d'expression MakeHuman, réduites au visage par `outils/visages.py` | CC0 |
 | `peau*.webp`, `yeux.webp`, `sourcils*.webp`, `cils.webp`, `cheveux_*.webp`, `chaussure.webp` | Textures MakeHuman. Les marques visibles sur la chaussure ont été effacées | CC0 |
 | `sol_sentier*`, `sol_foret*`, `sol_pre*`, `sol_roche*` | Poly Haven : `rocky_trail_02`, `forrest_ground_01`, `leafy_grass`, `rock_face_03` | CC0 |
 | `branche.webp`, `ecorce.webp`, `herbe.webp` | Poly Haven : `fir_tree_01`, `pine_bark`, `grass_medium_01` (fleurs dessinées par le script) | CC0 |

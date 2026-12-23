@@ -240,11 +240,17 @@ export class Foulee {
     if (!neuf) { const dt = Math.max(1e-3, this.temps - av0!.t), v0 = av0!.v; S = S.map((s, i) => { const but = (s - av0!.S[i]) / dt, k = 1 - Math.exp(-dt * 16), lim = i < 2 ? 5 : 2.5; v0[i] += (MathUtils.clamp(but, -lim, lim) - v0[i]) * k; return av0!.S[i] + v0[i] * dt; }); }
     essai(S, true); const g = essaiPris!; this.coudes[c] = { S, v: neuf ? [0, 0, 0, 0] : av0!.v, t: this.temps }; return { r: g, H: orienter(g.F, g.T).multiply(m.q) };
   }
+  /** Où pointe un coude au repos, pour un bras qui part dans cette direction. */
+  private arriere(c: 'l' | 'r', v: Vector3): Vector3 { const d = new Vector3(c === 'l' ? 0.45 : -0.45, -0.1, -0.9).applyQuaternion(this.repereDe('spine_03').q); return d.addScaledVector(v, -d.dot(v)).normalize(); }
   /** Entre le balancement du bras et sa position finale : le poignet fait le chemin, le coude suit, et rien ne coupe à travers le ventre. */
   private fondre(c: 'l' | 'r', o: Vector3, r: Pli, k: number): Pli {
     if (k > 0.999) return r; const e = this.echelle, x = c === 'l' ? 1 : -1, w0 = this.racine.worldToLocal(this.os['hand_' + c].getWorldPosition(new Vector3())), e0 = this.racine.worldToLocal(this.os['lowerarm_' + c].getWorldPosition(new Vector3())), e1 = o.clone().addScaledVector(r.b, this.membres['upperarm_' + c].long), w = w0.clone().lerp(r.w, k), V = this.volume;
     if (V) for (const d of [0, 0.075]) { const p = V.sortir(w.clone().addScaledVector(r.f, d * e), 0.045 * e, x, this.repereDe, 0.6); w.addScaledVector(p, 1 - k ** 4); }
-    const ec = (E: Vector3, W: Vector3) => { const v = W.clone().sub(o).normalize(), p = E.clone().sub(o); return p.addScaledVector(v, -p.dot(v)); }, a = ec(e0, w0), b = ec(e1, r.w); if (a.lengthSq() < 1e-6) a.copy(b); a.normalize(); b.normalize(); return this.plier(c, o, w, a.lerp(b, k).normalize());
+    const ec = (E: Vector3, W: Vector3) => { const v = W.clone().sub(o).normalize(), p = E.clone().sub(o); return p.addScaledVector(v, -p.dot(v)); }, a = ec(e0, w0), b = ec(e1, r.w), franc = doux(0.02, 0.09, a.length()); if (a.lengthSq() < 1e-6) a.copy(b); a.normalize(); b.normalize();
+    // Le côté où pointe le coude tourne avec le bras : sans cela, il se retournait quand la main partait de loin derrière.
+    { const v = w.clone().sub(o).normalize(), suit = (d: Vector3, W: Vector3) => d.applyQuaternion(new Quaternion().setFromUnitVectors(W.clone().sub(o).normalize(), v)); suit(a, w0); suit(b, r.w);
+      // Bras presque tendu, le pli ne dit plus où va le coude : on prend sa place naturelle, vers l'arrière et un peu dehors.
+      a.lerp(this.arriere(c, v), 1 - franc).normalize(); } return this.plier(c, o, w, a.lerp(b, k).normalize());
   }
   private coudes: Record<'l' | 'r', { S: number[]; v: number[]; t: number } | null> = { l: null, r: null }; private monte = { l: 0, r: 0 };
   /** L'épaule accompagne le bras qui monte : la clavicle se lève d'un tiers environ de ce que fait le bras au-delà de 30°. */
@@ -256,7 +262,7 @@ export class Foulee {
   private tendre(c: 'l' | 'r', b: Bras, k: number) {
     const cote = c === 'l' ? 1 : -1, U = this.membres['upperarm_' + c], L = this.membres['lowerarm_' + c]; if (this.dernier[c]) this.hausser(c, this.dernier[c]!, k); const o = this.racine.worldToLocal(U.os.getWorldPosition(new Vector3())), m = this.paumes[c], main = b.axe || b.paume, pole = b.coude ?? new Vector3(cote * 0.75, -0.75, -0.35), qH = this.global(this.os['hand_' + c]).clone();
     let oriente: Quaternion | null = null, r: Pli; if (main) { const g = this.saisir(c, o, b); r = g.r; oriente = g.H; } else r = this.degager(c, o, this.plier(c, o, b.but, pole), false);
-    const lieu = (n: string) => this.racine.worldToLocal(this.os[n].getWorldPosition(new Vector3())), e0 = lieu('lowerarm_' + c), b0 = e0.clone().sub(o).normalize(), f0 = lieu('hand_' + c).sub(e0).normalize(), n0 = new Vector3().crossVectors(b0, f0); if (n0.lengthSq() < 0.01) n0.copy(r.n); else n0.normalize();
+    const lieu = (n: string) => this.racine.worldToLocal(this.os[n].getWorldPosition(new Vector3())), e0 = lieu('lowerarm_' + c), b0 = e0.clone().sub(o).normalize(), f0 = lieu('hand_' + c).sub(e0).normalize(), n0 = new Vector3().crossVectors(b0, f0); { const franc = doux(0.15, 0.6, n0.length()), v = b0.clone().add(f0).normalize(); if (n0.lengthSq() > 1e-6) n0.normalize(); n0.lerp(this.arriere(c, v).cross(v), 1 - franc).normalize(); }
     const cadre = (d: Vector3, n: Vector3) => new Quaternion().setFromRotationMatrix(repere(d, n, new Matrix4())).multiply(L.repos), l0 = cadre(f0, n0).invert().multiply(qH), l1 = oriente ? cadre(r.f, r.n).invert().multiply(oriente) : new Quaternion();
     r = this.fondre(c, o, r, k); const b2 = r.b, f2 = r.f, n2 = r.n; this.dernier[c] = b2;
     this.viser('upperarm_' + c, b2, n2); this.viser('lowerarm_' + c, f2, n2); const l = this.global(L.os).clone();

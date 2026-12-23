@@ -172,13 +172,13 @@ export class Coureur {
     this.effort[0] = Math.max(0, Math.min(1, 0.55 * a.fatigue + 2.2 * Math.max(0, a.pente) + 0.16 * (a.vitesse - 2.6))); this.effort[1] = a.fatigue; this.sueur.value = Math.min(1, a.fatigue * 1.2); const f = this.foulee; this.brasse(dt); this.batons?.preparer(dt, a); this.geste('court', dt, () => f.avancer(dt, a)); this.batons?.suivre();
     const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2));
   }
-  debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.batons?.preparer(dt, null); this.geste('debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.batons?.suivre(); }
+  debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.batons?.preparer(dt, null); this.geste(joie > 0.7 && this.foulee.fete ? 'joie' : joie > 0.3 ? 'bravo' : 'debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.batons?.suivre(); }
   /** Plié en deux, mains sur les cuisses. */
   plie(dt: number) { this.tMode += dt; this.geste('plie', dt, () => this.jouer('souffler', this.tMode, 0, dt)); this.balance.value.set(0, 0); }
 }
 
 /** Le visage de certains gestes : effort, fatigue, sourire. */
-const MINES_GESTE: Record<string, [number, number, number?]> = { joie: [0.1, 0.2, 1], sauter: [0.5, 0.2, 0.4], chuter: [1, 0.4], souffler: [0.8, 0.8], plie: [0.8, 0.8], etirer: [0.7, 0.5], danser: [0, 0, 1], danse: [0, 0, 1], assis: [0.1, 0.6] };
+const MINES_GESTE: Record<string, [number, number, number?]> = { joie: [0.1, 0.2, 1], bravo: [0, 0, 0.8], sauter: [0.5, 0.2, 0.4], chuter: [1, 0.4], souffler: [0.8, 0.8], plie: [0.8, 0.8], etirer: [0.7, 0.5], danser: [0, 0, 1], danse: [0, 0, 1], assis: [0.1, 0.6] };
 /** S'asseoir et se relever prend du temps. */
 const LENT = new Set(['assis', 'caillou', 'grelotte', 'luge']);
 const CORPS = new Map<string, Corps>(), VOLUMES = new Map<string, Volume>();

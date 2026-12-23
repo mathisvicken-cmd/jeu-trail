@@ -103,3 +103,14 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Lèvres** : `rendu3d/machoire.ts` ouvre la mâchoire dans le nuanceur de la peau, d'après la force du son joué (`ouverture` dans `sons.ts`).
 - **Boutons** : `outils/boutons.py`, coups de bois synthétisés, tous de la même famille.
 - **Choix** : cinq au plus, toujours en rangées pleines (`rangee`). « Serrer les dents » a été retiré des coups de mou.
+
+## La course vécue, le 118, l'essai d'image (23 décembre)
+
+- **Écran de course** (`affichage/course.ts`) : kilomètre, chrono, place, écart avec le 118. Le reste est dans la pause ; le classement complet s'affiche aux ravitos et à la fin.
+- **Décider et tenir** (`affichage/tenir.ts`) : souffle (maintenir), relance (taper au rythme), sprint (alterner). `MoteurCourse.tenir` garde la note dans `decisions` (`tenir:<clé>`), donc une partie rechargée rejoue pareil. Case « Efforts au clavier » dans les réglages ; sans elle, note neutre.
+- **Le 118** (`simulation/rival.ts`, `rendu3d/duel.ts`) : son temps visé est calculé sur le niveau du joueur. À moins de 24 s il est vraiment sur le sentier. Coude à coude dans les 190 derniers mètres.
+- **Film** : `Direct.filmer`, plans courts entre deux moments, jamais de coupe.
+- **Corps** : `Allure.elan` (il se penche, il se retient) et `Allure.trebuche` (faux pas rattrapé). `arriere` dans `foulee.ts` : place du coude quand le bras est presque tendu.
+- **Visage** (`rendu3d/visage.ts`, `public/3d/visages.bin`) et **style** (`rendu3d/style.ts`, `?style=actuel|gouache|encre`). `image.html` compare les trois.
+- **Histoire** : `docs/histoire.md`, à valider par Mathis. Voix `nuit.*`, `banc.*`, `ligne.*`, `air.*`, `adieu.*`.
+
