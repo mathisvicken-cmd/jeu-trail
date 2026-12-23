@@ -137,6 +137,8 @@ export class MoteurCourse {
   private contexte() { return { coureur: this.e.coureur, meteo: this.e.meteo, sac: this.e.sac, decisions: this.decisions, eau: this.etat.eau, reserve: this.etat.reserve }; }
 
   /** Rencontres encore à venir dans cette section, pour que l'image les prépare. Ne change rien à la course. */
+  /** Toutes les rencontres tirées pour cette course : le décor de certaines se creuse d'avance. */
+  toutes(): readonly { id: string; section: number; position: number }[] { return this.rencontres; }
   prochaines() { return this.rencontres.filter(r => r.section === this.etat.section && !this.vus.has(r.id) && (!EVENEMENTS[r.id].condition || EVENEMENTS[r.id].condition!(this.contexte()))); }
 
   chaussure() { return CHAUSSURES.find(c => c.id === this.e.sac.chaussures) ?? CHAUSSURES[0]; }

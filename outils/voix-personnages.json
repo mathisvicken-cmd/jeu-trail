@@ -1,0 +1,218 @@
+{
+ "speaker": {
+  "joue": "Male, 50 years old, deep warm powerful slightly gravelly voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 50 years old, warm, slightly gravelly, cheeky radio host.",
+  "texte": "Bonjour à tous. Il est neuf heures moins deux, il fait beau, et moi, j’ai déjà mangé deux croissants.",
+  "hauteur": 130
+ },
+ "moiH": {
+  "joue": "Male, 28 years old, low-to-medium pitch around 118 Hz, warm slightly husky natural voice, relaxed, like talking to a friend..",
+  "reference": "Male, 28 years old, low-to-medium pitch around 118 Hz, warm slightly husky natural voice, relaxed, like talking to a friend.",
+  "texte": "Bon, allez, on y va tranquille. Le haut du col, c’est dans deux heures, alors on déroule, et surtout on se crame pas.",
+  "hauteur": 118
+ },
+ "moiF": {
+  "joue": "Female, 28 years old, medium pitch around 205 Hz, clear natural voice with a slight breathy husk, relaxed, like talking to a friend..",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 28 years old, warm, slightly husky, like talking to a friend.",
+  "texte": "Bon, allez, on y va tranquille. Le haut du col, c’est dans deux heures, alors on déroule.",
+  "hauteur": 205
+ },
+ "ines": {
+  "joue": "Female, 29 years old, lively warm voice, slightly raspy, medium-low pitch around 195 Hz, teasing and affectionate, quick spontaneous pace..",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 29 years old, warm, slightly raspy, teasing.",
+  "texte": "Non mais attends, t’as encore laissé tes chaussures dans l’entrée. Franchement, t’abuses.",
+  "hauteur": 195
+ },
+ "karim": {
+  "joue": "Male, 32 years old, deep smiling voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 32 years old, deep, smiling, slightly mocking.",
+  "texte": "Ouais, ben moi, la dernière fois que je t’ai écouté, on a fini dans un champ de patates.",
+  "hauteur": 105
+ },
+ "bruno": {
+  "joue": "Male, 45 years old, loud nasal voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 45 years old, nasal, big-mouthed office colleague, mocking.",
+  "texte": "Ah ben tiens, voilà le sportif. Alors comme ça, on mange de la salade, maintenant.",
+  "hauteur": 135
+ },
+ "odile": {
+  "joue": "Female, 65 years old, retired mountain guide, low dry voice, slightly gravelly.",
+  "reference": "Female, 65 years old, retired mountain guide, low dry voice, slightly gravelly, pitch around 165 Hz, calm, blunt but kind.",
+  "texte": "La montagne, elle s’en fiche, de ton chrono. Tu pars doucement, tu bois, tu manges. Et si t’as un doute, tu fais demi-tour.",
+  "hauteur": 165
+ },
+ "cheffe": {
+  "joue": "Female, 48 years old, manager, composed firm voice.",
+  "reference": "Female, 48 years old, manager, composed firm voice, pitch around 185 Hz, polite but in a hurry.",
+  "texte": "Oui, bonjour, je vous dérange deux minutes. J’ai regardé le planning de la semaine, et là, clairement, on a un petit souci.",
+  "hauteur": 185
+ },
+ "soeur": {
+  "joue": "Female, 25 years old, bright charming voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 25 years old, bright, charming, coaxing.",
+  "texte": "Coucou, c’est moi. Dis, tu sais que t’es la personne que je préfère au monde.",
+  "hauteur": 225
+ },
+ "posé": {
+  "joue": "Male, 38 years old, experienced trail runner, deep calm voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 38 years old, very calm experienced runner, slightly breathy.",
+  "texte": "Moi, je pars toujours en dedans. Les autres, tu les retrouves tous assis au ravito.",
+  "hauteur": 105
+ },
+ "jeune": {
+  "joue": "Male, 23 years old, clear energetic voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 23 years old, young clear baritone, friendly.",
+  "texte": "Oh, c’est beau, ici. T’as vu la descente qui arrive. Je crois qu’on va se régaler.",
+  "hauteur": 140
+ },
+ "ananas": {
+  "joue": "Male, 30 years old, round jovial voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 30 years old, round and jovial, self-satisfied smile.",
+  "texte": "Ben quoi. Non, parce que là, je suis bien, hein. Aujourd’hui, je sens que c’est mon jour.",
+  "hauteur": 125
+ },
+ "foot": {
+  "joue": "Male, 35 years old, bon vivant, thick low voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 35 years old, thick heavy voice, tired, breathing heavily.",
+  "texte": "Attends deux secondes. On m’avait dit dix kilomètres. Personne m’a dit que ça montait.",
+  "hauteur": 110
+ },
+ "blague": {
+  "joue": "Female, 33 years old, sparkling playful voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 33 years old, playful, audible smile.",
+  "texte": "Tu sais ce que c’est, le pire, en montée. C’est de se taire. Moi, j’y arrive pas.",
+  "hauteur": 205
+ },
+ "usée": {
+  "joue": "Female, 42 years old, medium-low voice cracked by fatigue.",
+  "reference": "Female, 42 years old, medium-low voice cracked by fatigue, pitch around 185 Hz, sincere, out of breath, talking while running.",
+  "texte": "Pff… j’en peux plus, là. J’ai mal dormi, j’ai mal aux pieds… Mais bon, on va pas s’arrêter maintenant, hein.",
+  "hauteur": 185
+ },
+ "fraîche": {
+  "joue": "Female, 24 years old, light lively voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 24 years old, light and friendly.",
+  "texte": "Salut. Moi, je cherche quelqu’un pour monter tranquille, ça t’embête si je me mets derrière.",
+  "hauteur": 220
+ },
+ "béné": {
+  "joue": "Female, 58 years old, race volunteer, round motherly laughing voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 58 years old, round motherly voice, smiling.",
+  "texte": "Allez, mes petits, venez. Y a de la soupe, y a du fromage, et le cake, c’est moi qui l’ai fait.",
+  "hauteur": 195
+ },
+ "bénéH": {
+  "joue": "Male, 64 years old, village volunteer, deep gravelly voice.",
+  "reference": "Male, 64 years old, village volunteer, deep gravelly voice, pitch around 100 Hz, good-natured countryman.",
+  "texte": "Oh, ben vous êtes pas les premiers, hein, mais vous êtes pas les derniers non plus. Prenez votre temps, elle va pas s’envoler, la montagne.",
+  "hauteur": 100
+ },
+ "commissaire": {
+  "joue": "Male, 55 years old, race official, dry authoritative voice.",
+  "reference": "Male, 55 years old, race official, dry authoritative voice, pitch around 115 Hz, deadpan.",
+  "texte": "Bonjour. Contrôle du matériel. Veste, sifflet, couverture de survie. Et non, le sac en plastique, ça compte pas.",
+  "hauteur": 115
+ },
+ "papi": {
+  "joue": "Male, 80 years old, very old man, trembling hoarse cheerful voice, countryside.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 80 years old, very old man, trembling hoarse voice, slow.",
+  "texte": "Oh, vous savez, moi, de mon temps, on courait pas. On marchait derrière les vaches.",
+  "hauteur": 140
+ },
+ "mamie": {
+  "joue": "Female, 78 years old, very old lady, soft quavering mischievous voice.",
+  "reference": "Female, 78 years old, very old lady, soft quavering mischievous voice, pitch around 190 Hz, slow and tender.",
+  "texte": "Mais entrez, mon petit, entrez. Vous êtes tout rouge ! Vous allez bien prendre un petit quelque chose, quand même ?",
+  "hauteur": 190
+ },
+ "photographe": {
+  "joue": "Male, 40 years old, photographer, theatrical cheerful voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 40 years old, theatrical, charming.",
+  "texte": "Voilà, super, bouge plus. Le menton, là, magnifique. Celle-là, elle est belle.",
+  "hauteur": 135
+ },
+ "maître": {
+  "joue": "Male, 60 years old, dog walker, baritone voice.",
+  "reference": "Male, 60 years old, dog walker, baritone voice, pitch around 110 Hz, kind and a bit overwhelmed.",
+  "texte": "Ah, excusez-le, il est gentil, hein, il ferait pas de mal à une mouche. Il aime les gens, c’est tout. Il les aime un peu trop.",
+  "hauteur": 110
+ },
+ "pêcheur": {
+  "joue": "Male, 65 years old, fisherman from Marseille with a strong southern French Provençal accent, deep slow raspy voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 65 years old, old fisherman from Marseille, strong southern French accent, very deep raspy voice, slow, deadpan.",
+  "texte": "Oh, fada, tu cours où, comme ça. La mer, elle est là. Moi, je vois pas pourquoi se presser.",
+  "hauteur": 100
+ },
+ "berger": {
+  "joue": "Male, 70 years old, shepherd, southern French Provençal accent, deep drawling placid voice.",
+  "reference": "Male, 70 years old, shepherd, southern French Provençal accent, deep drawling placid voice, pitch around 100 Hz.",
+  "texte": "Les brebis, elles sont pas pressées, elles. Elles mangent, elles regardent, et le soir, elles rentrent. Vous devriez essayer.",
+  "hauteur": 100
+ },
+ "musher": {
+  "joue": "Male, 40 years old, sled dog driver, strong hoarse voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 40 years old, hoarse rugged outdoorsman.",
+  "texte": "Doucement, les chiens, doucement. Ils sont gentils, mais ils adorent les chaussettes.",
+  "hauteur": 130
+ },
+ "vigneron": {
+  "joue": "Male, 55 years old, winemaker from the south of France, singing southern French accent, generous round voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 55 years old, winemaker from the south of France, southern French accent, generous round voice.",
+  "texte": "Ah, mais vous allez pas repartir comme ça. Goûtez-moi ça, c’est la vigne juste derrière vous.",
+  "hauteur": 120
+ },
+ "danseuse": {
+  "joue": "Female, 30 years old, sunny energetic voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 30 years old, sunny, smiling.",
+  "texte": "Allez, viens danser. Deux minutes, juste deux minutes. Tu vas voir, ça réveille les jambes.",
+  "hauteur": 220
+ },
+ "sismo": {
+  "joue": "Female, 52 years old, passionate scientist, precise fast slightly high voice.",
+  "reference": "Female, 52 years old, passionate scientist, precise fast slightly high voice, pitch around 215 Hz, enthusiastic.",
+  "texte": "Alors ça, c’est passionnant, regardez : à chaque fois que quelqu’un passe, l’aiguille bouge. Le volcan, lui, il dort. Enfin, j’espère.",
+  "hauteur": 215
+ },
+ "thé": {
+  "joue": "Female, 45 years old, low soft velvety voice.",
+  "reference": "Female, 45 years old, low soft velvety voice, pitch around 170 Hz, very quiet and peaceful.",
+  "texte": "Asseyez-vous, il fait bon, ici. On entend plus le vent. Le thé est presque prêt, prenez votre temps.",
+  "hauteur": 170
+ },
+ "ski1": {
+  "joue": "Male, 45 years old, deep greedy gourmand voice.",
+  "reference": "Male, 45 years old, deep greedy gourmand voice, pitch around 105 Hz, seriously debating while walking.",
+  "texte": "Non mais attends, dans une vraie fondue, tu mets pas n’importe quel fromage. Déjà, il faut du vieux. Du très vieux.",
+  "hauteur": 105
+ },
+ "ski2": {
+  "joue": "Male, 50 years old, higher nitpicking voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 50 years old, dry nitpicking tone.",
+  "texte": "Ah non, je suis pas d’accord. Ma belle-mère, elle est de là-bas, et ça se fait pas du tout comme ça.",
+  "hauteur": 150
+ },
+ "gamin": {
+  "joue": "Little boy, 8 years old, high child voice.",
+  "reference": "Natural child voice, calm, speaking normally, not shouting, not a cartoon voice. Little boy, 8 years old.",
+  "texte": "Moi, je connais tous les cailloux d’ici. Y en a un, on dirait un crocodile.",
+  "hauteur": 290
+ },
+ "gamine": {
+  "joue": "Little girl, 7 years old, high child voice.",
+  "reference": "Natural child voice, calm, speaking normally, not shouting, not a cartoon voice. Little girl, 7 years old.",
+  "texte": "Moi aussi, je cours vite. Une fois, j’ai battu mon cousin, et il a pleuré.",
+  "hauteur": 310
+ },
+ "publicH": {
+  "joue": "Male, 40 years old, enthusiastic spectator by the trail, strong voice.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Male, 40 years old, strong friendly voice.",
+  "texte": "C’est bien, ça. Encore un petit effort, le plus dur est derrière.",
+  "hauteur": 150
+ },
+ "publicF": {
+  "joue": "Female, 35 years old, enthusiastic spectator by the trail, clear strong voice.",
+  "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 35 years old, clear and friendly.",
+  "texte": "C’est super, ce que vous faites. Regarde comme ils sont beaux, tous.",
+  "hauteur": 230
+ }
+}

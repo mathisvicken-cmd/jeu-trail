@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import R from '../donnees/repliques.json';
 import { EVENEMENTS, REMEDES } from '../donnees/evenementsCourse';
 import { CARTES } from '../donnees/cartesVie';
+import { Vector3 } from 'three';
+import { Bete } from './betes';
+import { echangeDe } from '../affichage/voix';
 import { ecart, Solides, type Solide, type Trace } from './solides';
 
 /** Un sentier tout droit, vers +Z ; d > 0 à gauche (+X). */
@@ -30,8 +33,26 @@ describe('rien ne passe au travers', () => {
 describe('les voix', () => {
   const l = Object.entries(R as Record<string, { qui: string; texte: string }>);
   it('chaque réplique de rencontre ou de semaine correspond à quelque chose qui existe', () => {
-    for (const [k] of l) { const [g, id, c, r] = k.split('.'); if (g === 'vie') expect(CARTES.some(x => x.id === id), k).toBe(true); if (g !== 'ev' || k === 'ev.tunnel.crierF') continue; expect(EVENEMENTS[id], k).toBeTruthy(); if (c !== '0') { const x = EVENEMENTS[id].choix.find(y => y.id === c); expect(x, k).toBeTruthy(); if (r) expect(x!.rate, k).toBeTruthy(); } }
+    for (const [k] of l) {
+      const p = k.split('.'), [g, id] = p; if (g === 'vie') expect(CARTES.some(x => x.id === id), k).toBe(true); if (g !== 'ev') continue; expect(EVENEMENTS[id], k).toBeTruthy();
+      // ev.<rencontre>.0 aborde ; ev.<rencontre>.<choix>[.rate][.b|.c][.H|.F] répond.
+      const m = /^([^.]+)(\.rate)?(\.[bc])?(\.[HF])?$/.exec(p.slice(2).join('.')); expect(m, k).toBeTruthy(); if (m![1] === '0') continue; const x = EVENEMENTS[id].choix.find(y => y.id === m![1]); expect(x, k).toBeTruthy(); if (m![2]) expect(x!.rate, k).toBeTruthy();
+    }
   });
-  it('elles sont courtes', () => { for (const [k, x] of l) expect(x.texte.length, k).toBeLessThan(150); });
+  it('quand c’est moi qui parle, la réplique existe au masculin et au féminin', () => { const R_ = R as Record<string, unknown>; for (const [k] of l) if (/\.[HF]$/.test(k)) expect(R_[k.slice(0, -1) + (k.endsWith('H') ? 'F' : 'H')], k).toBeTruthy(); });
+  it('un échange se suit : pas de .c sans .b, pas de .b sans début', () => {
+    for (const f of [true, false]) for (const e of Object.values(EVENEMENTS)) for (const c of e.choix) for (const b of [`ev.${e.id}.${c.id}`, `ev.${e.id}.${c.id}.rate`]) { const s = echangeDe(b, f), n = l.filter(([k]) => k.startsWith(b + '.') && (b.endsWith('.rate') || !k.includes('.rate')) && !k.endsWith(f ? '.H' : '.F')).length + (l.some(([k]) => k === b) ? 1 : 0); expect(s.length, b).toBe(n); }
+  });
+  it('elles sont courtes', () => { for (const [k, x] of l) expect(x.texte.length, k).toBeLessThan(170); });
 });
 it('jamais plus de cinq choix à la fois', () => { expect(REMEDES.length).toBeLessThanOrEqual(5); for (const e of Object.values(EVENEMENTS)) expect(e.choix.length, e.id).toBeLessThanOrEqual(5); for (const c of CARTES) expect(c.choix.length, c.id).toBeLessThanOrEqual(5); });
+describe('les oiseaux', () => {
+  it('volent le bec en avant, à une vitesse d’oiseau, sans à-coup', () => {
+    for (const type of ['aigle', 'goeland'] as const) {
+      const b = new Bete(undefined, type, 3); b.altitude = 14; b.cercle = { x: 0, z: 0, r: 16, t: 0 }; const avant = new Vector3(), pas = new Vector3(), p0 = new Vector3(); let pique = false; for (let i = 0; i < 30 * 40; i++) {
+        p0.copy(b.racine.position); if (i === 600) b.piquer(() => new Vector3(4, 1.5, 20), 3, () => (pique = true)); b.maj(1 / 30, () => 0); if (i < 60 || (i >= 600 && i < 630)) continue;
+        pas.copy(b.racine.position).sub(p0); const v = Math.hypot(pas.x, pas.z) * 30; b.racine.updateMatrixWorld(true); avant.set(0, 0, 1).transformDirection(b.racine.matrixWorld); expect(v, `${type} ${i}`).toBeGreaterThan(2); expect(v, `${type} ${i}`).toBeLessThan(22); expect((avant.x * pas.x + avant.z * pas.z) / Math.hypot(pas.x, pas.z), `${type} ${i}`).toBeGreaterThan(0.55);
+      } expect(pique).toBe(true);
+    }
+  });
+});

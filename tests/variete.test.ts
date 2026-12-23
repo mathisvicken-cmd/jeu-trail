@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOUTONS } from '../src/affichage/boutonsTable';
 import { SONS as BRUITS } from '../src/affichage/sonsTable';
-import { TOP } from '../src/affichage/voixTable';
+import { DUREE, TOP } from '../src/affichage/voixTable';
 import R from '../src/donnees/repliques.json';
 import { COURSES } from '../src/donnees/courses';
 import { EVENEMENTS, sectionsDe } from '../src/donnees/evenementsCourse';
@@ -45,11 +45,11 @@ describe('préparations variées', () => {
 const SONS: Record<string, [number, number]> = { ...BRUITS, ...BOUTONS };
 describe('sons et images', () => {
   it('chaque réplique a sa voix, et aucune voix ne traîne', () => {
-    const l = Object.keys(R); for (const k of l) expect(fichiers.has(`voix/${k}.mp3`), k).toBe(true); expect([...fichiers].filter(f => f.startsWith('voix/')).length).toBe(l.length); for (const k of l.filter(x => x.startsWith('parti.'))) expect(TOP[k]).toBeGreaterThan(1);
+    const l = Object.keys(R); for (const k of l) expect(fichiers.has(`voix/${k}.mp3`), k).toBe(true); expect([...fichiers].filter(f => f.startsWith('voix/')).length).toBe(l.length); for (const k of l.filter(x => x.startsWith('parti.'))) expect(TOP[k]).toBeGreaterThan(1); for (const k of l) expect(DUREE[k], k).toBeGreaterThan(0.3);
   });
   it('tous les sons cités existent, tous les fichiers sont là', () => {
     for (const n of Object.keys(SONS)) expect(fichiers.has(`sons/${n}.mp3`), n).toBe(true);
-    const code = sources.join('\n'), alias = ['cloche', 'goeland', 'eau', 'pas', 'ruisseau', 'echo'];
+    const code = sources.join('\n'), alias = ['cloche', 'goeland', 'eau', 'pas', 'ruisseau'];
     for (const [, n] of code.matchAll(/\bson: '([^']+)'/g)) expect(SONS[n] !== undefined || alias.includes(n), n).toBe(true);
     for (const f of fichiers) if (f.startsWith('sons/')) expect(SONS[f.slice(5, -4)], f).toBeDefined();
     for (const id of Object.keys(COURSES)) expect(fichiers.has(`fonds/${id}.webp`)).toBe(true);

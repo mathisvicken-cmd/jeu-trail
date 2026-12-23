@@ -10,8 +10,7 @@
 | Images de fond (`public/fonds/`) | Photographiées dans le jeu | Projet |
 | Sons (`public/sons/`) | Joseph Sardin, BigSoundBank.com (« Additional sounds: Joseph SARDIN - BigSoundBank.com »), découpés et mélangés par `outils/sons.py` | CC0 |
 | Bruits des boutons (`public/sons/ui-*`) | Synthèse, `outils/boutons.py` | Projet |
-| Voix (`public/voix/`) | Voix artificielles fabriquées avec Kyutai TTS 1.6B (kyutai.org), puis coupées et égalisées par `outils/voix.py` | CC BY 4.0 |
-| Timbres de ces voix | CML-TTS Dataset, lectures en français du domaine public (LibriVox), Oliveira et coll., 2023 ; rassemblés par Kyutai (`kyutai/tts-voices`) | CC BY 4.0 |
+| Voix (`public/voix/`) | Voix artificielles fabriquées avec Qwen3-TTS (Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), chaque personnage décrit en mots dans `outils/repliques.py`, sans copier la voix de personne ; coupées et égalisées par `outils/voix.py` | Apache 2.0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
 
 ### Fichiers 3D (`public/3d/`)
@@ -30,6 +29,7 @@ Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du doss
 | `volcan/` | Poly Haven : `terrain_red_01`, `burned_ground_01`, `lichen_rock`, `rock_ground_02` | CC0 |
 | `blanche/` | Poly Haven : `snow_floor`, `snow_02`, `snow_03`, `rock_face_03` | CC0 |
 | `betes/` | Quaternius, via OpenGameArt ; surfaces lissées par `outils/betes-lisser.mjs` | CC0 |
+| `objets/` | Poly Haven : `folding_wooden_stool`, `wicker_basket_01`, `wooden_bucket_01`, `wooden_crate_01`, `wine_barrel_01`, `vintage_radio_transceiver`, allégés par `outils/objets.mjs` | CC0 |
 
 Les mouvements du coureur, le relief, les montagnes, les arbres et le ciel sont calculés par le code du jeu. Aucune animation Mixamo.
 

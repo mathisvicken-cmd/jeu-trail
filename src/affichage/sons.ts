@@ -23,9 +23,9 @@ function tampon(n: string): Promise<void> {
 }
 /** Joue un bruit. S'il n'est pas encore arrivé, il se joue dès qu'il est là, à condition que ce ne soit pas trop tard. */
 export function jouer(nom: string, volume = 1, place = 0, o: { ui?: boolean; ton?: number; tard?: number } = {}): void {
-  if (!ctx || ctx.state !== 'running' || reglages.son <= 0 || volume < 0.01) return; const echoue = nom === 'echo', n = echoue ? 'aie' : (AUTRES[nom] ?? nom), T = SONS[n]; if (!T) return;
+  if (!ctx || ctx.state !== 'running' || reglages.son <= 0 || volume < 0.01) return; const n = AUTRES[nom] ?? nom, T = SONS[n]; if (!T) return;
   const b = tampons.get(n); if (b === null) return; if (!b) { const t = performance.now(); void tampon(n).then(() => { if (performance.now() - t < (o.tard ?? 900)) jouer(nom, volume, place, o); }); return; }
-  const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), t = ctx.currentTime; s.buffer = b; s.playbackRate.value = (o.ton ?? 1) * (o.ui ? 1 : 0.95 + 0.1 * Math.random()); p.pan.value = Math.max(-1, Math.min(1, place)); s.connect(g).connect(p).connect(o.ui ? ui : monde); if (echoue) p.connect(echo);
+  const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), t = ctx.currentTime; s.buffer = b; s.playbackRate.value = (o.ton ?? 1) * (o.ui ? 1 : 0.95 + 0.1 * Math.random()); p.pan.value = Math.max(-1, Math.min(1, place)); s.connect(g).connect(p).connect(o.ui ? ui : monde);
   if (!T[0]) { const d = Math.min(16, T[1]); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + 1.5); g.gain.setValueAtTime(volume, t + d - 5); g.gain.linearRampToValueAtTime(0, t + d); s.start(t, 0, d); return; }
   // Jamais deux fois de suite la même variante.
   let i = Math.floor(Math.random() * T[0]); if (T[0] > 1 && i === derniere.get(n)) i = (i + 1) % T[0]; derniere.set(n, i); g.gain.value = volume; s.start(t, i * T[1], T[1] - 0.02);
@@ -34,12 +34,18 @@ export function jouer(nom: string, volume = 1, place = 0, o: { ui?: boolean; ton
 let source: AudioBufferSourceNode | null = null, demande = 0;
 export function apprendre(...ids: string[]): void { charger(...ids.map(x => `voix:${x}`)); }
 /** `debut` au premier mot, `fin` quand c'est dit, ou tout de suite si la voix n'a pas pu arriver. */
-export function parler(id: string, o: { volume: number; place: number; micro: boolean; debut: () => void; fin: () => void }): void {
+let ici: { g: GainNode; p: StereoPannerNode } | null = null;
+let parlant: { d: Float32Array; sr: number; t0: number; crete: number } | null = null;
+/** De combien la bouche s'ouvre, là, maintenant : la force de la voix sur les 45 millièmes de seconde qu'on entend. */
+export function ouverture(): number { if (!parlant || !ctx || !source) return 0; const { d, sr, t0, crete } = parlant, i = Math.floor((ctx.currentTime - t0) * sr), n = Math.floor(sr * 0.045); if (i < 0 || i >= d.length) return 0; let e = 0, k = 0; for (let j = i; j < Math.min(d.length, i + n); j += 3) { e += d[j] * d[j]; k++; } return Math.min(1, Math.max(0, (Math.sqrt(e / Math.max(1, k)) / crete - 0.035) * 2.6)); }
+/** Celui qui parle a bougé, ou la caméra a tourné. */
+export function accorder(v: number, place: number): void { if (ici && ctx) { ici.g.gain.setTargetAtTime(v, ctx.currentTime, 0.12); ici.p.pan.setTargetAtTime(place, ctx.currentTime, 0.12); } }
+export function parler(id: string, o: { volume: number; place: number; micro: boolean; /** Sous une voûte : la voix revient. */ voute?: boolean; debut: () => void; fin: () => void }): void {
   const n = ++demande; if (!ctx || ctx.state !== 'running') { o.fin(); return; } const t0 = performance.now();
   void tampon(`voix:${id}`).then(() => {
     if (n !== demande) return; const b = tampons.get(`voix:${id}`); if (!b || !ctx || performance.now() - t0 > 2500) { o.fin(); return; }
-    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = b; g.gain.value = o.volume; p.pan.value = o.place; s.connect(g).connect(p).connect(o.micro ? porteVoix : bouche); source = s; baisser(0.5); o.debut();
-    s.onended = () => { if (source === s) { source = null; baisser(1); } if (n === demande) o.fin(); }; s.start();
+    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = b; g.gain.value = o.volume; p.pan.value = o.place; s.connect(g).connect(p).connect(o.micro ? porteVoix : bouche); source = s; ici = { g, p }; { const d = b.getChannelData(0); let c = 0; for (let i = 0; i < d.length; i += 7) c = Math.max(c, Math.abs(d[i])); parlant = { d, sr: b.sampleRate, t0: ctx.currentTime, crete: Math.max(0.05, c) }; } if (o.voute) p.connect(echo); baisser(0.5); o.debut();
+    s.onended = () => { if (source === s) { source = null; ici = null; parlant = null; baisser(1); } if (n === demande) o.fin(); }; s.start();
   });
 }
 const baisser = (v: number) => { if (ctx) monde.gain.setTargetAtTime(v, ctx.currentTime, v < 1 ? 0.08 : 0.4); };

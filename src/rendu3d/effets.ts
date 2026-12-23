@@ -1,8 +1,8 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, RingGeometry, ConeGeometry, ShaderMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, RingGeometry, ConeGeometry, ShaderMaterial, DoubleSide } from 'three';
 import { fbm } from './bruit';
 import { airs, avecBrume } from './ciel';
-import type { Parcours } from './parcours';
+import { Parcours, type Cuve } from './parcours';
 import type { Textures } from './terrain';
 import { lumiere } from './vegetation';
 
@@ -47,8 +47,38 @@ function onde(couleur: string, glace: boolean, courant: number) {
 }
 /** Ruisseau en travers du chemin. */
 export function ruisseau(p: Parcours, s: number, large: number, demi: number): Mesh {
-  const l = (u: number, v: number) => { const d = (v - 0.5) * 2 * demi, c = Math.sin(d * 0.35) * 0.9 * Math.min(1, Math.abs(d) / 4), w = large * (0.92 + 0.3 * fbm(d / 3, s, 2, 31)); return p.point(s + c + (u - 0.5) * w, d); };
-  const o = new Mesh(nappe(p, 8, 40, l, 0.035, (u, v) => adoucir((1 - Math.abs(2 * u - 1)) * 3.2) * adoucir((1 - Math.abs(2 * v - 1)) * 7)), onde('#2c4f4a', false, 1.5)); o.receiveShadow = true; o.renderOrder = 2; return o;
+  // L'eau suit la pente, un peu plus bas que les berges, et passe entre les galets du fond.
+  const NU = 14, NV = 90, P: number[] = [], F: number[] = [], I: number[] = [], q0 = p.point(s), co = Math.cos(q0.cap), si = Math.sin(q0.cap), en = (u: number, v: number) => ({ x: q0.x + u * si + v * co, z: q0.z + u * co - v * si }), berge = (v: number) => { const c = Parcours.fil(v), h = [-1, 1].map(k => { const w = en(c + k * (large * 0.5 + 0.75), v); return p.poser(w.x, w.z); }); return Math.min((h[0] + h[1]) / 2, Math.min(...h) + 0.06) - 0.13; };
+  const H = Array.from({ length: NV + 1 }, (_, j) => berge(((j / NV) * 2 - 1) * demi)), l = H.map((_, j) => { let t = 0, n = 0; for (let k = -3; k <= 3; k++) if (H[j + k] !== undefined) { t += H[j + k]; n++; } return t / n; }); for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const v = ((j / NV) * 2 - 1) * demi, w = en(Parcours.fil(v) + ((i / NU) * 2 - 1) * (large * 0.5 + 0.45), v); P.push(w.x, l[j], w.z); F.push(l[j] - p.poser(w.x, w.z)); if (i < NU && j < NV) { const o = j * (NU + 1) + i; I.push(o, o + 1, o + NU + 1, o + 1, o + NU + 2, o + NU + 1); } }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aFond', new BufferAttribute(new Float32Array(F), 1)); g.setIndex(I); g.computeVertexNormals(); const N = g.getAttribute('normal'); if (N.getY(0) < 0) for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i));
+  const pente = l[NV] - l[0] > 0 ? -1 : 1, m = new MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.16, envMapIntensity: 0.42, side: DoubleSide });
+  m.onBeforeCompile = z => { avecBrume(z); z.vertexShader = z.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFond;varying float vF;varying vec3 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aFond;vE=position;');
+    // Le courant étire les rides dans le sens de la pente ; l'écume se forme là où l'eau est mince.
+    z.fragmentShader = z.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vF;varying vec3 vE;uniform float uTemps;float hb(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float nb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hb(i),hb(i+vec2(1,0)),f.x),mix(hb(i+vec2(0,1)),hb(i+vec2(1,1)),f.x),f.y);}vec2 fil(vec3 e){vec2 k=e.xz-vec2(${q0.x.toFixed(3)},${q0.z.toFixed(3)});return vec2(k.x*${si.toFixed(5)}+k.y*${co.toFixed(5)},k.x*${co.toFixed(5)}-k.y*${si.toFixed(5)});}float cou(vec2 q){float t=uTemps*1.5*${pente.toFixed(1)};return nb(vec2(q.x*3.4,q.y*1.1-t))*.55+nb(vec2(q.x*8.+q.y,q.y*2.6-t*1.9))*.3+nb(vec2(q.x*17.,q.y*7.-t*3.))*.15;}`)
+      .replace('#include <map_fragment>', `vec2 q=fil(vE);float f=vF+.012*(cou(q)-.5);if(f<.0)discard;float c0=cou(q),ec=smoothstep(.7,.9,c0+.22*smoothstep(.1,.02,f));diffuseColor.rgb=mix(mix(vec3(.10,.13,.09),vec3(.025,.06,.055),smoothstep(.05,.3,f)),vec3(.62,.68,.69),ec*.6);diffuseColor.a=clamp(mix(.22,.72,smoothstep(0.,.28,f))+ec*.4,0.,.94);`)
+      .replace('#include <normal_fragment_maps>', '{vec2 q2=fil(vE);float h0=cou(q2),hx=cou(q2+vec2(.05,0.)),hy=cou(q2+vec2(0.,.05));normal=normalize(normal+(viewMatrix*vec4((h0-hx)*.55,0.,(h0-hy)*.55,0.)).xyz);}'); }; m.customProgramCacheKey = () => `ruisseau${q0.x}|${q0.z}`;
+  const o = new Mesh(g, m); o.receiveShadow = true; o.renderOrder = 2; return o;
+}
+/** L'eau d'une cuvette : plate, transparente au bord, turquoise au fond, avec le ressac sur la grève. `houle` : force des vagues. */
+export function bassin(p: Parcours, o: Cuve, peu: string, fond: string, houle: number): Mesh {
+  const N = 44, P: number[] = [], F: number[] = [], I: number[] = []; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const a = (2 * i) / N - 1, b = (2 * j) / N - 1, r = Math.max(Math.abs(a), Math.abs(b)), h = Math.hypot(a, b) || 1, u = (a * r * o.ru * 1.35) / h, v = (b * r * o.rd * 1.35) / h, x = o.x + u * o.si + v * o.c, z = o.z + u * o.c - v * o.si; P.push(x, o.niveau, z); F.push(r > 0.86 ? -1 : o.niveau - p.poser(x, z)); if (i < N && j < N) { const k = j * (N + 1) + i; I.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('aFond', new BufferAttribute(new Float32Array(F), 1)); g.setAttribute('normal', new BufferAttribute(new Float32Array(P.map((_, i) => (i % 3 === 1 ? 1 : 0))), 3)); g.setIndex(I);
+  const c = (h: string) => { const k = new Color(h); return `vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b.toFixed(4)})`; }, m = new MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 0.07, metalness: 0, envMapIntensity: 1.15, side: DoubleSide });
+  m.onBeforeCompile = s => { avecBrume(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aFond;varying float vF;varying vec3 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=aFond;vE=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vF;varying vec3 vE;uniform float uTemps;float hb(vec2 p){p=mod(p,289.);p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float nb(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hb(i),hb(i+vec2(1,0)),f.x),mix(hb(i+vec2(0,1)),hb(i+vec2(1,1)),f.x),f.y);}float hl(vec2 q){float t=uTemps;return nb(q*.8+vec2(t*.35,t*.2))*.6+nb(q*2.3-vec2(t*.5,-t*.3))*.28+nb(q*6.+vec2(t*.8,t*.6))*.12;}`)
+      .replace('#include <map_fragment>', `vec2 q=vE.xz;float flux=${(0.07 * houle).toFixed(3)}*sin(uTemps*.9+nb(q*.3)*3.),f=vF+flux;if(f<.0)discard;vec3 cm=mix(${c(peu)},${c(fond)},smoothstep(.25,1.5,f+.25*nb(q*.5)));
+        float a1=nb(q*1.7+uTemps*.25),a2=nb(q*1.7*mat2(.8,.6,-.6,.8)-uTemps*.21+5.),ca=pow(1.-abs(a1-a2),14.);cm+=ca*.16*smoothstep(1.3,.1,f);
+        float ec=(smoothstep(.075,.02,f)*.8+smoothstep(.04,.0,abs(f-.13-.05*sin(uTemps*.7+q.x)))*.4*${houle.toFixed(2)})*smoothstep(.3,.62,nb(q*5.+uTemps*.2)+.25*nb(q*14.));
+        diffuseColor.rgb=mix(cm,vec3(.93,.96,.97),clamp(ec,0.,1.));diffuseColor.a=clamp(mix(.12,.9,smoothstep(0.,.9,f))+ec*.7,0.,.96);`)
+      .replace('#include <normal_fragment_maps>', '{float h0=hl(vE.xz),hx=hl(vE.xz+vec2(.07,0.)),hz=hl(vE.xz+vec2(0.,.07));normal=normalize(normal+(viewMatrix*vec4((h0-hx)*1.3,0.,(h0-hz)*1.3,0.)).xyz);}'); };
+  m.customProgramCacheKey = () => `bassin${peu}${houle}`; const e = new Mesh(g, m); e.receiveShadow = true; e.renderOrder = 3; e.frustumCulled = false; return e;
+}
+/** La grève autour de l'eau : sable et petits galets, mouillés près du bord. */
+export function greve(p: Parcours, t: Textures, o: Cuve, teinte: [number, number, number]): Mesh {
+  const m = new MeshStandardMaterial({ map: t.sol_sentier, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }); m.color.setRGB(...teinte); m.onBeforeCompile = avecBrume; m.customProgramCacheKey = () => 'simple';
+  const lieu = (u: number, v: number) => { const r = 0.04 + u * 1.38, a = v * Math.PI * 2, x = Math.cos(a) * r * o.ru, y = Math.sin(a) * r * o.rd; return { x: o.x + x * o.si + y * o.c, z: o.z + x * o.c - y * o.si }; }, g = nappe(p, 26, 72, lieu, 0.02, (u, v) => { const w = lieu(u, v); return adoucir((1 - u + 0.12 * fbm(w.x / 1.4, w.z / 1.4, 3, 74)) * 5); }), P = g.getAttribute('position'), C = g.getAttribute('color');
+  for (let i = 0; i < P.count; i++) { const h = P.getY(i) - o.niveau, k = h < 0.02 ? 0.58 : 0.58 + 0.42 * adoucir((h - 0.02) / 0.12); C.setXYZW(i, k, k, k, C.getW(i)); }
+  const e = new Mesh(g, m); e.receiveShadow = true; e.renderOrder = 1; return e;
 }
 /** Étendue ronde : crique, flaque de mer, lac gelé. */
 export function etendue(p: Parcours, s: number, d: number, ru: number, rd: number, couleur: string, glace: boolean): Mesh {

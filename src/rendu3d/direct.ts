@@ -1,10 +1,13 @@
+import { reglages } from '../affichage/reglages';
 import { equipementDe, habiller } from '../affichage/tenue';
+import { DUREE } from '../affichage/voixTable';
 import { EVENEMENTS } from '../donnees/evenementsCourse';
 import { ALIMENTS } from '../donnees/materiel';
 import { longueurTotale, pente, type MoteurCourse } from '../simulation/course';
 import type { Course, Decisions, Meteo } from '../simulation/types';
 import { AMBIANCES, type Ambiance } from './ciel';
 import type { Allure } from './foulee';
+import { coutCourse } from '../simulation/physio';
 import type { Milieu, Troncon } from './parcours';
 import { paysDe, type Decor } from './decors';
 import { DUREES } from './gestes';
@@ -37,10 +40,14 @@ export { habiller };
 /** Sous cette distance, on y va en courant plutôt qu'en volant. */
 const SAUT = 70;
 /** Une réponse en train de se voir : la suite des pas, et l'endroit d'où on compte les distances. */
-interface Action { pas: Pas[]; i: number; t: number; ancre: number; neuf: boolean; plateau: Plateau }
+interface Action { pas: Pas[]; i: number; t: number; ancre: number; neuf: boolean; plateau: Plateau; /** Pas où la réponse se dit, et à quelle seconde. */ quand: [number, number]; dit: boolean; mot: boolean }
 /** Il boit ou il mange : le bruit attend que ça touche les lèvres. */
 const bouche = (q: Pas) => q.main?.[1] === 'bouche';
 /** Gestes pendant lesquels on avance. */
+/** À quel moment d'une action on parle : là où c'est écrit, sinon une fois arrêté, sinon avec le geste de la main, sinon tout de suite. */
+export function moment(pas: Pas[], immobile: (q: Pas) => boolean): [number, number] { let i = pas.findIndex(q => q.dit !== undefined && !q.mot); if (i >= 0) return [i, pas[i].dit!]; i = pas.findIndex(immobile); if (i < 0) i = pas.findIndex(q => q.main); return [Math.max(0, i), 0.3]; }
+/** Une réplique d'approche plus longue demande de partir de plus loin, pour qu'elle soit finie quand la question se pose. */
+export const annonce = (id: string): number => (reglages.voix ? DUREE[`ev.${id}.0`] ?? 0 : 0);
 const EN_MARCHE = new Set(['sauter', 'franchir', 'ramper', 'patin', 'accroupi', 'glisser', 'luge', 'boite']);
 interface Cible { pos: number; deb: number }
 
@@ -53,7 +60,7 @@ export class Direct {
   private suivante: { s: number; f: Fenetre | null; rendre: ReturnType<typeof tranche>; promesse: Promise<void> } | null = null; private clos = false; private joue = 0; /** Secondes de course avant la prochaine gorgée. */ private soif = 9;
   constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
   async charger(avance: (p: number, q: string) => void) {
-    const me = this.m.e.meteo, e = this.m.etat; this.monde.ambiance = lumiereDe(me, this.monde.decor); await this.monde.charger(habiller(this.m.e.coureur, this.m.e.sac), avance, e.d ? ELAN + e.d : undefined);
+    const me = this.m.e.meteo, e = this.m.etat; this.monde.ambiance = lumiereDe(me, this.monde.decor); for (const r of this.m.toutes()) this.monde.creuser(r.id, this.ou(r)); await this.monde.charger(habiller(this.m.e.coureur, this.m.e.sac), avance, e.d ? ELAN + e.d : undefined);
     this.monde.regler(this.monde.ambiance, me.pluie ? 1 : 0, 0.5 + me.vent / 30); this.charger_(); this.placer(); this.pret = true;
   }
   /** Ce qu'il porte se voit : une flasque se vide, un gel disparaît de sa poche. */
@@ -77,11 +84,20 @@ export class Direct {
   /** Secondes au kilomètre, là, maintenant ; en survol, la moyenne du tronçon parcouru. 0 : à l'arrêt. */
   get allure() { const v = this.vol; if (v) return (v.t1 - v.t0) / Math.max(0.02, (v.d1 - v.d0) / 1000); const x = this.action || this.arrive ? this.a.vitesse : this.m.etat.vitesse; return x > 0.35 ? 1000 / x : 0; }
 
+  private elan_(id: string) { const v = Math.min(5, Math.max(1.6, this.m.etat.vitesse || 2.5)); return Math.max(this.marge.rencontre, Math.min(48, v * (annonce(id) + 1.8) + 8)); }
+  /** La rencontre qui vient, et dans combien de secondes la question se posera. */
+  get approche(): { id: string; dans: number } | null { if (this.vol || this.m.demande) return null; let m: { id: string; dans: number } | null = null; for (const r of this.m.prochaines()) { const x = this.ou(r) - this.s; if (x > 0 && this.joues.has(r.id) && (!m || x < m.dans)) m = { id: r.id, dans: x }; } return m && { id: m.id, dans: this.duree_(m.dans) }; }
+  /** Le temps pour courir ces mètres-là : on ralentit quand ça monte, on accélère quand ça descend. */
+  private duree_(x: number): number { const p = this.monde.parcours, pe = (s: number) => Math.max(-0.12, Math.min(0.4, (p.lire(p.h, s + 3) - p.lire(p.h, s - 3)) / 6)), k0 = coutCourse(pe(this.s)), v = Math.max(0.6, this.a.vitesse); if (x > 140) return x / v; let t = 0; for (let u = 2; u < x + 2; u += 4) t += Math.min(4, x - u + 2) / Math.min(5.2, Math.max(0.6, v * Math.min(1.35, k0 / coutCourse(pe(this.s + u))))); return t; }
+  /** L'action en est au moment de parler. */ get dit() { return !!this.action?.dit; }
+  /** Quelqu'un est en train de répondre : on attend qu'il ait fini. */ echange: (() => boolean) | null = null;
+  /** Petits mots du coureur, à dire tout de suite. */ readonly mots: string[] = [];
+
   /** Le prochain moment à jouer : une étape, une rencontre ou l'arrivée. */
   private cible(): Cible {
     const l: Cible[] = [{ pos: this.m.total, deb: this.m.total - this.marge.fin }]; let d = 0;
     for (const x of this.m.e.course.sections) { if (d > this.d + 1) { l.push({ pos: d, deb: d - this.marge.section }); break; } d += x.longueur; }
-    for (const r of this.m.prochaines()) { const pos = this.ou(r) - ELAN; if (pos > this.d + 1) l.push({ pos, deb: pos - this.marge.rencontre }); }
+    for (const r of this.m.prochaines()) { const pos = this.ou(r) - ELAN; if (pos > this.d + 1) l.push({ pos, deb: pos - this.elan_(r.id) }); }
     return l.reduce((a, b) => (b.pos < a.pos ? b : a));
   }
   /** Construit d'avance le lieu suivant, quelques millisecondes par image. */
@@ -93,7 +109,7 @@ export class Direct {
   }
   /** Quitte ce moment pour le suivant. La simulation court jusque-là d'un trait ; si un imprévu survient en route, on se pose dessus. */
   partir(): boolean {
-    const m = this.m, e = m.etat; if (this.vol || this.action || m.demande || e.fini || e.abandon) return false; const c = this.cible(); if (c.deb - this.d < SAUT) return false;
+    const m = this.m, e = m.etat; if (this.vol || this.action || m.demande || e.fini || e.abandon || this.echange?.()) return false; const c = this.cible(); if (c.deb - this.d < SAUT) return false;
     const d0 = this.d, t0 = this.t; while (e.d < c.deb && !m.demande && !e.fini && !e.abandon) m.avancer(0.01);
     const d1 = Math.max(d0 + 1, m.demande ? Math.min(e.d - 12, c.deb) : c.deb), dist = d1 - d0;
     // Une question tout près : on y va en courant.
@@ -129,16 +145,19 @@ export class Direct {
     else { const id = d.cle.slice(3), c = EVENEMENTS[id].choix.find(x => x.id === choix), rate = !!c?.rate && m.messages.at(-1)?.texte === c.rate.effet.texte; P = this.monde.plateaux[id] ?? P; pas = ACTIONS[id]?.[choix]?.(P, rate) ?? []; }
     this.agir(pas, sR, P);
   }
-  private agir(pas: Pas[], ancre: number, plateau: Plateau) { this.cote = undefined; this.action = pas.length ? { pas, i: 0, t: 0, ancre, neuf: true, plateau } : null; }
+  private agir(pas: Pas[], ancre: number, plateau: Plateau) { this.cote = undefined; this.action = pas.length ? { pas, i: 0, t: 0, ancre, neuf: true, plateau, quand: moment(pas, q => this.immobile(q)), dit: false, mot: false } : null; }
   private immobile(q: Pas | undefined) { return !!q && q.a === undefined && (q.allure === 0 || (!!q.geste && !EN_MARCHE.has(q.geste) && q.allure === undefined)); }
   /** Déroule l'action en cours : vitesse, écart et geste du moment. */
   private derouler(w: number, base: number): { v: number; marche?: boolean; etat: Partial<Etat> } | null {
     const A = this.action; if (!A) return null; let q = A.pas[A.i];
-    if (A.neuf) { A.neuf = false; A.t = 0; q.fait?.(); if (q.son && !bouche(q)) this.monde.son(q.son); if (q.geste) this.monde.heros.refaire(); } A.t += w;
-    if (q.a !== undefined ? this.s >= A.ancre + q.a - 0.02 || A.t > 22 : A.t >= (q.dur ?? 0)) { A.i++; A.neuf = true; if (A.i >= A.pas.length) { this.action = null; this.cote = undefined; this.charger_(); this.jusque = Math.max(this.jusque, this.s - ELAN + this.marge.apres); return null; } if (q.d !== undefined) this.cote = q.d; q = A.pas[A.i]; if (A.pas[A.i - 1].geste !== q.geste) { /* le geste suivant s'enchaîne */ } return this.derouler(0, base); }
+    if (A.neuf) { A.neuf = false; A.mot = false; A.t = 0; q.fait?.(); if (q.son && !bouche(q) && !(q.son === 'bavarde' && this.echange?.())) this.monde.son(q.son); if (q.geste) this.monde.heros.refaire(); } A.t += w;
+    if (A.i > A.quand[0] || (A.i === A.quand[0] && A.t >= A.quand[1])) A.dit = true; if (q.mot && !A.mot && A.t >= (q.dit ?? 0.25)) { A.mot = true; this.mots.push(q.mot); }
+    // On ne repart pas au milieu d'une phrase.
+    if (A.i === A.quand[0] && q.a === undefined && A.t >= (q.dur ?? 0) && A.t < (q.dur ?? 0) + 14 && this.echange?.()) A.dit = true;
+    else if (q.a !== undefined ? this.s >= A.ancre + q.a - 0.02 || A.t > 22 : A.t >= (q.dur ?? 0)) { A.i++; A.neuf = true; if (A.i >= A.pas.length) { this.action = null; this.cote = undefined; this.charger_(); this.jusque = Math.max(this.jusque, this.s - ELAN + this.marge.apres); return null; } if (q.d !== undefined) this.cote = q.d; q = A.pas[A.i]; if (A.pas[A.i - 1].geste !== q.geste) { /* le geste suivant s'enchaîne */ } return this.derouler(0, base); }
     if (q.d !== undefined) this.cote = q.d; const stop = this.immobile(q), suivant = A.pas[A.i + 1]; let v = stop ? 0 : (q.allure ?? base * (q.v ?? 1)); if (q.a !== undefined && this.immobile(suivant)) v = Math.min(v, Math.sqrt(4.4 * Math.max(0, A.ancre + q.a - this.s)) + 0.25);
     const avant = q.a !== undefined ? A.ancre + q.a - this.s + this.a.vitesse * A.t : 0, duree = q.geste ? (q.a !== undefined ? (['sauter', 'franchir'].includes(q.geste) ? Math.max(0.35, avant / Math.max(0.8, q.allure ?? base)) : undefined) : DUREES[q.geste] ? Math.min(DUREES[q.geste]!, q.dur ?? 9) : undefined) : undefined;
-    return { v, marche: q.marche, etat: { d: this.cote, geste: q.geste && (!stop || this.a.vitesse < 0.45) ? q.geste : undefined, duree, vers: q.vers ? [A.ancre + q.vers[0], q.vers[1]] : q.avec && A.plateau.court[q.avec] ? [A.plateau.court[q.avec].s, A.plateau.court[q.avec].d] : undefined, cadre: q.cadre, main: q.main, tMain: A.t, dMain: q.dur, bruit: q.son, tape: q.tape, regard: q.regard, angle: q.angle, zoom: q.zoom, bas: q.bas } };
+    return { v, marche: q.marche, etat: { d: this.cote, geste: q.geste && (!stop || this.a.vitesse < 0.45) ? q.geste : undefined, duree, vers: q.vers ? [A.ancre + q.vers[0], q.vers[1]] : q.avec && A.plateau.court[q.avec] ? [A.plateau.court[q.avec].s, A.plateau.court[q.avec].d] : undefined, cadre: q.cadre, main: q.main, tMain: A.t, dMain: q.dur, bruit: q.son, tape: q.tape, regard: q.regard, angle: q.angle, zoom: q.zoom, bas: q.bas, siege: q.siege && [A.ancre + q.siege[0], q.siege[1]] } };
   }
 
   /** Une image. Fait avancer la simulation au rythme des mètres courus à l'écran. */
@@ -160,7 +179,7 @@ export class Direct {
       const retard = Math.max(0, e.d - this.d), but = arrive ? e.t : e.t - retard / Math.max(0.5, e.vitesse || 2); if (but > this.t) this.t = Math.min(but, this.t + w * o.rythme + (but - this.t) * (1 - Math.exp(-1.1 * w)));
       if (!e.fini && !m.demande && !this.action) {
         const c = this.cible(), bord = this.monde.fenetre?.zone ? this.monde.fenetre.s - ELAN + 105 : 1e9; if (c.deb - this.jusque < SAUT && c.pos + this.marge.apres < bord) this.jusque = Math.max(this.jusque, c.pos + this.marge.apres);
-        this.soif -= w; if (this.soif < 0 && e.eau > 120 && e.d > 60 && a.mains < 0.05 && pe < 0.12 && c.pos - this.d > 8 * a.vitesse + 8) { this.soif = 28 + 25 * Math.random(); this.agir(gorgee, this.s, new Plateau(this.monde, 'gorgee', this.s, this.s)); }
+        this.soif -= w; const ap = this.approche; if (this.soif < 0 && !(ap && ap.dans < annonce(ap.id) + 9) && !this.echange?.() && e.eau > 120 && e.d > 60 && a.mains < 0.05 && pe < 0.12 && c.pos - this.d > 8 * a.vitesse + 8) { this.soif = 28 + 25 * Math.random(); this.agir(gorgee, this.s, new Plateau(this.monde, 'gorgee', this.s, this.s)); }
         this.joue += dt; if (this.joue > 0.6) this.preparer(ELAN + c.deb, false);
         if (this.d >= this.jusque || this.d >= bord) { if (!this.partir() && this.d >= bord) this.jusque = this.d + this.marge.apres; }
       }

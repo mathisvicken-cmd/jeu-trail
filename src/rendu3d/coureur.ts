@@ -1,24 +1,31 @@
-import { Bone, Color, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SRGBColorSpace, Vector2, Vector3, type SkinnedMesh, type Texture } from 'three';
+import { machoire, MACHOIRE } from './machoire';
+import { Bone, Color, DoubleSide, Group, Matrix4, Mesh, MeshStandardMaterial, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector2, Vector3, type SkinnedMesh, type Texture } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { avecBrume } from './ciel';
-import { aliment, baton, casquette, Corps, equiper, type Equipement } from './equipement';
+import { aliment, casquette, Corps, equiper, type Equipement } from './equipement';
 import { Foulee, type Allure } from './foulee';
 import { DUREES, GESTES, type Geste } from './gestes';
-import { Repas, TENUES_MAIN, type Place } from './prises';
+import { Repas, TENUES_MAIN, type Bruit, type Place } from './prises';
 import type { Textures } from './terrain';
 import { TRAME } from './vegetation';
+import { Volume } from './volume';
+import { Batons } from './batons';
 
-export interface Allures { femme: boolean; peau: string; tenue: string; short: string; gilet: string; accent: string; chaussures: string; cheveux: string; coiffure: 'short02' | 'short04' | 'ponytail01' | 'afro01' | 'braid01' | 'bob01'; casquette: boolean; /** Couleur des chaussettes. */ chaussettes?: string; /** Dossard, pour les coureurs du peloton. */ dossard?: number }
+export interface Allures { femme: boolean; peau: string; tenue: string; short: string; gilet: string; accent: string; chaussures: string; cheveux: string; coiffure: 'short02' | 'short04' | 'ponytail01' | 'afro01' | 'braid01' | 'bob01'; casquette: boolean; /** Couleur des chaussettes. */ chaussettes?: string; /** Dossard, pour les coureurs du peloton. */ dossard?: number; /** Tenue de ville : pantalon et manches longues. */ pantalon?: string; manches?: string }
 const BRUIT = `float hb(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float nb(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hb(i),hb(i+vec3(1,0,0)),f.x),mix(hb(i+vec3(0,1,0)),hb(i+vec3(1,1,0)),f.x),f.y),mix(mix(hb(i+vec3(0,0,1)),hb(i+vec3(1,0,1)),f.x),mix(hb(i+vec3(0,1,1)),hb(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 
 /** Dans la neige, tout le monde porte une sous-couche longue, un collant et des gants. 0 ou 1, pour toute la scène. */
 export const hiver = { value: 0 };
+/** Le fond de la gorge, vu quand la bouche s'ouvre. */
+const GORGE = new SphereGeometry(1, 12, 8).scale(0.021, 0.019, 0.007);
 /** Un coureur habillé : corps, vêtements recolorés, foulée. `racine` se place au sol, +Z vers l'avant. */
 export class Coureur {
   readonly racine = new Group(); readonly foulee: Foulee; private sueur = { value: 0 }; private balance = { value: new Vector2() }; private ancien: { q: Map<Bone, Quaternion>; p: Vector3; reste: number } | null = null; private mode = '';
   /** 0 = invisible, 1 = là. Les coureurs apparaissent et disparaissent en fondu. */ readonly fondu = { value: 1 }; /** En deçà de cette distance, il s'efface devant l'objectif. */ readonly pres = { value: 2.1 }; private ombres: Mesh[] = [];
   private modele: Object3D; private corps: () => Corps; private porte: Object3D[] = []; private taille = 0.93; private fini: (m: Mesh) => void = () => {}; private objets: Partial<Record<'l' | 'r', Object3D>> = {}; private tMode = 0;
-  /** Veste enfilée : 0 non, 1 oui. */ readonly veste = { value: 0 }; private batons: { o: Group; c: 'l' | 'r'; bout: Vector3 | null; leve: number; de: Vector3 }[] | null = null;
+  /** Veste enfilée : 0 non, 1 oui. */ readonly veste = { value: 0 }; /** Bouche ouverte, de 0 à 1 : suit la voix. */ readonly bouche = { value: 0 }; private gorge: Mesh | null = null;
+  /** Ouvre la bouche, de 0 à 1. */ parler(v: number) { this.bouche.value = v; if (this.gorge) this.gorge.visible = v > 0.03; }
+  private batons: Batons | null = null;
   constructor(modele: Object3D, t: Textures, readonly look: Allures, public ombre = true) {
     const o = this.modele = clone(modele), femme = look.femme; this.racine.add(o); const c = (h: string) => new Color(h), accent = c(look.accent);
     // Les modèles allégés sont en coordonnées entières : cette matrice redonne la position au repos, en mètres.
@@ -50,9 +57,11 @@ export class Coureur {
     const simple = (p: ConstructorParameters<typeof MeshStandardMaterial>[0]) => { const m = new MeshStandardMaterial(p); m.onBeforeCompile = avecBrume; m.customProgramCacheKey = () => 'simple'; return m; };
     const joint = (n: string) => o.worldToLocal(o.getObjectByName(n)!.getWorldPosition(new Vector3()));
     // Veste : les bras gonflent d'un centimètre et prennent la couleur du tissu, du poignet à l'épaule.
-    const manches = (m: MeshStandardMaterial, maille: Mesh) => { const k = repos(maille), u = { uVeste: this.veste, uHiver: hiver, uRepos: { value: k }, uInverse: { value: k.clone().invert() }, uEpaule: { value: joint('upperarm_l') }, uCoude: { value: joint('lowerarm_l') }, uMain: { value: joint('hand_l') } };
-      m.onBeforeCompile = s => { avecBrume(s); Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uVeste,uHiver;uniform mat4 uRepos,uInverse;uniform vec3 uEpaule,uCoude,uMain;varying float vManche,vChaud;float seg(vec3 p,vec3 a,vec3 b,float d){vec3 v=b-a;float t=dot(p-a,v)/dot(v,v);return t>-.35-d&&t<1.02&&length(p-a-v*t)<.12?1.:0.;}').replace('#include <begin_vertex>', '#include <begin_vertex>\n{vec3 a=(uRepos*vec4(position,1.)).xyz;a.x=abs(a.x);vManche=max(seg(a,uEpaule,uCoude,0.),seg(a,uCoude,uMain,0.)*step(dot(a-uMain,uMain-uCoude),-.0045));float bras=max(vManche,step(-.0045,dot(a-uMain,uMain-uCoude))*step(distance(a,uMain),.24)*step(uMain.x-.06,a.x));float jambe=step(a.y,1.02)*step(a.x,.3)*(1.-step(uMain.x-.06,a.x));vChaud=max(bras,jambe);vec3 n=normalize((uRepos*vec4(normal,0.)).xyz);transformed+=(uInverse*vec4(n*max(.011*vManche*uVeste,uHiver*(.005*bras+.003*jambe*step(a.y,.55)*step(.16,a.y))),0.)).xyz;}'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uVeste,uHiver;varying float vManche,vChaud;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.027,.035),step(.5,vChaud)*uHiver);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.21,.56)*.9,step(.5,vManche)*uVeste);'); };
+    const manches = (m: MeshStandardMaterial, maille: Mesh) => { const k = repos(maille), B = machoire(maille.geometry, k, femme), u = { uBouche: this.bouche, uCharniere: { value: B.charniere }, uVeste: this.veste, uHiver: hiver, uPantalon: { value: new Color(look.pantalon ?? '#000') }, uManches: { value: new Color(look.manches ?? '#000') }, uVille: { value: new Vector2(look.pantalon ? 1 : 0, look.manches ? 1 : 0) }, uRepos: { value: k }, uInverse: { value: k.clone().invert() }, uEpaule: { value: joint('upperarm_l') }, uCoude: { value: joint('lowerarm_l') }, uMain: { value: joint('hand_l') } };
+      { const h = o.getObjectByName('head'); if (h) { const f = (this.gorge = new Mesh(GORGE, simple({ color: '#1c0a0a', roughness: 1, envMapIntensity: 0.1 }))); f.visible = false; f.position.copy(h.worldToLocal(o.localToWorld(B.fond.clone()))); f.scale.setScalar(1 / h.getWorldScale(new Vector3()).x); f.quaternion.copy(h.getWorldQuaternion(new Quaternion()).invert().multiply(o.getWorldQuaternion(new Quaternion()))); ajouts.push([h, f]); } }
+      m.onBeforeCompile = s => { avecBrume(s); Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MACHOIRE.tete + 'uniform float uVeste,uHiver;uniform vec2 uVille;uniform mat4 uRepos,uInverse;uniform vec3 uEpaule,uCoude,uMain;varying float vManche,vChaud,vJambe;float seg(vec3 p,vec3 a,vec3 b,float d){vec3 v=b-a;float t=dot(p-a,v)/dot(v,v);return t>-.35-d&&t<1.02&&length(p-a-v*t)<.12?1.:0.;}').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + MACHOIRE.corps + '{vec3 a=(uRepos*vec4(position,1.)).xyz;a.x=abs(a.x);vManche=max(seg(a,uEpaule,uCoude,0.),seg(a,uCoude,uMain,0.)*step(dot(a-uMain,uMain-uCoude),-.0045));float bras=max(vManche,step(-.0045,dot(a-uMain,uMain-uCoude))*step(distance(a,uMain),.24)*step(uMain.x-.06,a.x));float jambe=step(a.y,1.02)*step(a.x,.3)*(1.-step(uMain.x-.06,a.x));vChaud=max(bras,jambe);vJambe=jambe*step(.075,a.y);vec3 n=normalize((uRepos*vec4(normal,0.)).xyz);transformed+=(uInverse*vec4(n*max(max(.011*uVeste,.009*uVille.y)*vManche,max(uVille.x*jambe*step(.075,a.y)*(.012+.016*smoothstep(.5,.1,a.y)),uHiver*(.005*bras+.003*jambe*step(a.y,.55)*step(.16,a.y)))),0.)).xyz;}'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDedans;uniform float uVeste,uHiver;uniform vec2 uVille;uniform vec3 uPantalon,uManches;varying float vManche,vChaud,vJambe;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),vec3(.16,.05,.05),step(.5,vDedans));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.027,.035),step(.5,vChaud)*uHiver);diffuseColor.rgb=mix(diffuseColor.rgb,uPantalon,step(.5,vJambe)*uVille.x);diffuseColor.rgb=mix(diffuseColor.rgb,uManches,step(.5,vManche)*(1.-step(.02,vJambe))*uVille.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.21,.56)*.9,step(.5,vManche)*uVeste);'); };
       m.customProgramCacheKey = () => 'peau'; return m; };
+    const ajouts: [Object3D, Mesh][] = [];
     o.traverse(x => {
       const m = x as Mesh; if (!m.isMesh) return; const n = m.name; m.frustumCulled = false; m.castShadow = ombre; m.receiveShadow = ombre;
       if (n.startsWith('cheveux_')) { m.visible = n === 'cheveux_' + look.coiffure; if (!m.visible) return; m.material = cheveux(n, m); return; }
@@ -67,14 +76,15 @@ export class Coureur {
         s.customProgramCacheKey = () => 'chaussure'; m.material = s;
       } else m.material = tissu(n === 'haut' ? look.tenue : n === 'short' ? look.short : n === 'gilet' ? look.gilet : look.chaussettes ?? '#e9e7e1', n, m);
     });
+    for (const [h, f] of ajouts) h.add(f);
     this.fini = m => {
       const a = m.material as MeshStandardMaterial, avant = a.onBeforeCompile;
       a.onBeforeCompile = (s, q) => { avant.call(a, s, q); s.uniforms.uFondu = this.fondu; s.uniforms.uPres = this.pres; s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uFondu,uPres;${TRAME}\nvoid main() {`).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif(uFondu<.999&&trame()>=uFondu)discard;{float dO=length(vBrume);if(dO<2.1&&trame()>smoothstep(uPres*.48,uPres,dO))discard;}'); };
     };
-    const mailles: { maille: Mesh; repos: Matrix4 }[] = []; o.traverse(x => { const m = x as Mesh; if (!m.isMesh) return; if (['haut', 'short'].includes(m.name) || (m.name === 'gilet' && m.visible)) mailles.push({ maille: m, repos: repos(m) }); if (m.visible && m.castShadow) this.ombres.push(m); this.fini(m); });
+    const mailles: { maille: Mesh; repos: Matrix4 }[] = [], tronc: typeof mailles = []; o.traverse(x => { const m = x as Mesh; if (!m.isMesh) return; if (['haut', 'short', 'peau'].includes(m.name) || (m.name === 'gilet' && m.visible)) tronc.push({ maille: m, repos: repos(m) }); if (['haut', 'short'].includes(m.name) || (m.name === 'gilet' && m.visible)) mailles.push({ maille: m, repos: repos(m) }); if (m.visible && m.castShadow) this.ombres.push(m); this.fini(m); });
     this.taille = joint('thigh_l').y; let co: Corps | null = null; const cle = (femme ? 'f' : 'm') + modele.id + (look.gilet ? 'g' : ''); this.corps = () => (co ??= CORPS.get(cle) ?? (() => { const c = Corps.lire(mailles); CORPS.set(cle, c); return c; })());
     if (look.casquette) { const T = TETES.get(cle) ?? sommet(o, repos); TETES.set(cle, T); bord.value.set(T.haut, T.z, 0); const q = casquette(T, look.accent); o.add(q); q.updateMatrixWorld(true); o.getObjectByName('head')!.attach(q); this.habiller(q); q.traverse(x => { if ((x as Mesh).isMesh && ombre) this.ombres.push(x as Mesh); }); }
-    unSquelette(o); this.foulee = new Foulee(o); if (femme) this.foulee.bec.set(0, -0.025, 0.099);
+    unSquelette(o); this.foulee = new Foulee(o); { let v = VOLUMES.get(cle); if (!v) VOLUMES.set(cle, (v = new Volume(tronc, joint))); this.foulee.volume = v; } if (femme) this.foulee.bec.set(0, -0.025, 0.099);
     if (look.dossard) this.equiper({ eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: true, dossard: look.dossard }, true);
     // La foulée travaille dans le repère de `racine`.
     o.position.set(0, 0, 0);
@@ -105,7 +115,7 @@ export class Coureur {
   private vers = { l: false, r: false }; /** Ce qu'il est en train de boire ou de manger. */ private repas: Repas | null = null; private tRepas = 0;
   get occupeBouche() { return !!this.repas; }
   /** Va chercher l'objet, le porte à la bouche, le range. `T` : secondes depuis le début, sur `D`. */
-  consommer(c: 'l' | 'r', quoi: string, T: number, D: number, surLevres: () => void) {
+  consommer(c: 'l' | 'r', quoi: string, T: number, D: number, surLevres: (quoi: Bruit) => void) {
     if (!this.repas || this.repas.quoi !== quoi || this.repas.c !== c || T < this.tRepas - 0.2) {
       this.finirRepas(); const x = c === 'l' ? 1 : -1, l = this.porte.filter(o => o.userData.id === quoi), R = this.foulee.racine, p = (o: Object3D) => R.worldToLocal(o.getWorldPosition(new Vector3())), range = l.sort((a, b) => p(b).x * x - p(a).x * x)[0], poche = !range && ['gourde', 'gel', 'compote', 'barre'].includes(quoi), t = TENUES_MAIN[quoi], e = this.foulee.echelle;
       const place = (): Place | null => {
@@ -119,21 +129,14 @@ export class Coureur {
   private range: Object3D | null = null;
   finirRepas() { const r = this.repas; if (!r) return; this.repas = null; this.foulee.avantBras = null; this.foulee.leve = 0; if (this.objets[r.c]) this.tenir(r.c, null); if (this.range) this.range.visible = true; this.range = null; this.vers.l = this.vers.r = false; }
   private brasse(dt: number) { for (const c of ['l', 'r'] as const) { const b = this.foulee.bras[c]; if (this.repas?.c === c) continue; b.poids = Math.min(1, Math.max(0, b.poids + (this.vers[c] ? 2.6 : -2.4) * dt)); } }
-  /** Bâtons en main dans la montée : chaque pointe reste plantée pendant que le corps avance, puis repart devant. */
-  sortirBatons(oui: boolean) { if (oui === !!this.batons) return; if (this.batons) { for (const b of this.batons) b.o.removeFromParent(); this.batons = null; return; } this.batons = (['l', 'r'] as const).map(c => { const o = baton(); this.habiller(o); this.racine.parent?.add(o); return { o, c, bout: null, leve: 0, de: new Vector3() }; }); }
-  private planter(dt: number) {
-    if (!this.batons) return; const R = this.foulee.racine, av = new Vector3(Math.sin(R.rotation.y), 0, Math.cos(R.rotation.y));
-    for (const b of this.batons) {
-      const m = R.getObjectByName('middle_01_' + b.c)!.getWorldPosition(new Vector3()), sol = (v: Vector3) => { v.y = this.foulee.sol(v.x, v.z); return v; }, but = sol(m.clone().addScaledVector(av, 0.1)); b.bout ??= but.clone();
-      const k = b.bout.clone().sub(m).dot(av); if (b.leve <= 0 && k < -0.5) { b.leve = 0.34; b.de.copy(b.bout); } let t = b.bout; if (b.leve > 0) { b.leve -= dt; const u = 1 - Math.max(0, b.leve) / 0.34; t = b.bout.copy(b.de).lerp(but, u); t.y += 0.12 * Math.sin(u * Math.PI); }
-      b.o.position.copy(m); b.o.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), t.clone().sub(m).normalize());
-    }
-  }
+  /** Bâtons en main dans la montée. */
+  sortirBatons(oui: boolean) { if (oui === !!this.batons) return; if (this.batons) { this.batons.ranger(); this.batons = null; return; } this.batons = new Batons(this.foulee, x => this.habiller(x), () => (this.repas ? this.repas.c : this.vers.l || this.objets.l ? 'l' : this.vers.r || this.objets.r ? 'r' : null)); }
   /** Reprend le geste du début, même si c'est encore le même. */
   refaire() { this.tMode = 0; }
   /** Joue un geste. `t` : secondes depuis le début ; rend vrai quand il est fini. */
   gester(nom: Geste, dt: number, duree = DUREES[nom] ?? 1e9): boolean {
-    if (this.mode !== nom) this.tMode = 0; this.tMode += dt; const t = this.tMode, u = Math.min(1, t / duree); this.brasse(dt); this.geste(nom, dt, () => this.foulee.posture(GESTES[nom](t, u))); this.balance.value.set(0, -0.03); this.planter(dt); return u >= 1;
+    this.batons?.cacher(true);
+    if (this.mode !== nom) this.tMode = 0; this.tMode += dt; const t = this.tMode, u = Math.min(1, t / duree); this.brasse(dt); this.geste(nom, dt, () => this.foulee.posture(GESTES[nom](t, u))); this.balance.value.set(0, -0.03); return u >= 1;
   }
   /** Change de geste sans à-coup : on part de la pose affichée et on glisse vers la nouvelle. */
   private geste(nom: string, dt: number, poser: () => void) {
@@ -143,15 +146,15 @@ export class Coureur {
     for (const o of os) { const q = a.q.get(o); if (q) o.quaternion.slerp(q, t); } b.position.lerp(a.p, t);
   }
   avancer(dt: number, a: Allure) {
-    this.sueur.value = Math.min(1, a.fatigue * 1.2); const f = this.foulee; this.brasse(dt); this.geste('court', dt, () => f.avancer(dt, a));
-    const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2)); this.planter(dt);
+    this.sueur.value = Math.min(1, a.fatigue * 1.2); const f = this.foulee; this.brasse(dt); this.batons?.preparer(dt, a); this.geste('court', dt, () => f.avancer(dt, a)); this.batons?.suivre();
+    const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2));
   }
-  debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.geste('debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.planter(dt); }
+  debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.batons?.preparer(dt, null); this.geste('debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.batons?.suivre(); }
   /** Plié en deux, mains sur les cuisses. */
-  plie(dt: number) { this.geste('plie', dt, () => this.foulee.pose(0.3, { course: 0, vitesse: 0.4, pente: 0.12, fatigue: 1, mains: 1 }, 0.12)); this.balance.value.set(0, 0); }
+  plie(dt: number) { this.tMode += dt; this.geste('plie', dt, () => this.foulee.posture(GESTES.souffler(this.tMode, 0))); this.balance.value.set(0, 0); }
 }
 
-const CORPS = new Map<string, Corps>();
+const CORPS = new Map<string, Corps>(), VOLUMES = new Map<string, Volume>();
 type Tete = { haut: number; large: number; long: number; z: number }; const TETES = new Map<string, Tete>();
 /** Mesure le crâne sous la casquette : hauteur, demi-largeur, demi-longueur, milieu. */
 function sommet(o: Object3D, repos: (m: Mesh) => Matrix4): Tete {

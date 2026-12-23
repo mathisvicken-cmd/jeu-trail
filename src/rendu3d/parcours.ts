@@ -2,6 +2,7 @@ import { bruit, cretes, doux, fbm, hasard, melanger } from './bruit';
 import type { Decor } from './decors';
 export type Milieu = 'village' | 'foret' | 'pierrier' | 'alpage' | 'crete';
 export interface Troncon { longueur: number; /** Pente constante, ou fonction de la distance dans le tronçon. */ pente: number | ((x: number) => number); milieu: Milieu; virages: number }
+export interface Cuve { nom: string; s: number; x: number; z: number; c: number; si: number; /** Écart au sentier, demi-longueur, demi-largeur. */ d: number; ru: number; rd: number; /** Niveau de l'eau sous le sentier, profondeur, largeur du raccord avec le terrain. */ sous: number; prof: number; marge: number; /** Hauteur de la paroi du côté opposé au sentier. */ mur?: number; niveau: number }
 const PAS = 1;
 /**
  * Un sentier et la montagne autour. Tout vient de `sol(x, z)` : le maillage, les arbres et les pieds du coureur
@@ -87,6 +88,25 @@ export class Parcours {
   /** Hauteur où poser un pied, une touffe, un rocher : celle du sol affiché. */
   /** Endroits dégagés par une rencontre : ovales le long du sentier. */
   readonly vides: { x: number; z: number; c: number; si: number; ru: number; rd: number; s: number }[] = [];
+  /** Cuvettes creusées pour une rencontre : une crique, un lac. L'eau y est de niveau, le terrain descend dedans. */
+  readonly cuves: Cuve[] = [];
+  creuser(nom: string, s: number, o: { d: number; ru: number; rd: number; sous: number; prof: number; marge: number; mur?: number }): void { if (this.cuves.some(c => c.nom === nom && Math.abs(c.s - s) < 1)) return; const q = this.point(s, o.d); this.cuves.push({ ...o, nom, s, x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap), niveau: this.lire(this.h, s) - o.sous }); }
+  /** Lits de ruisseau qui coupent le sentier : un petit ravin qui suit la pente du terrain. */
+  readonly lits: { nom: string; s: number; x: number; z: number; c: number; si: number; large: number; demi: number; prof: number }[] = [];
+  raviner(nom: string, s: number, large: number, demi: number, prof = 0.42): void { if (this.lits.some(l => l.nom === nom && Math.abs(l.s - s) < 1)) return; const q = this.point(s); this.lits.push({ nom, s, x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap), large, demi, prof }); }
+  /** Écart au fil de l'eau, dans le repère d'un lit : le long du sentier, puis en travers. */
+  static fil(d: number): number { return Math.sin(d * 0.35) * 0.9 * Math.min(1, Math.abs(d) / 4); }
+  /** De combien le terrain est creusé ici. */
+  ravin(px: number, pz: number): number { let k = 0; for (const o of this.lits) { const ex = px - o.x, ez = pz - o.z; if (ex * ex + ez * ez > (o.demi + 4) ** 2) continue; const v = ex * o.c - ez * o.si, u = ex * o.si + ez * o.c - Parcours.fil(v), l = o.large * (0.5 + 0.1 * fbm(v / 2, o.s, 2, 31)), t = Math.abs(u) - l + 0.12 * fbm(px / 1.1, pz / 1.1, 2, 74); k = Math.max(k, o.prof * doux(0.42, -0.5, t) * doux(o.demi + 1.5, o.demi - 2.5, Math.abs(v)) * (0.86 + 0.28 * fbm(px / 0.8, pz / 0.8, 2, 75))); } return k; }
+  private cuvette(px: number, pz: number, y: number): number {
+    for (const o of this.cuves) {
+      const ex = px - o.x, ez = pz - o.z, m = Math.min(o.ru, o.rd), g = Math.max(o.ru, o.rd) + o.marge + (o.mur ? 9 : 4); if (ex * ex + ez * ez > g * g) continue;
+      const u = (ex * o.si + ez * o.c) / o.ru, v = (ex * o.c - ez * o.si) / o.rd, t = (Math.hypot(u, v) - 1 + 0.1 * fbm(px / 3.1, pz / 3.1, 2, 71)) * m; if (t > o.marge + (o.mur ? 7 : 2)) continue;
+      const w = t < 0 ? o.niveau - o.prof * doux(0, m * 0.75, -t) : o.niveau + 0.16 * t; const b = w + 0.05 * fbm(px / 1.3, pz / 1.3, 2, 72); y = melanger(b, y, y < b ? doux(1.4, o.marge + 1.8, t) : doux(0, o.marge, t));
+      // La paroi : elle s'élève derrière l'eau, s'éboule sur les côtés, et rejoint le relief.
+      if (o.mur) { const f = doux(-0.15, 0.55, (v * Math.sign(o.d)) / Math.max(0.2, Math.hypot(u, v))), h = o.niveau + o.mur * (0.75 + 0.5 * fbm(px / 2.6, pz / 2.6, 3, 73)) * doux(0.1, 2.1, t); y = Math.max(y, melanger(y, h, f * doux(6.8, 3.6, t))); }
+    } return y;
+  }
   noye(x: number, z: number): boolean { for (const o of this.vides) { const ex = x - o.x, ez = z - o.z, u = (ex * o.si + ez * o.c) / o.ru, v = (ex * o.c - ez * o.si) / o.rd; if (u * u + v * v < 1) return true; } return false; }
   poser(px: number, pz: number): number { return this.surface ? this.surface(px, pz) : this.sol(px, pz); }
   private cote(px: number, pz: number, j: number) { return (px - this.x[j]) * Math.cos(this.cap[j]) - (pz - this.z[j]) * Math.sin(this.cap[j]) > 0 ? 1 : -1; }
@@ -117,6 +137,7 @@ export class Parcours {
       if (this.mer?.ouvert) { const j = Math.min(this.n - 1, Math.max(0, Math.round(p.s))), k = doux(34 + 14 * fbm(px / 40, pz / 40, 3, 85), 74 + 26 * fbm(px / 60, pz / 60, 3, 86), E) * this.large_(px, pz, Math.hypot(this.x[j], this.z[j]) - 30); if (k > 0) y = melanger(y, this.niveau - 24, k); } }
     else if (e > 165) y = melanger(y, this.montagne(px, pz) - 7, doux(165, 380, e + 60 * fbm(px / 90, pz / 90, 3, 44)));
     // Le sentier lui-même : légèrement creusé, jamais tout à fait plat.
+    if (this.cuves.length) y = this.cuvette(px, pz, y); if (this.lits.length) y -= this.ravin(px, pz);
     return y - 0.05 * (1 - bord) * (1 - e * e * 0.3) + 0.022 * bruit(px * 1.7, pz * 1.7, 50) + 0.03 * bruit(px * 0.6, pz * 0.6, 51);
   }
   /** Distance au sentier, approchée et rapide. */

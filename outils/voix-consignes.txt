@@ -1,0 +1,188 @@
+depart.1|amused, warming up the crowd at the start line, relaxed, loud
+depart.2|calls out to the runners, then raises his voice pretending to be offended, shouting playfully
+depart.3|complicit, joking, fast pace, chuckling
+parti.1|race countdown shouted into the microphone, intensity rising with every number, explosive finish
+parti.2|race countdown shouted into the microphone, intensity rising with every number, explosive finish
+arrivee.1|very enthusiastic, shouting into the microphone, asks the crowd for noise
+arrivee.2|very enthusiastic, warm, proud, loud
+arrivee.record|cannot believe it, yelling with joy, voice breaking with excitement
+arrivee.rate|slightly disappointed, then sincerely admiring, softer
+dernier|spots someone far away, suspense slowly building, then launches the crowd shouting
+public.1|shouted encouragement, sincere, rhythmic
+public.2|shouted encouragement, very energetic
+public.3|shouted cheerfully, then a small embarrassed aside in a lower voice
+public.4|shouted while laughing
+public.5|admiring, sincere, loud
+public.6|shouting, overexcited child
+public.7|grumbling mischievously, slow
+public.8|worried and kind
+peloton.1|warns while overtaking, out of breath, polite
+peloton.2|warns while overtaking, smiling, out of breath
+peloton.3|exhales heavily first, complicit, tired
+peloton.4|tired but supportive, out of breath
+peloton.5|out of breath, worried question
+peloton.6|admiring, out of breath, natural
+ravito.1|calls the runners over, jovial, keeps the best for last with pride
+ravito.2|motherly, energetic, teasing
+ravito.3|complicit, lowers her voice at the end like a secret
+ravito.boire|kind, quiet, soft, unhurried
+ravito.banc|protests strongly, then gives in with a smile
+moi.doux|mutters calmly to oneself while running, low volume, soothing
+moi.moyen|mutters to oneself while running, satisfied, low volume
+moi.fort|psyching oneself up, determined, short of breath, energetic
+moi.montee|mutters to oneself in a very steep climb, extremely out of breath, breathing between words
+moi.descente|mutters to oneself, very focused, in a downhill, rhythmic, low volume
+moi.creux|exhausted, empty, voice dropping, long sigh
+moi.creux2|discouraged, bitter little laugh, out of breath
+moi.remonte|first disbelieving and quiet, then happier and happier
+moi.fin|discovers the finish line, emotion rising, voice almost breaking, then shouts
+moi.bien|pleasantly surprised, smiling, while running
+moi.mal|wincing in pain, sore thighs, teeth clenched
+moi.manger|low voice, reasonable, talking to oneself while running
+moi.merci|grateful, out of breath, while running off, warm
+moi.chute|just fell, startled and shaken, then reassures oneself, exhaling
+moi.soif|low voice, dry mouth, tired
+moi.ouf|big sigh of relief, then calm
+ev.bouchon.0|resigned and dryly funny, stuck in a queue
+ev.bouchon.talus|protests while laughing, loud
+ev.bouchon.attendre|calm, complicit, low voice
+ev.enfants.0|shouting, overexcited, impatient child
+ev.enfants.taper|mad with joy, shouting
+ev.enfants.passer|disappointed, small sad voice, quiet
+ev.rival.0|show-off, big smile, hardly out of breath
+ev.rival.suivre|delighted by the challenge, accelerating, laughing
+ev.rival.laisser|calm, self-confident, out of breath
+ev.rival.laisser.b|shouts while running away, cheerful
+ev.compagnon.0|happy to be caught up, complicit, slightly out of breath, smiling
+ev.compagnon.ensemble|amused, out of breath
+ev.compagnon.ensemble.b|tells a joke while jogging, takes her time, builds the suspense, then bursts out laughing at the punchline
+ev.compagnon.ensemble.c|laughing despite oneself, out of breath, mock dismay
+ev.compagnon.seul|kind, a little sorry, out of breath
+ev.compagnon.seul.b|shouts from behind, playful
+ev.raccourci.couper.rate|dry, blasé, used to it, first calls out loudly
+ev.raccourci.couper.rate.b|sheepish, in bad faith, small voice
+ev.balise.verifier|shouts from far away to other runners, urgent then clear
+ev.balise.verifier.b|relieved, laughing, out of breath
+ev.balise.suivre.rate|doubtful, a bit worried, hesitating
+ev.cloche.0|shouting with his cracked old voice, very joyful
+ev.cloche.relancer|exulting, shouting, cracked old voice
+ev.cloche.tete|approving, warm, cracked old voice
+ev.blesse.0|in a lot of pain, pretending not to be, teeth clenched, moaning first
+ev.blesse.rester|calm, reassuring, out of breath, gentle
+ev.blesse.rester.b|touched, in pain, exhaling, small laugh
+ev.blesse.rester.c|soft, sincere, tender
+ev.blesse.signaler|in a hurry but caring
+ev.blesse.signaler.b|joking despite the pain, tight voice
+ev.blesse.passer|tight voice, lying badly, in pain
+ev.soif.0|embarrassed, dry mouth, tired, hesitating
+ev.soif.donner|generous, simple, insisting warmly
+ev.soif.donner.b|immense relief, sincere, sighing
+ev.soif.refuser|uneasy, sorry, quiet
+ev.soif.refuser.b|disappointed but hiding it, polite
+ev.ananas.0|drained, pitiful smile, very out of breath, self-mocking
+ev.ananas.encourager|encouraging, out of breath, firm and kind
+ev.ananas.encourager.b|gets moving again, breathing heavily, grateful
+ev.ananas.doubler|good loser, exhausted, shouts at the end
+ev.ines.0|screaming with joy, jumping up and down, overwhelmed with love
+ev.ines.bras|tender, moved, then bursts out laughing, then hurries him
+ev.ines.bras.b|moved, breathless, smiling, soft
+ev.ines.signe|shouting while laughing
+ev.debutant.0|in agony, comical, gasping for air between words
+ev.debutant.conseil|kind, giving a tip like a secret, casual
+ev.debutant.conseil.b|cannot believe it, immense relief
+ev.debutant.sourire|fake enthusiasm, lying with a big smile
+ev.debutant.sourire.b|naive, delighted, energetic
+ev.chien.rendre|shouts after his dog, then thanks, embarrassed, softer
+ev.chien.suivre|shouts far away after his dog, then gets discouraged
+ev.batonscoup.dire|firm but polite, out of breath, slightly annoyed
+ev.batonscoup.dire.b|confused, sincerely sorry, quick
+ev.photographe.0|directing the runners by shouting, playful, theatrical
+ev.photographe.courir|enthusiastic, theatrical, loud
+ev.photographe.marcher|teasing, a small hesitation before the last word
+ev.genoupierre.0|screaming a warning, real emergency, maximum urgency
+ev.genoupierre.abri|shouting from far away, worried
+ev.brume.attendre|calls out in the fog, not reassured, voice stretched
+ev.brume.attendre.b|relieved, coming closer, out of breath
+ev.veste2.0|shivering, teeth chattering, weak trembling voice
+ev.veste2.preter|firm and kind, insisting
+ev.veste2.preter.b|shivering, very touched, weak trembling voice
+ev.veste2.lever|reassuring, energetic, taking charge
+ev.veste2.lever.b|teeth chattering, hanging on, trembling voice
+ev.veste2.prevenir|in a hurry, caring, louder at the end
+ev.vaches.attendre|deadpan, amused, mock politeness to a cow
+ev.vaches.parler|very polite, talking seriously to a cow, hesitating
+ev.train.0|calm, welcoming, while running
+ev.train.monter|happy, out of breath, short
+ev.train.seul|polite, out of breath
+ev.verre.0|kindly calling the runners, tender
+ev.verre.tarte|proud of herself, mischievous
+ev.verre.tarte.b|mouth full, delighted by the taste, moaning with pleasure
+ev.verre.merci|smiling, shouting while passing by
+ev.micro.0|warming up the crowd on the microphone, loud, playful
+ev.duel.0|teasing, out of breath, smiling
+ev.duel.main|moved, out of breath, warm
+ev.duel.main.b|voice trembling, laughing and crying at once
+ev.duel.coller.rate|triumphant shout, then fair-play, breathless
+ev.filets.0|slow, deadpan, grumpy but amused
+ev.filets.sauter|appreciating like a connoisseur, trying not to show it, slow
+ev.filets.sauter.rate|bursts out laughing, loud
+ev.filets.aider|teaching slowly step by step, then teasing
+ev.chatport.caresser|tender, low voice, talking to a cat
+ev.chevres.0|placid, absolutely not in a hurry
+ev.chevres.belier|laughing uncontrollably, shouting
+ev.chevres.attendre|placid, satisfied
+ev.crique.tremper|gasps from the cold water, then a long sigh of pleasure
+ev.mariage.0|bossy and rushed, shouting, then surprised
+ev.mariage.photo|loud whisper, puzzled
+ev.vigneron.0|calling out, generous, singing accent
+ev.vigneron.gouter|mouth full, delighted by the taste
+ev.vigneron.gouter.b|laughing, proud
+ev.vigneron.merci|shouting, bon vivant, cheerful
+ev.tambours.danser|shouting over the drums, laughing
+ev.cochon.raccrocher|negotiating with a pig, patient, amused, coaxing
+ev.grondement.arreter|worried, low voice, freezing on the spot
+ev.fumerolle.traverser.rate|disgusted, coughing, holding breath
+ev.sismo.0|panicked, passionate, fast
+ev.sismo.sauter|overexcited, delighted, shouting
+ev.sismo.doucement|whispering, relieved
+ev.tunnel.crier|shouting loud and long to hear the echo, amused
+ev.sable.bottes|yelling with joy while running down a slope
+ev.mangue.0|market seller, confident child, shouting
+ev.mangue.prendre|mouth full, delighted, complicit
+ev.mangue.prendre.b|very proud, calm child
+ev.mangue.merci|blasé, disappointed child
+ev.boules.0|whispers like a conspirator, then yells
+ev.boules.repondre|outraged and laughing hard
+ev.boules.encaisser|exulting, shouting child
+ev.traineau.0|screaming, urgent, over the noise
+ev.traineau.ecarter|shouting while passing by, joyful
+ev.skieurs.0|very serious, categorical
+ev.skieurs.trace|nitpicking, suspicious
+ev.skieurs.trace.b|scandalized, comical, raising his voice
+ev.skieurs.poudreuse|overtaking, laughing, out of breath, loud
+ev.igloo.0|quiet, as if it were perfectly normal
+ev.igloo.the|soft, then complicit
+ev.igloo.the.b|surprised by the alcohol, slightly choked voice, amused
+ev.igloo.merci|quiet, peaceful
+ev.glisse.0|very serious and excited child
+ev.glisse.luge|screaming with joy and fear, sliding down a slope
+ev.glisse.luge.b|shouting from far away, laughing hard
+ev.glisse.fesses|panicking, faster and faster, then yelling with joy
+ev.renard.regarder|whispering, in awe
+ev.arbre.sauter.rate|just banged a shin, hopping in pain, loud
+ev.vue.regarder|exhales, in awe, moved, low voice
+ev.caillou.enlever|incredulous, looking at a tiny pebble
+ev.crampe.etirer|stretching a cramp, wincing in pain, then it slowly relaxes, sighing
+ev.isard.monter|out of breath, talking to a wild goat, envious, soft
+vie.anniversaire|teasing but firm
+vie.discussion|sad, soft, without anger
+vie.lambert|polite, in a hurry
+vie.lambert2|falsely flattering
+vie.karim|lying with a smile
+vie.odile|dry, then almost kind
+vie.rameur|hopeful, mischievous
+vie.bruno|mocking, sneering, laughing
+vie.bruno2|worried, negotiating
+vie.demenagement|coaxing, preparing a trap
+vie.stage|enthusiastic, tempting
+vie.recadrage|cold, slightly worried

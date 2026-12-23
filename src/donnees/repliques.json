@@ -1,860 +1,1252 @@
 {
-"depart.1": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Mesdames, messieurs, les coureurs sont sous l’arche ! Faites du bruit !"
-},
-"depart.2": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Vous êtes prêts ? J’ai rien entendu ! Vous êtes prêts ?"
-},
-"depart.3": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Dernière minute pour refaire son lacet, mesdames et messieurs !"
-},
-"arrivee.1": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Et voilà ! Encore un dossard qui passe l’arche ! On l’applaudit très fort !"
-},
-"arrivee.2": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Quelle arrivée ! Regardez-moi ce sourire ! Bravo, bravo, bravo !"
-},
-"arrivee.record": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Oh là là, mais quel chrono ! Sous le temps, mesdames et messieurs, sous le temps !"
-},
-"arrivee.rate": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "C’est terminé pour ce dossard ! Le temps est dépassé, mais quel courage. On l’applaudit !"
-},
-"dernier": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Attention, attention ! J’aperçois quelqu’un au bout de la ligne droite !"
-},
-"public.1": {
-"qui": "Dans le public",
-"voix": "7142",
-"texte": "Allez, allez, allez ! C’est tout bon, ça !"
-},
-"public.2": {
-"qui": "Dans le public",
-"voix": "577",
-"texte": "Bravo ! Tu as l’air en super forme !"
-},
-"public.3": {
-"qui": "Dans le public",
-"voix": "10177",
-"texte": "Courage ! C’est bientôt fini !"
-},
-"public.4": {
-"qui": "Dans le public",
-"voix": "7142",
-"texte": "Allez, allez ! Lâche rien !"
-},
-"public.5": {
-"qui": "Dans le public",
-"voix": "577",
-"texte": "Allez les filles, allez les garçons !"
-},
-"public.6": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Allez, allez ! Plus vite !",
-"enfant": 1
-},
-"public.7": {
-"qui": "Le vieux monsieur",
-"voix": "4482",
-"texte": "À mon époque, on montait ça en sabots."
-},
-"public.8": {
-"qui": "La mamie",
-"voix": "6318",
-"texte": "Tu veux pas t’asseoir cinq minutes ?"
-},
-"peloton.1": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "À gauche, s’il te plaît ! Merci !"
-},
-"peloton.2": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Je passe à droite ! Bonne course !"
-},
-"peloton.3": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Ouf. Elle est raide, celle-là."
-},
-"peloton.4": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Allez, on s’accroche !"
-},
-"peloton.5": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Il reste combien, à ton avis ?"
-},
-"peloton.6": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Belle foulée ! Continue comme ça."
-},
-"ravito.1": {
-"qui": "Un bénévole",
-"voix": "2114",
-"texte": "De l’eau, du coca, de la soupe ! Servez-vous !"
-},
-"ravito.2": {
-"qui": "Une bénévole",
-"voix": "12205",
-"texte": "Allez, on boit, on mange, et on repart !"
-},
-"ravito.3": {
-"qui": "Une bénévole",
-"voix": "12205",
-"texte": "Il reste du fromage. Il reste toujours du fromage."
-},
-"ravito.boire": {
-"qui": "Un bénévole",
-"voix": "2114",
-"texte": "Voilà, c’est bien frais. Bois doucement."
-},
-"ravito.banc": {
-"qui": "Une bénévole",
-"voix": "12205",
-"texte": "Attention, hein. Ce banc, il a déjà mangé trois coureurs."
-},
-"moiH.doux": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "On y va tranquille. On a le temps."
-},
-"moiF.doux": {
-"qui": "Toi",
-"voix": "579",
-"texte": "On y va tranquille. On a le temps."
-},
-"moiH.moyen": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Voilà. Celle-là, je peux la tenir."
-},
-"moiF.moyen": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Voilà. Celle-là, je peux la tenir."
-},
-"moiH.fort": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Allez, là, on y va !"
-},
-"moiF.fort": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Allez, là, on y va !"
-},
-"moiH.montee": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Petits pas. Ne regarde pas le haut."
-},
-"moiF.montee": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Petits pas. Ne regarde pas le haut."
-},
-"moiH.descente": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Reste souple. Regarde devant."
-},
-"moiF.descente": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Reste souple. Regarde devant."
-},
-"moiH.creux": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "J’ai plus rien. Plus rien du tout."
-},
-"moiF.creux": {
-"qui": "Toi",
-"voix": "579",
-"texte": "J’ai plus rien. Plus rien du tout."
-},
-"moiH.creux2": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Mais pourquoi je fais ça, moi ?"
-},
-"moiF.creux2": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Mais pourquoi je fais ça, moi ?"
-},
-"moiH.remonte": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Ça revient. Oh, ça revient !"
-},
-"moiF.remonte": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Ça revient. Oh, ça revient !"
-},
-"moiH.fin": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "L’arche ! Je vois l’arche !"
-},
-"moiF.fin": {
-"qui": "Toi",
-"voix": "579",
-"texte": "L’arche ! Je vois l’arche !"
-},
-"moiH.bien": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "J’ai de bonnes jambes, aujourd’hui."
-},
-"moiF.bien": {
-"qui": "Toi",
-"voix": "579",
-"texte": "J’ai de bonnes jambes, aujourd’hui."
-},
-"moiH.mal": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Ça pique. Ça pique partout."
-},
-"moiF.mal": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Ça pique. Ça pique partout."
-},
-"moiH.manger": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Allez, un peu de sucre."
-},
-"moiF.manger": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Allez, un peu de sucre."
-},
-"moiH.merci": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Merci !"
-},
-"moiF.merci": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Merci !"
-},
-"moiH.chute": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Ouh là ! Ça va, ça va, j’ai rien."
-},
-"moiF.chute": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Aïe ! Ça va, ça va, j’ai rien."
-},
-"moiH.soif": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "J’ai la bouche toute sèche."
-},
-"moiF.soif": {
-"qui": "Toi",
-"voix": "579",
-"texte": "J’ai la bouche toute sèche."
-},
-"moiH.ouf": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Ouf. C’est passé."
-},
-"moiF.ouf": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Ouf. C’est passé."
-},
-"ev.bouchon.0": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Bon. On dirait la caisse du supermarché."
-},
-"ev.bouchon.talus": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Hé ! Il y a des orties, par là !"
-},
-"ev.enfants.0": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Tu me tapes dans la main ? S’il te plaît !",
-"enfant": 1
-},
-"ev.enfants.taper": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Ouais ! T’as vu ? En plein dans mon gant !",
-"apres": 2.2,
-"enfant": 1
-},
-"ev.enfants.passer": {
-"qui": "Une enfant",
-"voix": "5207",
-"texte": "Oh non… Et ma main, alors ?",
-"apres": 2.6,
-"enfant": 1
-},
-"ev.rival.0": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Elle est belle, cette côte, hein ? Moi, j’adore."
-},
-"ev.rival.suivre": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Ah ! Tu veux jouer ? D’accord.",
-"apres": 1.6
-},
-"ev.rival.laisser": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "D’accord. On se retrouve là-haut !",
-"apres": 1.4
-},
-"ev.compagnon.0": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "On fait un bout ensemble ? Je connais une blague. Elle dure à peu près deux kilomètres."
-},
-"ev.compagnon.ensemble": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Alors. C’est un escargot qui prend un dossard…",
-"apres": 1.2
-},
-"ev.compagnon.seul": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Tant pis pour toi. Elle était très bonne.",
-"apres": 1.2
-},
-"ev.raccourci.couper.rate": {
-"qui": "Un commissaire",
-"voix": "928",
-"texte": "Hep ! Oui, toi. Joli raccourci. Deux minutes de pénalité.",
-"apres": 3.5
-},
-"ev.balise.verifier": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Oh, merci ! On allait finir en Italie.",
-"apres": 3
-},
-"ev.balise.suivre.rate": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Euh… C’est un cul-de-sac, ici.",
-"apres": 4
-},
-"ev.cloche.0": {
-"qui": "Le vieux monsieur",
-"voix": "4482",
-"texte": "Allez, Camembert ! Allez !"
-},
-"ev.cloche.relancer": {
-"qui": "Le vieux monsieur",
-"voix": "4482",
-"texte": "Voilà ! Ça, c’est du mollet !",
-"apres": 2
-},
-"ev.blesse.0": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Ça va, ça va. Je t’assure. Ça va."
-},
-"ev.blesse.rester": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "C’est gentil. Tiens, prends mon chocolat.",
-"apres": 4.5
-},
-"ev.blesse.signaler": {
-"qui": "Une bénévole",
-"voix": "12205",
-"texte": "La cheville ? J’y vais tout de suite !",
-"apres": 3
-},
-"ev.soif.0": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Excuse-moi, il te reste un peu d’eau ?"
-},
-"ev.soif.donner": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Oh, merci. Je te revaudrai ça.",
-"apres": 4
-},
-"ev.soif.refuser": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Non, non, je comprends. Bonne course.",
-"apres": 1.2
-},
-"ev.ananas.0": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Je crois que j’ai sifflé trop tôt."
-},
-"ev.ananas.encourager": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Bon. D’accord. On y va.",
-"apres": 2
-},
-"ev.ananas.doubler": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Fais bonjour à l’arche de ma part !",
-"apres": 2.4
-},
-"ev.ines.0": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "Allez ! Allez ! Je suis là ! T’as vu ma pancarte ?"
-},
-"ev.ines.bras": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "Tu sens la vieille chaussette. Allez, file !",
-"apres": 2.6
-},
-"ev.ines.signe": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "Cours ! J’ai pas fait une pancarte pour rien !",
-"apres": 1.6
-},
-"ev.debutant.0": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "C’est encore loin, l’arrivée ?"
-},
-"ev.debutant.conseil": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Ah, on a le droit de ralentir ? Oh, merci.",
-"apres": 2.6
-},
-"ev.debutant.sourire": {
-"qui": "Dossard 118",
-"voix": "8128",
-"texte": "Super ! Alors j’accélère !",
-"apres": 2
-},
-"ev.chien.rendre": {
-"qui": "Le maître de Bernard",
-"voix": "4724",
-"texte": "Bernard ! Viens ici ! Ah, merci, vraiment.",
-"apres": 4
-},
-"ev.chien.suivre": {
-"qui": "Le maître de Bernard",
-"voix": "4724",
-"texte": "Bernard ! Mais reviens, Bernard !",
-"apres": 2
-},
-"ev.batonscoup.dire": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Oh, pardon ! Je les avais oubliés, ceux-là !",
-"apres": 1.4
-},
-"ev.photographe.0": {
-"qui": "Le photographe",
-"voix": "1406",
-"texte": "Attention, sourire ! Et on fait semblant que c’est plat !"
-},
-"ev.photographe.courir": {
-"qui": "Le photographe",
-"voix": "1406",
-"texte": "Magnifique ! On dirait que ça descend !",
-"apres": 2.4
-},
-"ev.photographe.marcher": {
-"qui": "Le photographe",
-"voix": "1406",
-"texte": "C’est bien. C’est… très naturel.",
-"apres": 2.4
-},
-"ev.genoupierre.0": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Pierre ! Attention, pierre !"
-},
-"ev.brume.attendre": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Ah, quelqu’un ! On y va à deux ?",
-"apres": 2.5
-},
-"ev.veste2.0": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "J’ai juste un peu frais. Juste un tout petit peu."
-},
-"ev.veste2.preter": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Je te la rends à l’arrivée. Lavée. Promis.",
-"apres": 3.6
-},
-"ev.veste2.lever": {
-"qui": "Une coureuse",
-"voix": "10087",
-"texte": "Bon. Mais c’est vraiment mal balisé, ce parcours.",
-"apres": 4.6
-},
-"ev.veste2.prevenir": {
-"qui": "Un commissaire",
-"voix": "928",
-"texte": "Bien reçu. Je monte avec une couverture.",
-"apres": 2.6
-},
-"ev.train.0": {
-"qui": "Un coureur",
-"voix": "296",
-"texte": "Il reste une place, si tu veux. On ne s’arrête pas en gare."
-},
-"ev.verre.0": {
-"qui": "La mamie",
-"voix": "6318",
-"texte": "Du sirop et de la tarte aux myrtilles ! C’est ma recette !"
-},
-"ev.verre.tarte": {
-"qui": "La mamie",
-"voix": "6318",
-"texte": "Alors ? C’est autre chose que vos gels, non ?",
-"apres": 4
-},
-"ev.verre.merci": {
-"qui": "La mamie",
-"voix": "6318",
-"texte": "Au retour, alors !",
-"apres": 1.6
-},
-"ev.micro.0": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Et on encourage le dossard qui arrive ! Il me semble que son club est venu en nombre !"
-},
-"ev.duel.0": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Alors ? On la finit ensemble, ou on se bat ?"
-},
-"ev.duel.main": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Ensemble. C’est mieux, non ?",
-"apres": 2
-},
-"ev.duel.coller.rate": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "Ha ! D’une demi-chaussure !",
-"apres": 5
-},
-"ev.filets.0": {
-"qui": "Le pêcheur",
-"voix": "4193",
-"texte": "Pressé ? Le poisson, lui, il est jamais pressé."
-},
-"ev.filets.sauter": {
-"qui": "Le pêcheur",
-"voix": "4193",
-"texte": "Mouais. Pas mal.",
-"apres": 2.4
-},
-"ev.filets.sauter.rate": {
-"qui": "Le pêcheur",
-"voix": "4193",
-"texte": "Eh ben. Belle prise, aujourd’hui.",
-"apres": 2.6
-},
-"ev.filets.aider": {
-"qui": "Le pêcheur",
-"voix": "4193",
-"texte": "Tu passes dessous, tu reviens, tu serres. Voilà.",
-"apres": 4
-},
-"ev.chevres.0": {
-"qui": "Le berger",
-"voix": "9834",
-"texte": "Elles vont bouger, elles vont bouger."
-},
-"ev.chevres.belier": {
-"qui": "Le berger",
-"voix": "9834",
-"texte": "Attends, refais-le, je filme !",
-"apres": 2.6
-},
-"ev.chevres.attendre": {
-"qui": "Le berger",
-"voix": "9834",
-"texte": "Vous voyez ? Je l’avais dit.",
-"apres": 3
-},
-"ev.mariage.0": {
-"qui": "Le photographe",
-"voix": "1406",
-"texte": "On ne bouge plus ! La personne en short, là-bas, on ne bouge plus !"
-},
-"ev.mariage.photo": {
-"qui": "La mamie",
-"voix": "6318",
-"texte": "Et là, en short, c’est qui ? Un cousin ?",
-"apres": 3
-},
-"ev.vigneron.0": {
-"qui": "Le vigneron",
-"voix": "7601",
-"texte": "Goûtez-moi ça. C’est du soleil."
-},
-"ev.vigneron.gouter": {
-"qui": "Le vigneron",
-"voix": "7601",
-"texte": "Les pépins, vous les crachez loin ! Voilà !",
-"apres": 4
-},
-"ev.vigneron.merci": {
-"qui": "Le vigneron",
-"voix": "7601",
-"texte": "Revenez en octobre !",
-"apres": 1.6
-},
-"ev.tambours.danser": {
-"qui": "Une danseuse",
-"voix": "7591",
-"texte": "Les épaules ! Lâche tes épaules ! Voilà !",
-"apres": 2.6
-},
-"ev.grondement.arreter": {
-"qui": "Un bénévole",
-"voix": "2114",
-"texte": "Ah. Il est en avance, aujourd’hui.",
-"apres": 3
-},
-"ev.sismo.0": {
-"qui": "La sismologue",
-"voix": "10179",
-"texte": "Marchez doucement, s’il vous plaît. J’ai deux cent quarante séismes depuis ce matin."
-},
-"ev.sismo.sauter": {
-"qui": "La sismologue",
-"voix": "10179",
-"texte": "Un virgule deux sur l’échelle de Richter ! Je le note !",
-"apres": 2.6
-},
-"ev.sismo.doucement": {
-"qui": "La sismologue",
-"voix": "10179",
-"texte": "Parfait. Vous êtes une plume.",
-"apres": 3
-},
-"ev.tunnel.crier": {
-"qui": "Toi",
-"voix": "2223",
-"texte": "Bonjour !",
-"apres": 1.6
-},
-"ev.mangue.0": {
-"qui": "Le gamin",
-"voix": "5830",
-"texte": "Mangues, prix d’ami ! Faut juste dire que c’est la meilleure !",
-"enfant": 1
-},
-"ev.mangue.prendre": {
-"qui": "Le gamin",
-"voix": "5830",
-"texte": "Alors ? C’est la meilleure, hein ?",
-"apres": 4,
-"enfant": 1
-},
-"ev.mangue.merci": {
-"qui": "Le gamin",
-"voix": "5830",
-"texte": "C’est ce qu’ils disent tous.",
-"apres": 1.6,
-"enfant": 1
-},
-"ev.boules.0": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Attendez, attendez… Allez-y, tirez !",
-"enfant": 1
-},
-"ev.boules.repondre": {
-"qui": "Une enfant",
-"voix": "5207",
-"texte": "Hé ! C’est de la triche ! Les grands, ça compte pas !",
-"apres": 3,
-"enfant": 1
-},
-"ev.boules.encaisser": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "En plein dans le mille !",
-"apres": 2.4,
-"enfant": 1
-},
-"ev.traineau.0": {
-"qui": "Le berger",
-"voix": "9834",
-"texte": "Attention devant ! Les chiens n’ont pas de freins !"
-},
-"ev.traineau.ecarter": {
-"qui": "Le berger",
-"voix": "9834",
-"texte": "Pardon ! Merci !",
-"apres": 2.6
-},
-"ev.skieurs.0": {
-"qui": "Un skieur",
-"voix": "4937",
-"texte": "Non, le reblochon, il faut le sortir une heure avant."
-},
-"ev.skieurs.trace": {
-"qui": "Un skieur",
-"voix": "4937",
-"texte": "Et la croûte, tu la manges, toi, la croûte ?",
-"apres": 3
-},
-"ev.igloo.0": {
-"qui": "La dame de l’igloo",
-"voix": "12080",
-"texte": "Du thé ?"
-},
-"ev.igloo.the": {
-"qui": "La dame de l’igloo",
-"voix": "12080",
-"texte": "Souffle dessus. Il est à la cannelle.",
-"apres": 2
-},
-"ev.glisse.0": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Je te la prête. Mais tu cries !",
-"enfant": 1
-},
-"ev.glisse.luge": {
-"qui": "Un enfant",
-"voix": "5830",
-"texte": "Encore plus fort ! Allez !",
-"apres": 3,
-"enfant": 1
-},
-"ev.arbre.contourner": {
-"qui": "Une coureuse",
-"voix": "2154",
-"texte": "On te suit ! T’as l’air de savoir où tu vas !",
-"apres": 3
-},
-"vie.anniversaire": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "Samedi, c’est mon anniversaire. Et non, une sortie de deux heures avant le gâteau, ça ne compte pas comme être là."
-},
-"vie.discussion": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "J’aimerais juste ne pas avoir à prendre un dossard pour te voir."
-},
-"vie.lambert": {
-"qui": "Ta cheffe",
-"voix": "12977",
-"texte": "Il me faudrait quelqu’un sur le dossier Lambert. Trois soirées. C’est payé en plus, évidemment."
-},
-"vie.lambert2": {
-"qui": "Ta cheffe",
-"voix": "12977",
-"texte": "Vu ton travail sur Lambert, j’ai pensé à toi pour Lambert, tome deux."
-},
-"vie.karim": {
-"qui": "Karim",
-"voix": "2216",
-"texte": "Sortie ce soir. Tranquille, promis."
-},
-"vie.odile": {
-"qui": "Odile",
-"voix": "5476",
-"texte": "Tu cours là où il faut marcher. Je monte ici tous les mercredis matin, si tu veux apprendre."
-},
-"vie.rameur": {
-"qui": "Inès",
-"voix": "2465",
-"texte": "Il y a un vide-grenier dimanche. On pourrait enfin se débarrasser de ton rameur."
-},
-"vie.bruno": {
-"qui": "Bruno",
-"voix": "5790",
-"texte": "Dix kilomètres en montagne ? Le jour où l’ascenseur était en panne, tu as pris un congé !"
-},
-"vie.bruno2": {
-"qui": "Bruno",
-"voix": "5790",
-"texte": "Bon. On annule le pari, je te donne quinze euros, et on n’en parle plus ?"
-},
-"vie.demenagement": {
-"qui": "Ta sœur",
-"voix": "7762",
-"texte": "Dis… Tu fais du sport, toi, non ?"
-},
-"vie.stage": {
-"qui": "Karim",
-"voix": "2216",
-"texte": "Un club organise deux jours de descente en montagne. Il reste une place dans ma voiture."
-},
-"vie.recadrage": {
-"qui": "Ta cheffe",
-"voix": "12977",
-"texte": "Tu as l’esprit ailleurs, en ce moment. Je dois m’inquiéter ?"
-},
-"parti.1": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Trois. Deux. Un. Partez !"
-},
-"parti.2": {
-"qui": "Le speaker",
-"voix": "1770",
-"texte": "Trois, deux, un… C’est parti ! Allez, allez, allez !"
-},
-"ev.tunnel.crierF": {
-"qui": "Toi",
-"voix": "579",
-"texte": "Bonjour !",
-"apres": 1.6
-}
+ "depart.1": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Allez, on se rapproche de l’arche, on se serre un peu ! Y a de la place devant, hein, ils mordent pas !"
+ },
+ "depart.2": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Alors ? Les cuissots, ça va ? … J’ai rien entendu ! Les cuissots, ça va ?"
+ },
+ "depart.3": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "On vérifie les lacets, les flasques, le petit pipi de la peur… Voilà, on est bien, là !"
+ },
+ "parti.1": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Trois ! Deux ! Un ! Allez, c’est parti !"
+ },
+ "parti.2": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Trois ! Deux ! Un ! Et bon trail à tous !"
+ },
+ "arrivee.1": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Oh la belle arrivée, ça ! Allez, on l’applaudit, faites du bruit, faites du bruit !"
+ },
+ "arrivee.2": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Et voilà, c’est fini, c’est fait, c’est dans les jambes ! Bravo, toi, tu peux t’asseoir !"
+ },
+ "arrivee.record": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Oh là là là là, mais regardez-moi ce chrono ! Mais c’est énorme ! Énorme !"
+ },
+ "arrivee.rate": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Alors, la barrière horaire est tombée… mais franchement, chapeau. On l’applaudit quand même, et fort !"
+ },
+ "dernier": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Attendez, attendez… ça bouge au bout de la ligne droite ! Allez, on l’accompagne jusqu’ici !"
+ },
+ "public.1": {
+  "qui": "Dans le public",
+  "voix": "publicH",
+  "texte": "Allez, allez, allez ! T’es bien, là, t’es bien !"
+ },
+ "public.2": {
+  "qui": "Dans le public",
+  "voix": "publicF",
+  "texte": "Ouais ! Lâche rien ! Relance, relance !"
+ },
+ "public.3": {
+  "qui": "Dans le public",
+  "voix": "publicH",
+  "texte": "Allez courage, le plus dur est fait ! … Enfin, presque !"
+ },
+ "public.4": {
+  "qui": "Dans le public",
+  "voix": "publicF",
+  "texte": "Allez ! Y a du saucisson, en haut !"
+ },
+ "public.5": {
+  "qui": "Dans le public",
+  "voix": "publicH",
+  "texte": "Bravo ! Chapeau, vraiment !"
+ },
+ "public.6": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "Allez ! Cours ! Cours, cours, cours !"
+ },
+ "public.7": {
+  "qui": "Le vieux monsieur",
+  "voix": "papi",
+  "texte": "Oh, de mon temps, on montait ça en sabots… et on redescendait avec les vaches."
+ },
+ "public.8": {
+  "qui": "La mamie",
+  "voix": "mamie",
+  "texte": "Vous voulez pas vous asseoir cinq minutes ? Vous êtes dans un état."
+ },
+ "peloton.1": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Je passe à gauche ! … Merci !"
+ },
+ "peloton.2": {
+  "qui": "Une coureuse",
+  "voix": "fraîche",
+  "texte": "À droite ! Merci, bonne course !"
+ },
+ "peloton.3": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "Pfff… Elle est raide, celle-là, hein."
+ },
+ "peloton.4": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Allez… On reste ensemble, ça passera mieux."
+ },
+ "peloton.5": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Il reste combien de déniv’, tu sais ?"
+ },
+ "peloton.6": {
+  "qui": "Une coureuse",
+  "voix": "fraîche",
+  "texte": "Joli rythme ! Ça déroule, là. Je m’accroche."
+ },
+ "ravito.1": {
+  "qui": "Un bénévole",
+  "voix": "bénéH",
+  "texte": "Allez, venez, venez ! Y a de l’eau, du cola, de la soupe… et du Beaufort !"
+ },
+ "ravito.2": {
+  "qui": "Une bénévole",
+  "voix": "béné",
+  "texte": "Allez, viens là, toi, t’as une petite mine ! Qu’est-ce que je te sers ?"
+ },
+ "ravito.3": {
+  "qui": "Une bénévole",
+  "voix": "béné",
+  "texte": "Tu veux du salé, du sucré ? Prends les deux, va, personne regarde."
+ },
+ "ravito.boire": {
+  "qui": "Un bénévole",
+  "voix": "bénéH",
+  "texte": "Tiens. Doucement, hein, par petites gorgées."
+ },
+ "ravito.banc": {
+  "qui": "Une bénévole",
+  "voix": "béné",
+  "texte": "Houlà, non, non… Tu t’assois, tu te relèves plus, hein ! Bon. Deux minutes."
+ },
+ "moi.doux.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Tranquille… On déroule, on se crame pas."
+ },
+ "moi.doux.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Tranquille… On déroule, on se crame pas."
+ },
+ "moi.moyen.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Voilà. Ça, c’est mon rythme."
+ },
+ "moi.moyen.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Voilà. Ça, c’est mon rythme."
+ },
+ "moi.fort.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, là, on envoie !"
+ },
+ "moi.fort.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, là, on envoie !"
+ },
+ "moi.montee.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Petits pas… Petits pas… Regarde pas en haut."
+ },
+ "moi.montee.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Petits pas… Petits pas… Regarde pas en haut."
+ },
+ "moi.descente.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Souple… Souple… Regarde loin."
+ },
+ "moi.descente.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Souple… Souple… Regarde loin."
+ },
+ "moi.creux.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh là… Non, là, j’ai plus de jus. Plus rien."
+ },
+ "moi.creux.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh là… Non, là, j’ai plus de jus. Plus rien."
+ },
+ "moi.creux2.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Mais qu’est-ce que je fous là, moi…"
+ },
+ "moi.creux2.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Mais qu’est-ce que je fous là, moi…"
+ },
+ "moi.remonte.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ah… Ça revient, ça. Ouais, ça revient !"
+ },
+ "moi.remonte.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ah… Ça revient, ça. Ouais, ça revient !"
+ },
+ "moi.fin.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "L’arche… C’est l’arche ! Allez, allez, allez !"
+ },
+ "moi.fin.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "L’arche… C’est l’arche ! Allez, allez, allez !"
+ },
+ "moi.bien.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh, j’ai des bonnes jambes, aujourd’hui."
+ },
+ "moi.bien.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh, j’ai des bonnes jambes, aujourd’hui."
+ },
+ "moi.mal.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Aïe, aïe, aïe… les quadris…"
+ },
+ "moi.mal.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Aïe, aïe, aïe… les quadris…"
+ },
+ "moi.manger.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, un petit truc avant d’avoir faim."
+ },
+ "moi.manger.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, un petit truc avant d’avoir faim."
+ },
+ "moi.merci.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Merci ! Merci beaucoup !"
+ },
+ "moi.merci.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Merci ! Merci beaucoup !"
+ },
+ "moi.chute.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ouh la vache ! … Ça va, ça va. Rien de cassé."
+ },
+ "moi.chute.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ouh la vache ! … Ça va, ça va. Rien de cassé."
+ },
+ "moi.soif.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Faut que je boive, là. J’ai la bouche en carton."
+ },
+ "moi.soif.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Faut que je boive, là. J’ai la bouche en carton."
+ },
+ "moi.ouf.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ouf… Bon. C’est derrière."
+ },
+ "moi.ouf.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ouf… Bon. C’est derrière."
+ },
+ "ev.bouchon.0": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "Bon ben voilà… C’est les soldes."
+ },
+ "ev.bouchon.talus": {
+  "qui": "Une coureuse",
+  "voix": "fraîche",
+  "texte": "Eh ! Ça double pas dans les orties, normalement !"
+ },
+ "ev.bouchon.attendre": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "T’en fais pas, va. On les reprendra tous dans la bosse."
+ },
+ "ev.enfants.0": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "Tape là ! Tape là ! Tape dans ma main !"
+ },
+ "ev.enfants.taper": {
+  "qui": "Une enfant",
+  "voix": "gamine",
+  "texte": "Je l’ai eue, la main ! T’as vu ? T’as vu ?"
+ },
+ "ev.enfants.passer": {
+  "qui": "Une enfant",
+  "voix": "gamine",
+  "texte": "Oh… Même pas la mienne ?"
+ },
+ "ev.rival.0": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Salut ! Elle est chouette, cette montée, non ? Moi, les côtes, ça me repose."
+ },
+ "ev.rival.suivre": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Oh oh ! Ça veut jouer ! Allez, viens, viens !"
+ },
+ "ev.rival.laisser.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Vas-y, vas-y. On se revoit plus haut."
+ },
+ "ev.rival.laisser.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Vas-y, vas-y. On se revoit plus haut."
+ },
+ "ev.rival.laisser.b": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Je te garde une bière !"
+ },
+ "ev.compagnon.0": {
+  "qui": "Une coureuse",
+  "voix": "blague",
+  "texte": "Ah, ben voilà quelqu’un ! Je parlais toute seule, là. On finit la bosse ensemble ? J’ai une blague… mais faut pas être pressé."
+ },
+ "ev.compagnon.ensemble.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Vas-y, raconte. De toute façon, j’ai pas mieux à faire."
+ },
+ "ev.compagnon.ensemble.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Vas-y, raconte. De toute façon, j’ai pas mieux à faire."
+ },
+ "ev.compagnon.ensemble.b": {
+  "qui": "Une coureuse",
+  "voix": "blague",
+  "texte": "Alors. C’est un traileur qui arrive au paradis. Saint Pierre lui dit : c’est tout droit, plus qu’une petite bosse. Eh ben… il est toujours en train de monter !"
+ },
+ "ev.compagnon.ensemble.c.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ah ouais. Ah ouais, d’accord… Elle est nulle."
+ },
+ "ev.compagnon.ensemble.c.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ah ouais. Ah ouais, d’accord… Elle est nulle."
+ },
+ "ev.compagnon.seul.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Je vais filer, moi. Tu me la gardes pour l’arrivée ?"
+ },
+ "ev.compagnon.seul.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Je vais filer, moi. Tu me la gardes pour l’arrivée ?"
+ },
+ "ev.compagnon.seul.b": {
+  "qui": "Une coureuse",
+  "voix": "blague",
+  "texte": "Ça marche ! T’as intérêt à rire, hein !"
+ },
+ "ev.raccourci.couper.rate": {
+  "qui": "Un commissaire",
+  "voix": "commissaire",
+  "texte": "Hep, hep, hep ! Le sentier, il est là-bas. Deux minutes de pénalité."
+ },
+ "ev.raccourci.couper.rate.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh non… Pardon. J’avais pas vu."
+ },
+ "ev.raccourci.couper.rate.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh non… Pardon. J’avais pas vu."
+ },
+ "ev.balise.verifier.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh ! Oh, les gars ! C’est par là, la rubalise !"
+ },
+ "ev.balise.verifier.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh ! Oh, les gars ! C’est par là, la rubalise !"
+ },
+ "ev.balise.verifier.b": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "Ah, bien vu ! Merci ! On partait pour l’Italie, nous."
+ },
+ "ev.balise.suivre.rate": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Euh… Ça fait un moment qu’on a pas vu de balise, non ?"
+ },
+ "ev.cloche.0": {
+  "qui": "Le vieux monsieur",
+  "voix": "papi",
+  "texte": "Allez, Camembert ! Allez ! Encore un petit coup de cul !"
+ },
+ "ev.cloche.relancer": {
+  "qui": "Le vieux monsieur",
+  "voix": "papi",
+  "texte": "Ah, ça, c’est de la guibole ! Ça, c’est de la guibole !"
+ },
+ "ev.cloche.tete": {
+  "qui": "Le vieux monsieur",
+  "voix": "papi",
+  "texte": "C’est bien, ça ! Garde du jus !"
+ },
+ "ev.blesse.0": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Ah… ah, ça va, ça va… J’ai entendu crac, mais ça va."
+ },
+ "ev.blesse.rester.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Bouge pas. J’ai appelé les secours, ils montent. Tu t’appelles comment ?"
+ },
+ "ev.blesse.rester.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Bouge pas. J’ai appelé les secours, ils montent. Tu t’appelles comment ?"
+ },
+ "ev.blesse.rester.b": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Théo. T’es un amour, franchement. Tu flingues ta course, là."
+ },
+ "ev.blesse.rester.c.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "T’inquiète. Elle sera encore là demain, la montagne."
+ },
+ "ev.blesse.rester.c.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "T’inquiète. Elle sera encore là demain, la montagne."
+ },
+ "ev.blesse.signaler.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Je préviens les bénévoles, ils sont juste après. Tu bouges pas, hein !"
+ },
+ "ev.blesse.signaler.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Je préviens les bénévoles, ils sont juste après. Tu bouges pas, hein !"
+ },
+ "ev.blesse.signaler.b": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Non non, là… j’ai pas prévu d’aller loin."
+ },
+ "ev.blesse.passer": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Non mais allez-y, allez-y… Ça va."
+ },
+ "ev.soif.0": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Dis… T’aurais pas un fond d’eau ? J’ai mal géré, là… je suis à sec."
+ },
+ "ev.soif.donner.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Tiens, vas-y. Mais si, bois, je te dis."
+ },
+ "ev.soif.donner.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Tiens, vas-y. Mais si, bois, je te dis."
+ },
+ "ev.soif.donner.b": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Oh, tu me sauves la vie. Vraiment. Merci."
+ },
+ "ev.soif.refuser.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Franchement… j’en ai à peine pour moi."
+ },
+ "ev.soif.refuser.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Franchement… j’en ai à peine pour moi."
+ },
+ "ev.soif.refuser.b": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Non, non, je comprends. T’inquiète. Bonne course."
+ },
+ "ev.ananas.0": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Ah, te revoilà… J’ai fait le malin, hein ?"
+ },
+ "ev.ananas.encourager.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, viens. Tu te mets derrière et tu réfléchis plus."
+ },
+ "ev.ananas.encourager.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, viens. Tu te mets derrière et tu réfléchis plus."
+ },
+ "ev.ananas.encourager.b": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "D’accord. D’accord, d’accord… J’arrive."
+ },
+ "ev.ananas.doubler": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Vas-y, vas-y… Garde-moi une bière !"
+ },
+ "ev.ines.0": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Ouais ! Allez ! Allez, mon cœur ! Je suis là ! Je suis là !"
+ },
+ "ev.ines.bras": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Oh là là, mais t’es en nage… Mais tu pues ! Allez, file, file !"
+ },
+ "ev.ines.bras.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Je t’aime. Je reviens."
+ },
+ "ev.ines.bras.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Je t’aime. Je reviens."
+ },
+ "ev.ines.signe": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Cours ! Cours, t’arrête pas ! J’ai mis trois heures à la faire, la pancarte !"
+ },
+ "ev.debutant.0": {
+  "qui": "Dossard 239",
+  "voix": "foot",
+  "texte": "Eh… c’est encore loin… l’arrivée ?"
+ },
+ "ev.debutant.conseil.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Marche dans les côtes. Tout le monde marche dans les côtes. Tu cours quand ça descend."
+ },
+ "ev.debutant.conseil.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Marche dans les côtes. Tout le monde marche dans les côtes. Tu cours quand ça descend."
+ },
+ "ev.debutant.conseil.b": {
+  "qui": "Dossard 239",
+  "voix": "foot",
+  "texte": "Ah bon ? On a le droit ? … Oh, la vache, merci."
+ },
+ "ev.debutant.sourire.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "On y est presque !"
+ },
+ "ev.debutant.sourire.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "On y est presque !"
+ },
+ "ev.debutant.sourire.b": {
+  "qui": "Dossard 239",
+  "voix": "foot",
+  "texte": "C’est vrai ? Alors j’envoie !"
+ },
+ "ev.chien.rendre": {
+  "qui": "Le maître de Bernard",
+  "voix": "maître",
+  "texte": "Bernard ! Bernard, au pied ! … Ah, merci, hein. Il fait ça à chaque course."
+ },
+ "ev.chien.suivre": {
+  "qui": "Le maître de Bernard",
+  "voix": "maître",
+  "texte": "Bernard ! Bernard, reviens ! Oh, mais c’est pas vrai…"
+ },
+ "ev.batonscoup.dire.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Eh, attention à tes bâtons, derrière !"
+ },
+ "ev.batonscoup.dire.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Eh, attention à tes bâtons, derrière !"
+ },
+ "ev.batonscoup.dire.b": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "Oh, pardon ! Je t’avais pas vu. Je t’ai pas piqué, au moins ?"
+ },
+ "ev.photographe.0": {
+  "qui": "Le photographe",
+  "voix": "photographe",
+  "texte": "Allez, on relève la tête ! On sourit ! Ça descend, ça descend !"
+ },
+ "ev.photographe.courir": {
+  "qui": "Le photographe",
+  "voix": "photographe",
+  "texte": "Oh, magnifique ! Ça, c’est la couverture !"
+ },
+ "ev.photographe.marcher": {
+  "qui": "Le photographe",
+  "voix": "photographe",
+  "texte": "Ah, on assume ? J’adore. C’est très… authentique."
+ },
+ "ev.genoupierre.0": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "Pierre ! Pierre ! Attention, dessous !"
+ },
+ "ev.genoupierre.abri": {
+  "qui": "Un coureur",
+  "voix": "jeune",
+  "texte": "C’est bon, en bas ? Personne a rien ?"
+ },
+ "ev.brume.attendre.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Y a quelqu’un ?"
+ },
+ "ev.brume.attendre.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Y a quelqu’un ?"
+ },
+ "ev.brume.attendre.b": {
+  "qui": "Une coureuse",
+  "voix": "fraîche",
+  "texte": "Oui, ici ! Oh, t’es là, super. On reste collés, d’accord ?"
+ },
+ "ev.veste2.0": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Non mais ça va… j’ai juste… un petit coup de froid."
+ },
+ "ev.veste2.preter.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Tiens, enfile ça. Si, si. Moi, je cours, j’ai chaud."
+ },
+ "ev.veste2.preter.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Tiens, enfile ça. Si, si. Moi, je cours, j’ai chaud."
+ },
+ "ev.veste2.preter.b": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Merci… Je te la rends à l’arrivée. Promis."
+ },
+ "ev.veste2.lever.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, debout. On repart doucement, mais on repart. Tu restes à côté de moi."
+ },
+ "ev.veste2.lever.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, debout. On repart doucement, mais on repart. Tu restes à côté de moi."
+ },
+ "ev.veste2.lever.b": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "D’accord… D’accord. Parle-moi, ça m’aide."
+ },
+ "ev.veste2.prevenir.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Bouge pas de là, j’envoie quelqu’un. Cinq minutes !"
+ },
+ "ev.veste2.prevenir.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Bouge pas de là, j’envoie quelqu’un. Cinq minutes !"
+ },
+ "ev.vaches.attendre.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Prenez votre temps, madame."
+ },
+ "ev.vaches.attendre.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Prenez votre temps, madame."
+ },
+ "ev.vaches.parler.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Bonjour. Excusez-moi… vous pourriez vous pousser un peu ?"
+ },
+ "ev.vaches.parler.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Bonjour. Excusez-moi… vous pourriez vous pousser un peu ?"
+ },
+ "ev.train.0": {
+  "qui": "Un coureur",
+  "voix": "posé",
+  "texte": "Cale-toi derrière, si tu veux. On relance pas, on déroule."
+ },
+ "ev.train.monter.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Impec. Je prends la roue."
+ },
+ "ev.train.monter.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Impec. Je prends la roue."
+ },
+ "ev.train.seul.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Merci, je vais y aller à ma main."
+ },
+ "ev.train.seul.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Merci, je vais y aller à ma main."
+ },
+ "ev.verre.0": {
+  "qui": "La mamie",
+  "voix": "mamie",
+  "texte": "Allez, une petite part de tarte ! C’est les myrtilles du jardin !"
+ },
+ "ev.verre.tarte": {
+  "qui": "La mamie",
+  "voix": "mamie",
+  "texte": "Alors ? Ça vaut bien vos petits tubes, là, non ?"
+ },
+ "ev.verre.tarte.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Mmh… Ah ouais. Ah ouais, rien à voir."
+ },
+ "ev.verre.tarte.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Mmh… Ah ouais. Ah ouais, rien à voir."
+ },
+ "ev.verre.merci.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Merci, madame ! L’année prochaine, promis !"
+ },
+ "ev.verre.merci.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Merci, madame ! L’année prochaine, promis !"
+ },
+ "ev.micro.0": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Et qui c’est qui nous arrive, là ? Ah, là, y a du monde qui l’attend ! Allez, plus fort que ça !"
+ },
+ "ev.duel.0": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Alors ? On se tire la bourre… ou on finit ensemble ?"
+ },
+ "ev.duel.main.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ensemble. Allez, donne-moi la main."
+ },
+ "ev.duel.main.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ensemble. Allez, donne-moi la main."
+ },
+ "ev.duel.main.b": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Oh… Je vais pleurer, moi."
+ },
+ "ev.duel.coller.rate": {
+  "qui": "Une coureuse",
+  "voix": "usée",
+  "texte": "Ha ! Je l’ai eue, celle-là ! … Bien joué, hein."
+ },
+ "ev.filets.0": {
+  "qui": "Le pêcheur",
+  "voix": "pêcheur",
+  "texte": "Oh, doucement, les fusées… Mes filets, c’est pas une corde à sauter."
+ },
+ "ev.filets.sauter": {
+  "qui": "Le pêcheur",
+  "voix": "pêcheur",
+  "texte": "Mouais… C’est pas mal. C’est pas mal."
+ },
+ "ev.filets.sauter.rate": {
+  "qui": "Le pêcheur",
+  "voix": "pêcheur",
+  "texte": "Té ! Belle prise, ce matin !"
+ },
+ "ev.filets.aider": {
+  "qui": "Le pêcheur",
+  "voix": "pêcheur",
+  "texte": "Tu passes dessous… tu reviens… et tu serres. Voilà. Tu cherches du travail ?"
+ },
+ "ev.chatport.caresser.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Salut, toi. Ben dis donc, t’as la belle vie…"
+ },
+ "ev.chatport.caresser.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Salut, toi. Ben dis donc, t’as la belle vie…"
+ },
+ "ev.chevres.0": {
+  "qui": "Le berger",
+  "voix": "berger",
+  "texte": "Elles vont bouger, elles vont bouger… Faut pas les brusquer, c’est tout."
+ },
+ "ev.chevres.belier": {
+  "qui": "Le berger",
+  "voix": "berger",
+  "texte": "Attends, attends ! Refais-le, je filme !"
+ },
+ "ev.chevres.attendre": {
+  "qui": "Le berger",
+  "voix": "berger",
+  "texte": "Ah, vous voyez ? Qu’est-ce que je disais."
+ },
+ "ev.crique.tremper.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh la vache… Oh, que ça fait du bien."
+ },
+ "ev.crique.tremper.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh la vache… Oh, que ça fait du bien."
+ },
+ "ev.mariage.0": {
+  "qui": "Le photographe",
+  "voix": "photographe",
+  "texte": "On bouge plus ! … Là, derrière, le short, on bouge plus !"
+ },
+ "ev.mariage.photo": {
+  "qui": "La mamie",
+  "voix": "mamie",
+  "texte": "C’est qui, en short, là ? C’est de ton côté ?"
+ },
+ "ev.vigneron.0": {
+  "qui": "Le vigneron",
+  "voix": "vigneron",
+  "texte": "Oh ! Viens goûter ça ! C’est du soleil, ça, c’est pas du gel !"
+ },
+ "ev.vigneron.gouter.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Mmh ! Ah ouais, c’est autre chose !"
+ },
+ "ev.vigneron.gouter.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Mmh ! Ah ouais, c’est autre chose !"
+ },
+ "ev.vigneron.gouter.b": {
+  "qui": "Le vigneron",
+  "voix": "vigneron",
+  "texte": "Eh ! Et les pépins, tu les craches loin, hein ! C’est la tradition !"
+ },
+ "ev.vigneron.merci": {
+  "qui": "Le vigneron",
+  "voix": "vigneron",
+  "texte": "Reviens en octobre, alors ! Ça se boira !"
+ },
+ "ev.tambours.danser": {
+  "qui": "Une danseuse",
+  "voix": "danseuse",
+  "texte": "Les épaules ! Lâche les épaules ! Voilà ! Ah, tu vois, quand tu veux !"
+ },
+ "ev.cochon.raccrocher.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Rends-moi ça… Allez… Non, c’est pas à manger, ça."
+ },
+ "ev.cochon.raccrocher.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Rends-moi ça… Allez… Non, c’est pas à manger, ça."
+ },
+ "ev.grondement.arreter.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh… Oh oh oh. C’était quoi, ça ?"
+ },
+ "ev.grondement.arreter.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh… Oh oh oh. C’était quoi, ça ?"
+ },
+ "ev.fumerolle.traverser.rate.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh, la vache… Ça pue l’œuf pourri !"
+ },
+ "ev.fumerolle.traverser.rate.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh, la vache… Ça pue l’œuf pourri !"
+ },
+ "ev.sismo.0": {
+  "qui": "La sismologue",
+  "voix": "sismo",
+  "texte": "Doucement, doucement, s’il vous plaît ! Chaque fois que vous passez, j’ai un séisme, moi !"
+ },
+ "ev.sismo.sauter": {
+  "qui": "La sismologue",
+  "voix": "sismo",
+  "texte": "Un virgule deux ! Vous avez fait un virgule deux ! Attendez, je le note !"
+ },
+ "ev.sismo.doucement": {
+  "qui": "La sismologue",
+  "voix": "sismo",
+  "texte": "Voilà… Parfait… Une plume. Merci."
+ },
+ "ev.tunnel.crier.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Y a quelqu’un ?"
+ },
+ "ev.tunnel.crier.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Y a quelqu’un ?"
+ },
+ "ev.sable.bottes.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Wouhou !"
+ },
+ "ev.sable.bottes.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Wouhou !"
+ },
+ "ev.mangue.0": {
+  "qui": "Le gamin",
+  "voix": "gamin",
+  "texte": "Mangues ! Mangues, prix d’ami ! Faut juste dire que c’est la meilleure !"
+ },
+ "ev.mangue.prendre.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh là là… C’est la meilleure de ma vie."
+ },
+ "ev.mangue.prendre.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh là là… C’est la meilleure de ma vie."
+ },
+ "ev.mangue.prendre.b": {
+  "qui": "Le gamin",
+  "voix": "gamin",
+  "texte": "Je sais."
+ },
+ "ev.mangue.merci": {
+  "qui": "Le gamin",
+  "voix": "gamin",
+  "texte": "Pff… C’est ce qu’ils disent tous."
+ },
+ "ev.boules.0": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "Chut, chut ! Attends… attends… Maintenant ! Feu !"
+ },
+ "ev.boules.repondre": {
+  "qui": "Une enfant",
+  "voix": "gamine",
+  "texte": "Eh ! Mais c’est de la triche ! Les grands, ça compte pas !"
+ },
+ "ev.boules.encaisser": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "En plein dans la tête ! Ouais !"
+ },
+ "ev.traineau.0": {
+  "qui": "Le meneur de chiens",
+  "voix": "musher",
+  "texte": "Attention devant ! Attention ! J’ai pas de freins !"
+ },
+ "ev.traineau.ecarter": {
+  "qui": "Le meneur de chiens",
+  "voix": "musher",
+  "texte": "Merci ! Bonne course !"
+ },
+ "ev.skieurs.0": {
+  "qui": "Un skieur",
+  "voix": "ski1",
+  "texte": "Non mais le reblochon, tu le sors une heure avant. Une heure. Minimum."
+ },
+ "ev.skieurs.trace": {
+  "qui": "L’autre skieur",
+  "voix": "ski2",
+  "texte": "Et la croûte ? Tu la manges, toi, la croûte ?"
+ },
+ "ev.skieurs.trace.b": {
+  "qui": "Un skieur",
+  "voix": "ski1",
+  "texte": "Ben évidemment que je mange la croûte ! Mais t’es qui, toi ?"
+ },
+ "ev.skieurs.poudreuse.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Pardon, messieurs ! … Et moi, je la mange, la croûte !"
+ },
+ "ev.skieurs.poudreuse.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Pardon, messieurs ! … Et moi, je la mange, la croûte !"
+ },
+ "ev.igloo.0": {
+  "qui": "La dame de l’igloo",
+  "voix": "thé",
+  "texte": "Un petit thé ? Il est chaud."
+ },
+ "ev.igloo.the": {
+  "qui": "La dame de l’igloo",
+  "voix": "thé",
+  "texte": "Souffle dessus. Y a de la cannelle… et un peu de génépi."
+ },
+ "ev.igloo.the.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ah oui. Ah oui, je le sens, le génépi."
+ },
+ "ev.igloo.the.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ah oui. Ah oui, je le sens, le génépi."
+ },
+ "ev.igloo.merci": {
+  "qui": "La dame de l’igloo",
+  "voix": "thé",
+  "texte": "Au retour, alors. Elle est toujours chaude."
+ },
+ "ev.glisse.0": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "Tiens, je te la prête ! Mais faut crier ! Sinon ça marche pas !"
+ },
+ "ev.glisse.luge.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Aaaah ! Ouais !"
+ },
+ "ev.glisse.luge.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Aaaah ! Ouais !"
+ },
+ "ev.glisse.luge.b": {
+  "qui": "Un enfant",
+  "voix": "gamin",
+  "texte": "Plus fort ! On t’entend pas !"
+ },
+ "ev.glisse.fesses.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh non, oh non, oh non… Wouhou !"
+ },
+ "ev.glisse.fesses.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh non, oh non, oh non… Wouhou !"
+ },
+ "ev.renard.regarder.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh… Regarde-moi ça. Bouge pas, bouge pas…"
+ },
+ "ev.renard.regarder.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh… Regarde-moi ça. Bouge pas, bouge pas…"
+ },
+ "ev.arbre.sauter.rate.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Aïe ! Le tibia, le tibia, le tibia…"
+ },
+ "ev.arbre.sauter.rate.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Aïe ! Le tibia, le tibia, le tibia…"
+ },
+ "ev.vue.regarder.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh là là… Bon. Ça, au moins, personne pourra me l’enlever."
+ },
+ "ev.vue.regarder.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh là là… Bon. Ça, au moins, personne pourra me l’enlever."
+ },
+ "ev.caillou.enlever.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "C’est ça ? C’est ce truc minuscule qui…"
+ },
+ "ev.caillou.enlever.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "C’est ça ? C’est ce truc minuscule qui…"
+ },
+ "ev.crampe.etirer.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Aïe, aïe, aïe… Doucement… Voilà… Voilà."
+ },
+ "ev.crampe.etirer.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Aïe, aïe, aïe… Doucement… Voilà… Voilà."
+ },
+ "ev.isard.monter.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Toi, t’as pas de barrière horaire, hein…"
+ },
+ "ev.isard.monter.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Toi, t’as pas de barrière horaire, hein…"
+ },
+ "vie.anniversaire": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Samedi, c’est mon anniversaire. Et non, une sortie de deux heures avant le gâteau, ça ne compte pas comme être là."
+ },
+ "vie.discussion": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "J’aimerais juste ne pas avoir à prendre un dossard pour te voir."
+ },
+ "vie.lambert": {
+  "qui": "Ta cheffe",
+  "voix": "cheffe",
+  "texte": "Il me faudrait quelqu’un sur le dossier Lambert. Trois soirées. C’est payé en plus, évidemment."
+ },
+ "vie.lambert2": {
+  "qui": "Ta cheffe",
+  "voix": "cheffe",
+  "texte": "Vu ton travail sur Lambert, j’ai pensé à toi pour Lambert, tome deux."
+ },
+ "vie.karim": {
+  "qui": "Karim",
+  "voix": "karim",
+  "texte": "Sortie ce soir. Tranquille, promis."
+ },
+ "vie.odile": {
+  "qui": "Odile",
+  "voix": "odile",
+  "texte": "Tu cours là où il faut marcher. Je monte ici tous les mercredis matin, si tu veux apprendre."
+ },
+ "vie.rameur": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Il y a un vide-grenier dimanche. On pourrait enfin se débarrasser de ton rameur."
+ },
+ "vie.bruno": {
+  "qui": "Bruno",
+  "voix": "bruno",
+  "texte": "Dix kilomètres en montagne ? Le jour où l’ascenseur était en panne, tu as pris un congé !"
+ },
+ "vie.bruno2": {
+  "qui": "Bruno",
+  "voix": "bruno",
+  "texte": "Bon. On annule le pari, je te donne quinze euros, et on n’en parle plus ?"
+ },
+ "vie.demenagement": {
+  "qui": "Ta sœur",
+  "voix": "soeur",
+  "texte": "Dis… Tu fais du sport, toi, non ?"
+ },
+ "vie.stage": {
+  "qui": "Karim",
+  "voix": "karim",
+  "texte": "Un club organise deux jours de descente en montagne. Il reste une place dans ma voiture."
+ },
+ "vie.recadrage": {
+  "qui": "Ta cheffe",
+  "voix": "cheffe",
+  "texte": "Tu as l’esprit ailleurs, en ce moment. Je dois m’inquiéter ?"
+ }
 }

@@ -30,7 +30,7 @@ const BRUIT = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);
 float n(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 m=vec2(w,1e4);return mix(mix(h(mod(i,m)),h(mod(i+vec2(1,0),m)),f.x),mix(h(mod(i+vec2(0,1),m)),h(mod(i+vec2(1,1),m)),f.x),f.y);}
 float f(vec2 p,float w){float s=0.,a=.5;for(int i=0;i<7;i++){s+=a*n(p,w);p=p*2.+vec2(0.,11.3);w*=2.;a*=.5;}return s;}`;
 export class Ciel {
-  readonly dome: Mesh; readonly nuages: WebGLRenderTarget; private mat: ShaderMaterial; private peintre: ShaderMaterial;
+  readonly reflet = { value: new Color(0.3, 0.33, 0.22) }; readonly dome: Mesh; readonly nuages: WebGLRenderTarget; private mat: ShaderMaterial; private peintre: ShaderMaterial;
   constructor() {
     this.nuages = new WebGLRenderTarget(2048, 512, { minFilter: LinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, depthBuffer: false });
     // Les nuages sont peints une seule fois dans une texture, puis dérivent lentement : presque gratuit à afficher.
@@ -47,16 +47,16 @@ export class Ciel {
     });
     this.mat = new ShaderMaterial({
       side: BackSide, depthWrite: false, fog: false,
-      uniforms: { ...airs, uN: { value: this.nuages.texture }, uClair: { value: new Color() }, uSombre: { value: new Color() }, uDisque: { value: new Color() }, uEtoiles: { value: 0 } },
+      uniforms: { ...airs, uN: { value: this.nuages.texture }, uClair: { value: new Color() }, uSombre: { value: new Color() }, uDisque: { value: new Color() }, /** Ce que le sol renvoie de lumière vers le haut : herbe, calcaire, neige. */ uReflet: this.reflet, uEtoiles: { value: 0 } },
       vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `varying vec3 d;${DECL}uniform float uTemps,uEtoiles;uniform sampler2D uN;uniform vec3 uClair,uSombre,uDisque;${GLSL_CIEL}
+      fragmentShader: `varying vec3 d;${DECL}uniform float uTemps,uEtoiles;uniform sampler2D uN;uniform vec3 uClair,uSombre,uDisque,uReflet;${GLSL_CIEL}
       float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       void main(){vec3 v=normalize(d);vec3 c=couleurCiel(v);
        if(uEtoiles>0.){vec3 g=v*190.;vec3 i=floor(g);float e=h3(i);float p=smoothstep(.45,.0,length(fract(g)-.5))*step(.9965,e);c+=p*uEtoiles*(.4+.9*fract(e*977.))*smoothstep(.02,.25,v.y);}
        float s=max(dot(v,uSoleil),0.);c+=uDisque*(smoothstep(.99988,.99995,s)*8.+pow(s,2500.)*.9+pow(s,220.)*.12);
        vec2 q=vec2(atan(v.x,v.z)/6.28318+.5+uTemps*.00035,asin(clamp(v.y,0.,1.))/1.5708);
        vec4 n=textureLod(uN,q,0.);vec3 nu=mix(uSombre,uClair,n.r)+uDisque*pow(s,14.)*.22*(1.-n.g*.6);nu=mix(nu,uHorizon,(1.-smoothstep(0.,.20,v.y))*.7);
-       c=mix(c,nu,n.g*.92*smoothstep(0.004,.06,v.y));if(v.y<-.02)c=mix(uHorizon*vec3(.30,.33,.22),c,exp(v.y*9.));gl_FragColor=vec4(c,1.);
+       c=mix(c,nu,n.g*.92*smoothstep(0.004,.06,v.y));if(v.y<-.02)c=mix(uHorizon*uReflet,c,exp(v.y*9.));gl_FragColor=vec4(c,1.);
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
       }`,

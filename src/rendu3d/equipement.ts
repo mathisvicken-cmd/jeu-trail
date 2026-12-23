@@ -1,5 +1,8 @@
-import { Bone, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { hasard } from './bruit';
 import { avecBrume } from './ciel';
+import { Atelier } from './objets';
 
 /** Ce que le coureur porte vraiment : ce que le joueur a mis dans son sac, et ce qu'il en reste. */
 export interface Equipement { /** Eau restante et contenance, en mL. */ eau: number; plein: number; aliments: Record<string, number>; batons: boolean; veste: boolean; montre: boolean; gilet: boolean; dossard?: number }
@@ -17,23 +20,41 @@ export function flasque(niveau: number): Group {
   g.add(maille(tour([[0, 0.146], [0.021, 0.146], [0.021, 0.166], [0.012, 0.17], [0, 0.17]]), partage('bouchon', () => mat('#f2b632', 0.45))), maille(tour([[0, 0.168], [0.008, 0.168], [0.007, 0.192], [0.01, 0.196], [0.008, 0.21], [0, 0.212]], 10), partage('tetine', () => mat('#2a6f9e', 0.35))));
   return g;
 }
-const sachet = (l: number, h: number, e: number) => { const b = new BoxGeometry(l, h, e, 4, 6, 2), p = b.getAttribute('position'); for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h + 0.5, bout = Math.min(1, Math.min(y, 1 - y) * 5); p.setZ(i, p.getZ(i) * (0.15 + 0.85 * bout)); p.setY(i, p.getY(i) + h / 2); } b.computeVertexNormals(); return b; };
-/** Ce qu'on mange : le gel, la gourde de compote, la barre. */
-export function aliment(id: string, niveau = 0.75): Group {
-  const g = new Group();
-  if (id === 'compote') { g.add(maille(sachet(0.062, 0.1, 0.026), partage('compote', () => mat('#7cb342', 0.35))), maille(new CylinderGeometry(0.011, 0.013, 0.024, 10), partage('bec', () => mat('#fdf3dc', 0.4)), 0, 0.112)); g.add(maille(new BoxGeometry(0.064, 0.03, 0.0275), partage('etiq', () => mat('#fff3d0', 0.6)), 0, 0.05)); }
-  else if (id === 'barre') { g.add(maille(sachet(0.038, 0.125, 0.02), partage('barre', () => mat('#b5531f', 0.3, { metalness: 0.35 }))), maille(new BoxGeometry(0.04, 0.04, 0.0215), partage('etiq2', () => mat('#f7d774', 0.55)), 0, 0.06)); }
-  else if (id === 'gobelet') g.add(maille(tour([[0, 0], [0.026, 0], [0.034, 0.09], [0.032, 0.09], [0.025, 0.006], [0, 0.006]]), partage('gobelet', () => mat('#3f8fb5', 0.45, { side: DoubleSide }))));
-  else if (id === 'tarte') { const p = new Group(); p.rotation.set(Math.PI / 2, 0, Math.PI, 'ZXY'); g.add(p); p.add(maille(new CylinderGeometry(0.075, 0.07, 0.025, 3), partage('tarte', () => mat('#d9a25c', 0.8))), maille(new CylinderGeometry(0.068, 0.068, 0.012, 3), partage('myrtille', () => mat('#40285e', 0.35)), 0, 0.018)); }
-  else if (id === 'orange') g.add(maille(new CylinderGeometry(0.036, 0.036, 0.02, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2), partage('orange', () => mat('#f28c1e', 0.45))));
-  else if (id === 'cloche') g.add(maille(tour([[0.012, 0], [0.05, -0.02], [0.062, -0.12], [0.056, -0.12], [0.045, -0.03], [0.01, -0.01]]), partage('cloche', () => mat('#b98a3a', 0.35, { metalness: 0.8, side: DoubleSide }))));
-  else if (id === 'gourde') return flasque(niveau);
-  else if (id === 'raisin') for (let i = 0; i < 16; i++) { const a = i * 2.4, y = 0.09 - i * 0.0062, r = 0.026 * (1 - i / 19); g.add(maille(new CapsuleGeometry(0.011, 0.004, 4, 8), partage('raisin', () => mat('#5b2f66', 0.35)), Math.cos(a) * r, y, Math.sin(a) * r)); }
-  else if (id === 'mangue') { const m = maille(new CapsuleGeometry(0.038, 0.03, 6, 14), partage('mangue', () => mat('#f0932b', 0.4)), 0, 0.05); m.rotation.z = 0.5; g.add(m); }
-  else if (id === 'telephone') g.add(maille(new BoxGeometry(0.075, 0.15, 0.009), partage('tel', () => mat('#1c2024', 0.2))));
-  else if (id === 'boule') g.add(maille(new CapsuleGeometry(0.045, 0.01, 6, 10), partage('neige', () => mat('#f4f8fc', 0.9))));
-  else g.add(maille(sachet(0.04, 0.115, 0.017), partage('gel', () => mat('#e4572e', 0.22, { metalness: 0.4 }))), maille(new BoxGeometry(0.042, 0.035, 0.0185), partage('etiq3', () => mat('#ffffff', 0.5)), 0, 0.05));
-  return g;
+/** Emballage souple : deux feuilles soudées, gonflées au milieu, gaufrées aux bouts et un peu froissées. */
+function sachet(l: number, h: number, e: number, k = 1): BufferGeometry {
+  const N = 14, M = 26, P: number[] = [], U: number[] = [], I: number[] = []; for (const f of [1, -1]) for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const u = i / N, v = j / M, x = 2 * u - 1, y = 2 * v - 1, soude = Math.min(1, Math.max(0, (1 - Math.abs(y)) * 7 - 0.55)), gonfle = Math.sqrt(Math.max(0, 1 - x * x)) * soude ** 0.6, pli = 0.0011 * Math.sin(x * 9 + y * 13 + k) * Math.sin(y * 17 - x * 5 + k * 3) * gonfle, gaufre = soude < 0.02 ? 0.0005 * Math.sin(v * h * 3200) : 0; P.push((x * l * 0.5) * (1 - 0.07 * gonfle * (1 - Math.abs(y))), v * h, f * (gonfle * e * 0.5 + 0.0006 + pli + gaufre)); U.push(f > 0 ? u * 0.5 : 0.5 + (1 - u) * 0.5, v); if (i < N && j < M) { const o = (f > 0 ? 0 : (N + 1) * (M + 1)) + j * (N + 1) + i, q = o + N + 1; if (f > 0) I.push(o, o + 1, q, o + 1, q + 1, q); else I.push(o, q, o + 1, o + 1, q, q + 1); } }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+/** L'étiquette imprimée : recto à gauche, verso à droite. Marques inventées. */
+function etiquette(id: string, fond: string, fond2: string, encre: string, nom: string, gout: string, poids: string): MeshStandardMaterial {
+  return partage(`imp-${id}`, () => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d')!, d = x.createLinearGradient(0, 0, 0, 512); d.addColorStop(0, fond); d.addColorStop(1, fond2); x.fillStyle = d; x.fillRect(0, 0, 512, 512); x.textAlign = 'center';
+    // Les cimes, en bas, puis le nom en long.
+    for (const [o, a] of [[0.25, 0], [0.4, 40]]) { x.fillStyle = `rgba(255,255,255,${o})`; for (const X of [0, 256]) { x.beginPath(); x.moveTo(X, 512); for (let i = 0; i <= 8; i++) x.lineTo(X + i * 32, 400 + a - (i % 2 ? 60 : 0) - 14 * Math.sin(i * 2.3)); x.lineTo(X + 256, 512); x.fill(); } }
+    x.save(); x.translate(148, 262); x.rotate(-Math.PI / 2); x.fillStyle = encre; x.font = '800 92px "Barlow Condensed", sans-serif'; x.fillText(nom, 0, 0); x.font = '600 34px "Barlow Condensed", sans-serif'; x.fillText(gout, 0, 46); x.restore();
+    x.fillStyle = encre; x.font = '600 24px "Barlow Condensed", sans-serif'; x.fillText(poids, 128, 470); x.fillStyle = 'rgba(255,255,255,.88)'; x.fillRect(300, 120, 170, 210); x.fillStyle = '#23282c'; for (let i = 0; i < 9; i++) x.fillRect(312, 136 + i * 13, 146 - ((i * 37) % 60), 5); for (let i = 0; i < 26; i++) x.fillRect(318 + i * 5, 266, 1 + ((i * 7) % 3), 48);
+    x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 0, 512, 26); x.fillRect(0, 486, 512, 26); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; const m = mat('#ffffff', 0.3, { map: t, metalness: 0.28, side: DoubleSide }); m.customProgramCacheKey = () => 'papier'; return m; });
+}
+const FAITS = new Map<string, Group>();
+/** Ce qu'on mange ou qu'on tient. Chaque forme n'est modelée qu'une fois. */
+export function aliment(id: string, niveau = 0.75): Group { if (id === 'gourde') return flasque(niveau); let g = FAITS.get(id); if (!g) FAITS.set(id, (g = modeler(id))); return g.clone(true); }
+function modeler(id: string): Group {
+  const g = new Group(), w = new Atelier(), S = (r: number, n = 14) => new SphereGeometry(r, n, Math.round(n * 0.7));
+  switch (id) {
+    case 'compote': g.add(maille(sachet(0.066, 0.104, 0.027, 2), etiquette('compote', '#9ccc4a', '#5c9a2e', '#ffffff', 'VERGER', 'pomme · poire', '90 g'))); g.add(w.l_([[0.0052, 0], [0.0052, 0.02], [0.004, 0.02]], '#f3eee2', 'peint', 0, 0.098, 0).l_([[0.0095, 0], [0.0105, 0.002], [0.0105, 0.013], [0.009, 0.015], [0, 0.0155]], '#e8772e', 'peint', 0, 0.109, 0).fini()); return g;
+    case 'barre': // Ouverte : l'emballage retroussé, la barre de céréales qui dépasse.
+      g.add(maille(sachet(0.042, 0.088, 0.021, 5), etiquette('barre', '#8a4a22', '#5a2d14', '#ffe9c2', 'CAIRN', 'noisette · miel', '45 g'))); w.a(new RoundedBoxGeometry(0.031, 0.062, 0.015, 3, 0.004), '#a3683a', 'pierre', 0, 0.102, 0); for (let i = 0; i < 46; i++) { const a = hasard(i, 1), b = hasard(i, 2), c = i % 2 ? 1 : -1; w.a(S(0.0036 + 0.002 * hasard(i, 3), 8).scale(1.3, 0.8, 0.6), ['#d8a665', '#7a4524', '#e8c48a', '#5e3018'][i % 4], 'peint', (a - 0.5) * 0.028, 0.077 + b * 0.055, c * 0.0075, 0, 0, a * 6); } for (let i = 0; i < 7; i++) { const a = i * 0.9; w.a(new RoundedBoxGeometry(0.012, 0.014, 0.0008, 1, 0.0003), '#c9ced1', 'metal', Math.sin(a) * 0.018, 0.084, Math.cos(a) * 0.0105, 0.5 * Math.cos(a), a, 0); } g.add(w.fini()); return g;
+    case 'gobelet': w.l_([[0, 0.004], [0.0255, 0], [0.0265, 0.002], [0.0335, 0.088], [0.0352, 0.09], [0.0348, 0.093], [0.0325, 0.091], [0.0255, 0.008], [0, 0.007]], '#e4572e', 'peau', 0, 0, 0, 0, 0, 0, 32).a(new CylinderGeometry(0.0312, 0.0312, 0.0012, 28), '#bfe0ea', 'verre', 0, 0.07, 0); for (const y of [0.03, 0.058]) w.a(new TorusGeometry(0.0262 + y * 0.088, 0.0006, 6, 32), '#ffd9c8', 'peau', 0, y, 0, Math.PI / 2); g.add(w.fini()); return g;
+    case 'tarte': { const p = new Group(); p.rotation.set(Math.PI / 2, 0, Math.PI, 'ZXY'); p.position.y = 0.01; g.add(p); const A = 0.95; w.a(new CylinderGeometry(0.115, 0.108, 0.02, 14, 1, false, Math.PI - A / 2, A), '#d09a55', 'neige', 0, 0, 0.055); for (let i = 0; i < 9; i++) { const a = Math.PI - A / 2 + ((i + 0.5) / 9) * A; w.a(S(0.0085, 10), i % 2 ? '#c4823a' : '#dba55e', 'neige', Math.sin(a) * 0.112, 0.013, 0.055 + Math.cos(a) * 0.112); } for (let i = 0; i < 60; i++) { const a = Math.PI + (hasard(i, 1) - 0.5) * A * 0.92, r = 0.104 * Math.sqrt(hasard(i, 2)); w.a(S(0.0072, 9), ['#2b1f4a', '#3a2a5e', '#241a3c', '#4b2f5c'][i % 4], 'peau', Math.sin(a) * r, 0.0135, 0.055 + Math.cos(a) * r); } p.add(w.fini()); return g; }
+    case 'orange': { const q = (r: number, m: string, c: string, e: number) => w.a(new SphereGeometry(r, 24, 12, 0, Math.PI * 0.5).rotateY(-Math.PI * 0.75).scale(1, 0.98, 1).translate(0, 0, e), c, m as 'peau'); q(0.038, 'pierre', '#ee8a1c', 0); q(0.0365, 'peint', '#fbe6c0', 0.0008); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = -1.15 + i * 0.575, f = new SphereGeometry(0.0145, 12, 8).scale(1.1, 0.62, 0.3); w.a(f, i % 2 ? '#f59a2a' : '#f2881c', 'peau', s * 0.0125 * Math.cos(a), 0.0195 * Math.sin(a) * 1.25, -0.0125 * Math.cos(a) * 1.0, 0, s * 0.785, a * 0.9); } g.add(w.fini()); return g; }
+    case 'cloche': w.l_([[0, 0.006], [0.02, 0.004], [0.036, -0.008], [0.044, -0.05], [0.057, -0.112], [0.063, -0.124], [0.059, -0.125], [0.052, -0.11], [0.04, -0.05], [0.03, -0.012]], '#b0823a', 'laiton', 0, 0, 0, 0, 0, 0, 34).a(new TorusGeometry(0.0505, 0.0018, 6, 34), '#8f6526', 'laiton', 0, -0.082, 0, Math.PI / 2).t([0, -0.02, 0], [0.006, -0.118, 0.004], 0.003, 0.003, '#4c4a48', 'metal').a(S(0.0105), '#4c4a48', 'metal', 0.006, -0.12, 0.004).f([[-0.02, 0.002, 0], [-0.034, 0.05, 0], [0, 0.066, 0], [0.034, 0.05, 0], [0.02, 0.002, 0]], 0.0095, '#5a3520', 'tissu', 24, 8); g.add(w.fini()); return g;
+    case 'raisin': for (let i = 0; i < 46; i++) { const u = i / 46, a = i * 2.4, r = 0.031 * (1 - u * 0.78) * (0.55 + 0.45 * hasard(i, 4)); w.a(S(0.0098 + 0.0012 * hasard(i, 5), 12), ['#4a2a54', '#5b3566', '#3b2146', '#6b4274'][i % 4], 'peau', Math.cos(a) * r, 0.094 - u * 0.092, Math.sin(a) * r); } w.f([[0, 0.06, 0], [0.002, 0.1, 0.002], [0.008, 0.125, 0]], 0.0022, '#76803c', 'bois', 10, 6); g.add(w.fini()); return g;
+    case 'mangue': { const f = S(0.036, 26), p = f.getAttribute('position'), v = new Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const t = v.y / 0.036; p.setXYZ(i, v.x * 0.92 + 0.007 * t * t, v.y * 1.32, v.z * 0.8); } f.computeVertexNormals(); w.a(f, '#e58a2c', 'peau', 0, 0.045, 0, 0, 0, 0.3).a(new CylinderGeometry(0.022, 0.026, 0.004, 22).scale(1, 1, 0.8), '#f7bf3a', 'peau', 0.026, 0.074, 0, 0, 0, -0.95).t([-0.01, 0.092, 0], [-0.013, 0.1, 0], 0.002, 0.0015, '#6b5230'); g.add(w.fini()); return g; }
+    case 'telephone': w.a(new RoundedBoxGeometry(0.073, 0.15, 0.0085, 4, 0.004), '#23272b', 'metal').a(new RoundedBoxGeometry(0.068, 0.144, 0.0008, 3, 0.0003), '#0c1116', 'verre', 0, 0, 0.0043).a(new RoundedBoxGeometry(0.026, 0.026, 0.002, 3, 0.0008), '#15181b', 'peint', 0.019, 0.055, -0.0048); for (const y of [0.049, 0.061]) w.a(new CylinderGeometry(0.0046, 0.0046, 0.0012, 18), '#0a0f16', 'verre', 0.014, y, -0.0062, Math.PI / 2); g.add(w.fini()); return g;
+    case 'boule': { const f = S(0.045, 22), p = f.getAttribute('position'); for (let i = 0; i < p.count; i++) { const k = 1 + 0.07 * Math.sin(p.getX(i) * 130 + 1) * Math.sin(p.getY(i) * 110) + 0.05 * Math.sin(p.getZ(i) * 160); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } f.computeVertexNormals(); g.add(w.a(f, '#f4f8fc', 'neige').fini()); return g; }
+    default: // Le gel, le haut arraché.
+      g.add(maille(sachet(0.044, 0.112, 0.015, 9), etiquette('gel', '#f4792e', '#c8321f', '#ffffff', 'CIME', 'citron · sel', '32 g'))); g.add(w.l_([[0.006, 0], [0.0045, 0.012], [0.0038, 0.012]], '#e9ecee', 'metal', 0, 0.106, 0).fini()); return g;
+  }
 }
 /** Points du corps au repos, pour poser les objets à même la poitrine, le ventre ou la taille. */
 export class Corps {
@@ -56,7 +77,14 @@ export function dossard(corps: Corps, y: number, n: number): Mesh {
   g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new Mesh(g, papier(n)); m.castShadow = true; return m;
 }
 function ceinture(corps: Corps, y: number): Mesh { const N = 40, P: number[] = [], I: number[] = []; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, r = corps.rayon(a, y, 0.035) + 0.009; for (const h of [-0.024, 0.024]) P.push(Math.sin(a) * r, y + h, Math.cos(a) * r); const o = i * 2, q = ((i + 1) % N) * 2; I.push(o, q, o + 1, q, q + 1, o + 1); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals(); return maille(g, partage('ceinture', () => mat('#2b3238', 0.85, { side: DoubleSide }))); }
-export function baton(): Group { const g = new Group(); g.add(maille(new CylinderGeometry(0.0075, 0.005, 1.13, 7), partage('tube', () => mat('#d9402a', 0.35, { metalness: 0.4 })), 0, -0.57), maille(new CylinderGeometry(0.013, 0.012, 0.17, 8), partage('poignee', () => mat('#24292d', 0.9)), 0, -0.02), maille(new CylinderGeometry(0.004, 0.022, 0.012, 10), partage('rondelle', () => mat('#24292d', 0.8)), 0, -1.09)); return g; }
+/** Du creux de la main à la pointe (m). */ export const LONG_BATON = 1.0;
+/** Bâton de trail : poignée en mousse, dragonne, brins de carbone, rondelle et pointe. L'origine est au creux de la main, la pointe en bas. */
+export function baton(): Group {
+  const g = new Group(), L = LONG_BATON, noir = partage('poignee', () => mat('#24292d', 0.92)), brin = partage('brin', () => mat('#1b1f23', 0.32, { metalness: 0.25 })), rouge = partage('tube', () => mat('#d9402a', 0.35, { metalness: 0.4 })), alu = partage('alu', () => mat('#b9bfc4', 0.3, { metalness: 0.8 }));
+  g.add(maille(tour([[0, -0.115], [0.011, -0.115], [0.0125, -0.09], [0.0118, -0.03], [0.0135, 0.0], [0.012, 0.03], [0.0145, 0.052], [0.0165, 0.062], [0.013, 0.073], [0, 0.076]], 12), noir), maille(new CylinderGeometry(0.0082, 0.0078, 0.32, 10), rouge, 0, -0.26), maille(new CylinderGeometry(0.0072, 0.0068, 0.3, 10), brin, 0, -0.565), maille(new CylinderGeometry(0.0062, 0.005, 0.26, 10), rouge, 0, -0.84));
+  for (const y of [-0.42, -0.71]) g.add(maille(new CylinderGeometry(0.0095, 0.0095, 0.03, 10), alu, 0, y)); g.add(maille(tour([[0.004, 0.012], [0.024, 0.0], [0.026, -0.004], [0.004, 0.002]], 14), noir, 0, -L + 0.055), maille(new CylinderGeometry(0.0045, 0.0015, 0.05, 8), alu, 0, -L + 0.025));
+  const s = maille(new TorusGeometry(0.05, 0.0045, 5, 20).scale(0.55, 1, 1.4), partage('dragonne', () => mat('#3a4147', 0.95)), 0.004, 0.018); s.rotation.y = Math.PI / 2; g.add(s); return g;
+}
 
 const marque = (g: Group, id: string, niveau = 1) => { g.userData.id = id; g.userData.niveau = niveau; return g; };
 /** Range tout sur le corps au repos. `os` : l'os qui portera l'objet. Rend ce qu'il faut retirer pour rééquiper. */
@@ -79,7 +107,7 @@ export function equiper(o: Object3D, corps: Corps, e: Equipement, haut: number):
     if (e.veste) { const v = maille(new CapsuleGeometry(0.034, 0.15, 6, 12), partage('roulee', () => mat('#2f7fd0', 0.6))); const a = Math.PI - 0.75, r = corps.rayon(a, y) + 0.03; pose(v, 'pelvis', Math.sin(a) * r, y - 0.05, Math.cos(a) * r, 0, a, Math.PI / 2); }
   }
   if (e.montre) { const m = os('lowerarm_l'), h = os('hand_l'), a = new Vector3(), b = new Vector3(); o.worldToLocal(m.getWorldPosition(a)); o.worldToLocal(h.getWorldPosition(b)); const g = new Group(), dir = b.clone().sub(a).normalize(); g.add(maille(new TorusGeometry(0.03, 0.006, 8, 20).scale(1, 0.85, 2), partage('bracelet', () => mat('#1b2126', 0.7)))); g.add(maille(new CylinderGeometry(0.02, 0.02, 0.011, 18).rotateZ(Math.PI / 2), partage('cadran', () => mat('#0f1a1f', 0.25)), 0, 0, 0)); g.children[1].position.set(0.012, 0.028, 0); g.children[1].rotation.z = 1.2; const p = a.lerp(b, 0.9); g.position.copy(p); g.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), dir); o.add(g); g.updateMatrixWorld(true); m.attach(g); l.push(g); }
-  if (e.dossard) { const y = 0.985 * f, d = dossard(corps, y, e.dossard); pose(d, 'pelvis', 0, 0, 0); }
+  if (e.dossard) { const y = 1.03 * f, d = dossard(corps, y, e.dossard); pose(d, 'spine_01', 0, 0, 0); }
   return l;
 }
 /** Casquette de trail : calotte à panneaux cousus, bandeau, bouton et visière bombée, ajustée au crâne. */

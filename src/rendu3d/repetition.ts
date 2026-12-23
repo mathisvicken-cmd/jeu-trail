@@ -13,7 +13,7 @@ const w = window as unknown as Record<string, unknown>, muet = { oui: false };
 w.scene = async (id: string | null, section: number, position = 0.5) => {
   const m = neuf(section, position, id); if (!direct) { direct = new Direct(document.getElementById('c') as HTMLCanvasElement, (q.get('q') ?? 'legere') as Qualite, m); const M = direct.monde, r = M.rendu.render.bind(M.rendu); M.rendu.render = (a, b) => { if (!muet.oui) r(a, b); }; w.dessine = r; await direct.charger(() => {}); muet.oui = true; }
   else { const d = direct as unknown as { m: MoteurCourse; joues: Set<string>; action: unknown; vol: unknown }; d.m = m; d.joues.clear(); d.action = null; }
-  const s = 26 + m.etat.d; direct.monde.installer(await direct.monde.preparer(s, async () => {})); (direct as unknown as { placer(): void }).placer(); w.direct = direct; return [m.total, longueurTotale(course)];
+  const s = 26 + m.etat.d; direct.monde.parcours.cuves.length = 0; direct.monde.parcours.lits.length = 0; for (const r of m.toutes()) direct.monde.creuser(r.id, (direct as unknown as { ou(r: unknown): number }).ou(r)); direct.monde.installer(await direct.monde.preparer(s, async () => {})); (direct as unknown as { placer(): void }).placer(); w.direct = direct; return [m.total, longueurTotale(course)];
 };
 /** Avance de `t` secondes de jeu, sans dessiner, puis dessine une image. */
 w.avance = (t: number) => { for (let i = 0; i < Math.round(t * 36); i++) direct.image(1 / 36, { pause: false, rythme: 1 }); };

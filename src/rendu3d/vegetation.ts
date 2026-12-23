@@ -36,9 +36,10 @@ function conifere(graine: number, etages: number, par: number, fin: boolean): Bu
   const H = 12, P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [];
   const h = (k: number) => hasard(k, graine, 5); let k = 0;
   for (let e = 0; e < etages; e++) {
-    const t = (e + 0.5) / etages, y0 = 0.9 + (H - 1.0) * t ** 0.92, n = Math.max(3, Math.round(par * (1 - 0.35 * t)));
+    const n = Math.max(3, Math.round(par * (1 - 0.35 * ((e + 0.5) / etages))));
+    // Les branches montent en spirale le long du tronc, sans former d'étages ; certaines sont courtes, d'autres pendent.
     for (let b = 0; b < n; b++) {
-      const r = h(k++), r2 = h(k++), r3 = h(k++), L = (0.45 + 2.65 * (1 - t) ** 0.8) * (0.78 + 0.4 * r) * (t < 0.08 ? 0.75 : 1), a = (b / n + r2 * 0.12 + e * 0.381) * Math.PI * 2, mont = melanger(-0.34, 0.75, t ** 1.6) + (r3 - 0.5) * 0.25, y = y0 + (r2 - 0.5) * 0.5;
+      const r = h(k++), r2 = h(k++), r3 = h(k++), t = Math.min(0.985, (e + (b + 0.9 * r2) / n) / etages), L = (0.42 + 2.5 * (1 - t) ** 0.85) * (0.6 + 0.62 * r) * (t < 0.08 ? 0.75 : 1), a = (e * n + b) * 2.39996 + r3 * 0.9, mont = melanger(-0.36, 0.8, t ** 1.6) + (r3 - 0.5) * 0.42, y = 0.75 + (H - 0.95) * t ** 0.92;
       const dx = Math.sin(a), dz = Math.cos(a), lx = dz, lz = -dx, W = L * 0.98, o = P.length / 3, seg = fin ? 2 : 1;
       for (let i = 0; i <= seg; i++) for (let j = -1; j <= 1; j += fin ? 1 : 2) {
         const u = i / seg, lo = L * 1.12 * u - L * 0.1, tomb = -0.16 * L * u * u - Math.abs(j) * W * 0.13, w = j * W * 0.5;
@@ -82,16 +83,24 @@ function palmier(graine: number, palmes: number, seg: number): { feuilles: Buffe
   }
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setAttribute('aOmbre', new BufferAttribute(new Float32Array(C), 1)); g.setIndex(I); return { feuilles: g, tronc: mergeGeometries(T) };
 }
-/** Buisson bas : les mêmes rameaux, partant du sol en boule. */
-function touffe(): BufferGeometry { const g = parasol(9, 7, 4).feuilles, p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.2, Math.max(0, (p.getY(i) - 6.6) * 0.3), p.getZ(i) * 0.2); return g; }
+/** Buisson bas : un dôme serré de petits rameaux, sombre au cœur. */
+function touffe(): BufferGeometry {
+  const P: number[] = [], N: number[] = [], U: number[] = [], C: number[] = [], I: number[] = [], h = (k: number) => hasard(k, 9, 17), n = 64;
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) / n, a = k * 2.39996, el = Math.asin(1 - t * 0.97), bosse = 0.8 + 0.4 * h(k), r = 0.1 + 0.26 * h(k + 100), dx = Math.sin(a), dz = Math.cos(a), lx = dz, lz = -dx, L = (0.26 + 0.14 * h(k + 200)) * bosse, W = L * 0.95, mont = el * 0.75 + 0.25 * (h(k + 300) - 0.3), o = P.length / 3, cx = dx * Math.cos(el) * r, cy = 0.02 + Math.sin(el) * r * 1.1, cz = dz * Math.cos(el) * r;
+    for (let i = 0; i <= 1; i++) for (const j of [-1, 1]) { const lo = L * i, w = j * W * 0.5 * (0.55 + 0.45 * i); P.push(cx + dx * lo * Math.cos(mont) + lx * w, cy + lo * Math.sin(mont) - 0.03 * i, cz + dz * lo * Math.cos(mont) + lz * w); const nx = dx * Math.cos(el) + lx * j * 0.25, ny = 0.35 + Math.sin(el), nz = dz * Math.cos(el) + lz * j * 0.25, l = Math.hypot(nx, ny, nz); N.push(nx / l, ny / l, nz / l); U.push(0.5 + j * 0.5, 0.05 + i * 0.95); C.push(i ? 0.72 + 0.38 * Math.sin(el) : 0.3); }
+    I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  }
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setAttribute('aOmbre', new BufferAttribute(new Float32Array(C), 1)); g.setIndex(I); return g;
+}
 /** Feuillage : la couleur de l'arbre teinte la photo, et la lumière traverse à contre-jour. */
 function feuillage(s: WebGLProgramParametersWithUniforms, panneau: boolean, neige = 0) {
   avecBrume(s); Object.assign(s.uniforms, lumiere);
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VENT}attribute float aOmbre;varying float vO;${panneau ? 'varying vec2 vP;' : ''}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvO=aOmbre;{vec2 o=instanceMatrix[3].xz;float r=rafale(o);${panneau ? '' : 'float b=length(position.xz);transformed.y+=sin(uTemps*2.6+position.x*2.+position.z*1.7+o.x)*.03*b;'}transformed.x+=r*.0011*position.y*position.y;}`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vO;${CONTRE}`)
-    .replace('#include <color_fragment>', `{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb*vColor.rgb*3.2,l*vColor.rgb*7.2,.72)*vO;${neige ? `float sn=smoothstep(${panneau ? '.045,.2' : '.09,.24'},l*vO+.05*sin(vBrume.x*1.7+vBrume.z*2.1)*vO);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.95)*(.55+.55*vO),sn*${panneau ? '.72' : '.92'});` : ''}}`)
-    .replace('#include <emissivemap_fragment>', `{vec3 vd=normalize(vBrume);float c=pow(max(dot(vd,uSoleil),0.),5.);totalEmissiveRadiance+=diffuseColor.rgb*uLumiere*(.05+.5*c)*vO;}`);
+    .replace('#include <color_fragment>', `{float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb*vColor.rgb*3.2,l*vColor.rgb*7.2,.72)*vO;${neige ? `float sn=smoothstep(${panneau ? '.045,.2' : '.03,.15'},l*vO+.05*sin(vBrume.x*1.7+vBrume.z*2.1)*vO);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.95)*(.55+.55*vO),sn*${panneau ? '.72' : '.92'});` : ''}}`)
+    .replace('#include <emissivemap_fragment>', `{vec3 vd=normalize(vBrume);float c=pow(max(dot(vd,uSoleil),0.),5.);totalEmissiveRadiance+=diffuseColor.rgb*uLumiere*(.05+.5*c)*vO${neige ? '*.3' : ''};}`);
 }
 /** Des plantes à semer : matrices et couleurs, bout à bout. */
 export interface Semence { m: number[]; c: number[] }
@@ -105,6 +114,8 @@ export class Semis {
   constructor(public niveaux: Niveau[]) {}
   /** Remplace toutes les plantes : on change de lieu. */
   planter(l: Semence) { this.n = l.m.length / 16; this.m = Float32Array.from(l.m); this.c = Float32Array.from(l.c); }
+  /** Une plante de plus, voulue par une rencontre. */
+  ajouter(m: number[], c: number[]) { const M = new Float32Array(this.m.length + 16), K = new Float32Array(this.c.length + 3); M.set(m); M.set(this.m, 16); K.set(c); K.set(this.c, 3); this.m = M; this.c = K; this.n++; }
   static maille(g: BufferGeometry, mat: Material, max: number, ombre: boolean): InstancedMesh {
     const o = new InstancedMesh(g, mat, max); o.instanceColor = new InstancedBufferAttribute(new Float32Array(max * 3), 3); o.instanceMatrix.setUsage(DynamicDrawUsage); o.instanceColor.setUsage(DynamicDrawUsage); o.frustumCulled = false; o.castShadow = ombre; o.receiveShadow = true; o.count = 0; return o;
   }
@@ -167,7 +178,7 @@ export async function foret(p: Parcours, t: Textures, r: WebGLRenderer, portee: 
     const h = hasard(i, j, 9); loin.push({ x: px, z: pz, e: D.taille * (0.85 + 0.75 * hasard(i, j, 7)) * 1.15, l: 1 + 0.4 * hasard(i, j, 12), t: hasard(i, j, 14), c: teinte(px, pz, i, j, h), h, k: Math.floor(hasard(i, j, 11) * 3) });
   } } }
   for (let k = 0; k < 3; k++) {
-    const pin = D.arbre === 'palmier' && k < 2 ? [palmier(k + 1, 17, 5), palmier(k + 1, 13, 3)] : D.arbre !== 'conifere' ? [parasol(k + 1, 30, 8), parasol(k + 1, 16, 6)] : null, pres = pin ? pin[0].feuilles : conifere(k + 1, 19 + k, 7, true), moyen = pin ? pin[1].feuilles : conifere(k + 1, 13, 5, false), fut = pin ? pin[0].tronc : tronc, rt = photographier(r, pres, fut, t, D.neige ? '#1a1410' : '#3a2d22');
+    const pin = D.arbre === 'palmier' && k < 2 ? [palmier(k + 1, 17, 5), palmier(k + 1, 13, 3)] : D.arbre !== 'conifere' ? [parasol(k + 1, 30, 8), parasol(k + 1, 16, 6)] : null, pres = pin ? pin[0].feuilles : conifere(k + 1, 19 + k, 7, true), moyen = pin ? pin[1].feuilles : conifere(k + 1, 19 + k, 7, false), fut = pin ? pin[0].tronc : tronc, rt = photographier(r, pres, fut, t, D.neige ? '#1a1410' : '#3a2d22');
     const carte = new PlaneGeometry(6.4, 12.6); carte.translate(0, 6.1, 0); carte.setAttribute('aOmbre', new BufferAttribute(new Float32Array(4).fill(1), 1));
     const panneau = (plage: Plage) => { const mL = new MeshLambertMaterial({ map: rt.texture, alphaTest: 0.3, side: DoubleSide });
     mL.onBeforeCompile = s => {
@@ -194,12 +205,12 @@ export async function foret(p: Parcours, t: Textures, r: WebGLRenderer, portee: 
 
 /** Rochers, cailloux du sentier et fougères. */
 export function sousBois(rochers: Object3D, fougeres: Object3D, portee: number, grand: boolean, D: Decor, t: Textures): Plantation {
-  const groupe = new Group(), semis: Semis[] = [], V = new Vector3(), q = new Quaternion(), Y = new Vector3(0, 1, 0);
+  const groupe = new Group(), semis: Semis[] = [], V = new Vector3(), q = new Quaternion(), qr = new Quaternion(), Y = new Vector3(0, 1, 0);
   const prendre = (o: Object3D, base: boolean) => { const l: Mesh[] = []; o.updateMatrixWorld(true); o.traverse(m => { if ((m as Mesh).isMesh) l.push(m as Mesh); }); return l.map(m => { const g = degeler(m.geometry); g.applyMatrix4(new Matrix4().extractRotation(m.matrixWorld).scale(m.getWorldScale(new Vector3()))); g.computeBoundingBox(); const b = g.boundingBox!, s = 1 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, base ? -b.min.y : -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2); g.scale(s, s, s); return { g, mat: m.material as MeshStandardMaterial }; }); };
   const R = prendre(rochers, false), F = prendre(fougeres, true), blanc = new Color('#fff');
   const M = new Matrix4(), W = new Vector3(), C = new Color(), semer = async (p: Parcours, zone: Zone | undefined, souffler: () => Promise<void>) => {
   const lr = vide(R.length), lf = vide(F.length), lb = vide(1), sec = (x: number, z: number) => p.niveau < -1e8 || p.poser(x, z) > p.niveau + 1;
-  const rocher = (s: number, d: number, taille: number, k: number) => { const a = p.point(s, d), y = p.poser(a.x, a.z), i = Math.floor(hasard(k, 21) * R.length); q.setFromAxisAngle(V.set(hasard(k, 22) - 0.5, hasard(k, 23) - 0.5, hasard(k, 24) - 0.5).normalize(), hasard(k, 25) * 6.28); lr[i].m.push(...M.compose(V.set(a.x, y + taille * 0.08, a.z), q, W.set(taille, taille * (0.7 + 0.3 * hasard(k, 26)), taille)).elements); const g = 1.25 + 0.6 * hasard(k, 27); lr[i].c.push(g * D.rocher[0], g * D.rocher[1], g * D.rocher[2]); };
+  const rocher = (s: number, d: number, taille: number, k: number) => { const a = p.point(s, d), y = p.poser(a.x, a.z), i = Math.floor(hasard(k, 21) * R.length); /* Un rocher repose sur sa grande face : il penche un peu, il ne tient pas debout. */ q.setFromAxisAngle(V.set(hasard(k, 22) - 0.5, 0, hasard(k, 24) - 0.5).normalize(), 0.55 * hasard(k, 23)).multiply(qr.setFromAxisAngle(Y, hasard(k, 25) * 6.28)); lr[i].m.push(...M.compose(V.set(a.x, y + taille * 0.02, a.z), q, W.set(taille, taille * (0.7 + 0.3 * hasard(k, 26)), taille)).elements); const g = 1.25 + 0.6 * hasard(k, 27); lr[i].c.push(g * D.rocher[0], g * D.rocher[1], g * D.rocher[2]); };
   let k = zone ? Math.max(0, Math.floor((zone.de - 10) / 0.32)) : 0; const fin = zone ? Math.min(p.longueur, zone.a + 40) : p.longueur;
   for (let s = 1 + k * 0.32; s < fin; s += 0.32) {
     if (k % 24 === 0) await souffler();

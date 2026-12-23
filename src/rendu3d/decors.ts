@@ -21,12 +21,12 @@ export interface Decor {
 }
 export const DECORS_PAYS: Record<string, Decor> = {
   melezes: {
-    graine: 11, photos: [], pre: [[0.46, 0.7, 0.22], [0.88, 0.86, 0.34]], bois: [[0.66, 0.5, 0.33], [0.52, 0.6, 0.28]], sentier: [1.18, 1.05, 0.88], roche: [1.08, 1.04, 0.98], loin: [0.075, 0.105, 0.045], garde: 0.9,
+    graine: 11, photos: [], pre: [[0.44, 0.7, 0.21], [0.74, 0.83, 0.3]], bois: [[0.66, 0.5, 0.33], [0.52, 0.6, 0.28]], sentier: [1.18, 1.05, 0.88], roche: [1.08, 1.04, 0.98], loin: [0.075, 0.105, 0.045], garde: 0.9,
     monts: { haut: 1, roche: [[0.15, 0.15, 0.17], [0.46, 0.43, 0.4]], pre: [0.17, 0.21, 0.07], bois: [0.04, 0.07, 0.035], neige: 720 },
     arbre: 'conifere', bardage: 0.5, dore: [0.095, 0.135, 0.72, 0.235], vert: [0.22, 0.31, 0.34, 0.155], familles: 0.12, taille: 1, dense: 1, neige: 0, tronc: '#b9a48e',
     herbe: { a: [0.58, 0.86, 0.27], b: [1.1, 1.02, 0.42], ombre: [0.58, 0.6, 0.52], haut: 1, dense: 1, fleurs: 1 }, fougere: 1, buissons: 0.12, rocher: [1, 1, 1], roches: 1,
     pierre: '#8d8880', poussiere: '#9e8560', toit: '#d8d8dc', crepi: ['#fff6e2', '#f6e0bd', '#f1d3b4', '#ffffff', '#ead9c4'], ambiances: { beau: {}, frais: {}, mauvais: {} },
-    betes: ['vache', 'chien', 'chamois', 'aigle'], libres: [['vache', 14, 'pre'], ['chamois', 5, 'crete']],
+    betes: ['vache', 'chien', 'chamois'], libres: [['vache', 14, 'pre'], ['chamois', 5, 'crete'], ['aigle', 6, 'crete']],
   },
   calanques: {
     graine: 23, dossier: 'calanques', photos: ['sol_sentier', 'sol_pre', 'sol_foret', 'sol_roche'], pre: [[0.86, 0.84, 0.5], [1.18, 1.02, 0.62]], bois: [[1.0, 0.8, 0.58], [0.9, 0.8, 0.5]], sentier: [1.12, 1.06, 0.95], roche: [1.62, 1.56, 1.44], loin: [0.23, 0.235, 0.14], garde: 0.8,

@@ -37,11 +37,11 @@ def fort(n, duree):
 def regulier(n, duree):
     x = lire(n, 2); e = env(x); k = min(int(duree * 100), len(e) - 1); best = min(range(0, len(e) - k, 50), key=lambda i: np.log(e[i:i + k] + 1e-6).std() + 0.4 * np.log(e[i:i + k].max() / e[i:i + k].mean())); return x[best * 441:][:k * 441]
 # nom: (sources, variantes, durée, niveau dB) — « pas » : découpés frappe par frappe
-PAS = {'terre': ('1117', 8, .34), 'gravier': ('0510', 6, .36), 'route': ('0514', 7, .3), 'pave': ('1318', 7, .3), 'neige': ('2890', 8, .4), 'gel': ('0882', 7, .36), 'feuilles': ('2889', 8, .38), 'brindilles': ('1301', 7, .34), 'herbe': ('0854', 8, .34), 'hautes': ('1024', 7, .38), 'eau': ('0690', 7, .45), 'pierre': ('0606', 6, .32), 'bois': ('1845', 7, .34), 'boue': ('0495', 7, .4), 'sable': ('0855', 7, .38)}
+PAS = {'eau': ('0690', 7, .55), 'terre': ('1117', 8, .34), 'gravier': ('0510', 6, .36), 'route': ('0514', 7, .3), 'pave': ('1318', 7, .3), 'neige': ('2890', 8, .4), 'gel': ('0882', 7, .36), 'feuilles': ('2889', 8, .38), 'brindilles': ('1301', 7, .34), 'herbe': ('0854', 8, .34), 'hautes': ('1024', 7, .38), 'eau': ('0690', 7, .45), 'pierre': ('0606', 6, .32), 'bois': ('1845', 7, .34), 'boue': ('0495', 7, .4), 'sable': ('0855', 7, .38)}
 COURTS = {  # nom: ([(source, départ ou None ou 'fort')…], durée, dB)
  'plouf': (['1519', '1529', '1530', '1532'], 1.9, -17), 'saut': (['1839', '1841'], .9, -20), 'foule': ([('3519', 'fort'), ('0236', 'fort')], 5, -19), 'bravo': (['0812', '0813'], 5, -19), 'applaudir': ([('3517', 'fort')], 7, -20),
  'rires': (['2092', '1660'], 3.2, -20), 'enfants': (['1148', '1149', '1150'], 4.5, -21), 'tambour': (['2400', '2401'], 3, -19), 'bavarde': ([('1346', 20), ('1346', 90), ('0527', 'fort')], 3.4, -24), 'sifflet': (['1017'], 1.4, -23), 'clarine': (['0292', '0293'], 3.5, -23),
- 'zip': (['1861', '0270'], 1, -22), 'gourde': (['3247'], 2.2, -24), 'boire': ([('3248', 'fort')], 3.2, -24), 'verser': (['1242'], 3, -24), 'vue': (['2079'], 4, -27), 'tissu': (['0013'], 2, -24), 'velcro': (['0629'], 1.4, -25), 'chien': (['1547', ('0916', 'fort')], 2.2, -20), 'chiens': ([('2954', 'fort')], 6, -21),
+ 'zip': (['1861', '0270'], 1, -22), 'gorgee': ([('3247', 2.84), ('3247', 3.68), ('3247', 4.57), ('3247', 5.51), ('3249', 5.17)], .42, -25), 'expire': ([('3247', 7.76), ('3249', 7.9)], .9, -29), 'verser': (['1242'], 3, -24), 'vue': (['2079'], 4, -27), 'tissu': (['0013'], 2, -24), 'velcro': (['0629'], 1.4, -25), 'chien': (['1547', ('0916', 'fort')], 2.2, -20), 'chiens': ([('2954', 'fort')], 6, -21),
  'aie': ([('0486', None)], 1, -22), 'feuilles': (['0137'], 1.6, -23), 'photo': (['2394', '2395'], .5, -22), 'rafale': (['3022'], 2.3, -24), 'souffle': ([('1103', 'fort')], 3.4, -23), 'souffleF': ([('1345', 'fort')], 3.4, -23), 'pierres': ([('1022', 'fort')], 4.5, -20), 'vaches': (['2382', '2383', '2384'], 2.8, -20),
  'croque': (['1113', '3083', '1594'], 1.6, -22), 'croustille': (['0407', ('1430', 'fort')], 1.8, -24), 'chat': (['1889', '1890', '1891'], 1.4, -23), 'goelands': ([('2573', 'fort'), ('2573', 30)], 5, -23), 'chevres': (['0279', '0280', '1380'], 1.3, -21), 'moutons': (['2343', '2345'], 1, -21), 'vagues': ([('2564', 'fort')], 6, -21),
  'sable': (['0855'], .5, -23), 'toux': (['2181', '2182', '1657'], 1.8, -22), 'vapeur': ([('3016', 'fort')], 5, -23), 'gronde': (['3113'], 5, -17), 'tonnerre': (['3114', ('3116', 'fort')], 9, -20), 'neige': ([('3363', 'fort')], 1.2, -22), 'glace': (['2205', '2206', '2207'], 1.2, -20), 'glisse': ([('3363', 3)], 3.5, -22), 'soupir': (['1405'], 1.6, -24),
@@ -59,7 +59,7 @@ def cases(nom, l, duree, db, debit='80k', sortie=.06):
     case = round(duree + .08, 2); X = np.zeros((int(case * F) * len(l), 1), np.float32)
     for i, x in enumerate(l): x = niveau(fondu(x.copy(), .004, min(sortie, len(x) / F / 3)), db); o = int(i * case * F) + int(.03 * F); X[o:o + len(x)] = x[:len(X) - o]
     ecrire(nom, X, debit); T[nom] = [len(l), case]
-def pas(o): n, (s, k, d) = o; cases('pas-' + n, frappes(s, k, d), d, -23, '64k', .12)
+def pas(o): n, (s, k, d) = o; cases('patauge' if n == 'eau' else 'pas-' + n, frappes(s, k, d), d, -21 if n == 'eau' else -23, '64k', .12)
 def court(o):
     n, (l, d, db) = o; r = []
     for s in l: s, a = s if isinstance(s, tuple) else (s, None); r.append(fort(s, d) if a == 'fort' else coupe(s, d, a))
