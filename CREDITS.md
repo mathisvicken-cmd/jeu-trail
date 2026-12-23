@@ -31,7 +31,10 @@ Tous sont modifiés (allégés, recolorés, recomposés) par les scripts du doss
 | `betes/` | Quaternius, via OpenGameArt ; surfaces lissées par `outils/betes-lisser.mjs` | CC0 |
 | `objets/` | Poly Haven : `folding_wooden_stool`, `wicker_basket_01`, `wooden_bucket_01`, `wooden_crate_01`, `wine_barrel_01`, `vintage_radio_transceiver`, allégés par `outils/objets.mjs` | CC0 |
 
-Les mouvements du coureur, le relief, les montagnes, les arbres et le ciel sont calculés par le code du jeu. Aucune animation Mixamo.
+| `mouvements.bin` : gestes, course fatiguée, montée, position accroupie | CMU Graphics Lab Motion Capture Database, via le dépôt Hugging Face `codepawl/cmu-mocap-glb`. « The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. » | Libre d'usage, sans revente des données brutes |
+| `mouvements.bin` : course et marche | 100STYLE, Ian Mason, Sebastian Starke et Taku Komura (2022), *Real-Time Style Modelling of Human Locomotion via Feature-Wise Transformations and Local Motion Phases*, zenodo.org/records/8127870 | CC BY 4.0 |
+
+Les mouvements enregistrés ont été découpés, recalés et adaptés au squelette du jeu par `outils/captures/`. Quelques gestes (caillou, assis, glissade, patin, luge, grelotter) et les appuis au sol sont calculés par le code du jeu, comme le relief, les montagnes, les arbres et le ciel. Aucune animation Mixamo.
 
 ## Sources de la simulation
 

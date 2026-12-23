@@ -1,11 +1,13 @@
 import { Bone, MathUtils, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Allant, instant, lirePrise, O, type PoseLue, type Style } from './mouvements';
 import { orienter } from './prises';
 import type { Repere, Volume } from './volume';
 
 /**
- * La foulée, calculée et non enregistrée : elle s'adapte à la vitesse, à la pente et à la fatigue.
- * 1. Des courbes d'angles (hanche, genou, pied) décrivent la course, la marche et la marche en côte.
+ * Le corps en mouvement. Les mouvements viennent de vraies personnes (mouvements.ts) ; ici, ils sont adaptés au terrain et à l'instant.
+ * 1. Foulées de course, de marche, de montée et de fatigue sont mélangées selon la vitesse, la pente et l'état ; jamais deux fois la même d'affilée.
  * 2. Pendant l'appui, l'avant du pied est cloué au sol ; la jambe est recalculée pour y arriver. Aucun glissement possible.
+ * 3. D'un geste à l'autre, l'écart entre l'ancienne pose et la nouvelle s'éteint tout seul, et un pied qui doit changer de place fait un pas.
  * Repère du coureur : +Z devant, +Y en haut, +X à sa gauche. Un cycle = deux appuis ; phase 0 = pose du pied gauche.
  */
 export interface Allure {
@@ -15,6 +17,7 @@ export interface Allure {
   /** 0 = frais, 1 = à bout. */ fatigue: number;
   /** 0 à 1 : mains en appui sur les cuisses, dans le raide. */ mains: number;
   /** Virage en cours, en radians par seconde : le buste se penche, la tête regarde où l'on va. > 0 : à gauche. */ virage?: number;
+  /** Façon d'avancer imposée : courbé sous un obstacle, en boitant. */ style?: Style;
 }
 /**
  * Pose complète, en mètres et en radians, dans le repère du coureur, pour un bassin à 0,93 m :
@@ -25,50 +28,7 @@ export interface Allure {
 export type Posture = readonly number[];
 /** Ce que vise une main, dans le repère du coureur. Avec `axe` ou `paume`, `but` est le creux de la main ; sinon c'est le poignet. */
 export interface Bras { but: Vector3; poids: number; /** Sens de l'objet tenu : le pouce pointe vers là. */ axe?: Vector3 | null; /** Direction que regarde la paume. */ paume?: Vector3 | null; /** Épaisseur de l'objet. */ rayon?: number; /** Distance de la main au bout de l'objet : ce bout-là reste où il doit être, même si l'objet penche. */ bout?: number; /** Cassure permise du poignet avant que l'objet ne penche (radians). */ souple?: number; /** Où part le coude. */ coude?: Vector3 | null; /** Doigts : 0 tendus, 1 fermés. */ poing?: number | null }
-type Courbe = readonly (readonly [number, number])[];
-/** Courbe périodique lisse passant par les points donnés (Hermite, tangentes de Catmull-Rom). */
-export function lire(c: Courbe, x: number): number {
-  const n = c.length; x -= Math.floor(x);
-  let i = n - 1; while (i >= 0 && c[i][0] > x) i--;
-  const g = (k: number): [number, number] => { const t = Math.floor(k / n), p = c[k - t * n]; return [p[0] + t, p[1]]; };
-  const [a, b, d, e] = [g(i - 1), g(i), g(i + 1), g(i + 2)], h = d[0] - b[0], t = (x - b[0]) / h;
-  const m0 = ((d[1] - a[1]) / (d[0] - a[0])) * h, m1 = ((e[1] - b[1]) / (e[0] - b[0])) * h, t2 = t * t, t3 = t2 * t;
-  return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * d[1] + (t3 - t2) * m1;
-}
-interface Modele {
-  /** Part du cycle au sol. */ appui: number;
-  hanche: Courbe; genou: Courbe; /** Inclinaison du pied sur l'horizontale, talon levé = négatif. */ pied: Courbe;
-  /** Hauteur du bassin (m) autour de sa moyenne, sur un pas. */ rebond: Courbe; epaule: Courbe; coude: Courbe;
-}
-// Angles en degrés, fraction du cycle. Ordres de grandeur des études de marche et de course sur tapis.
-const COURSE: Modele = {
-  appui: 0.34,
-  hanche: [[0, 34], [0.12, 22], [0.24, 4], [0.36, -11], [0.44, -8], [0.55, 14], [0.68, 40], [0.8, 50], [0.9, 43]],
-  genou: [[0, 15], [0.13, 41], [0.25, 32], [0.36, 17], [0.46, 48], [0.58, 92], [0.68, 101], [0.8, 68], [0.92, 20]],
-  pied: [[0, 7], [0.05, 1], [0.17, 0], [0.24, -14], [0.34, -46], [0.44, -84], [0.56, -104], [0.68, -76], [0.82, -14], [0.93, 9]],
-  rebond: [[0, 0.008], [0.3, -0.036], [0.66, 0.012], [0.85, 0.034]],
-  epaule: [[0, -48], [0.1, -44], [0.3, -16], [0.5, 14], [0.62, 11], [0.82, -20]],
-  coude: [[0, 92], [0.25, 86], [0.5, 118], [0.75, 100]],
-};
-const MARCHE: Modele = {
-  appui: 0.62,
-  hanche: [[0, 27], [0.12, 22], [0.3, 6], [0.5, -10], [0.62, -3], [0.75, 21], [0.87, 31]],
-  genou: [[0, 5], [0.13, 18], [0.36, 7], [0.5, 14], [0.62, 40], [0.73, 61], [0.86, 30], [0.95, 5]],
-  pied: [[0, 20], [0.09, 0], [0.32, 0], [0.44, -12], [0.62, -58], [0.74, -36], [0.87, 8], [0.95, 21]],
-  rebond: [[0, -0.016], [0.5, 0.017]],
-  epaule: [[0, -24], [0.25, -5], [0.5, 19], [0.75, 3]],
-  coude: [[0, 22], [0.5, 42]],
-};
-const COTE: Modele = {
-  appui: 0.64,
-  hanche: [[0, 56], [0.15, 47], [0.35, 24], [0.55, 4], [0.66, 14], [0.8, 48], [0.92, 60]],
-  genou: [[0, 52], [0.15, 47], [0.35, 26], [0.52, 12], [0.64, 34], [0.76, 76], [0.88, 72]],
-  pied: [[0, 4], [0.08, 0], [0.4, 0], [0.52, -14], [0.64, -46], [0.76, -36], [0.9, 2]],
-  rebond: [[0, -0.02], [0.6, 0.02]],
-  epaule: [[0, -26], [0.25, -4], [0.5, 26], [0.75, 6]],
-  coude: [[0, 48], [0.5, 74]],
-};
-const R = MathUtils.DEG2RAD, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
+const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0);
 const doux = (a: number, b: number, x: number) => MathUtils.smoothstep(x, a, b);
 
 /** Matrice de repère : 1er axe = direction de l'os, 2e = axe de pliure. */
@@ -76,6 +36,9 @@ function repere(dir: Vector3, axe: Vector3, m: Matrix4): Matrix4 {
   const d = dir.clone().normalize(), a = axe.clone().addScaledVector(d, -axe.dot(d)).normalize();
   return m.makeBasis(d, a, new Vector3().crossVectors(d, a));
 }
+const BRAS = /^(clavicle|upperarm|lowerarm|hand)_/, DOIGT = /^(thumb|index|middle|ring|pinky|breast)/;
+interface Pied { p: Vector3; cap: number; t: number; d: number; de: Vector3; capDe: number; leve: number; la: boolean }
+const pied = (): Pied => ({ p: new Vector3(), cap: 0, t: 1, d: 0.25, de: new Vector3(), capDe: 0, leve: 0, la: false });
 const DOIGTS = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const;
 interface Phalange { /** Pouce couché dans le plan de la paume, main à plat. */ couche?: Quaternion; o: Bone; d: number; i: number; axe: Vector3; ecart: Vector3 }
 /** Pliure de chaque phalange (radians) : main relâchée, puis main fermée. L'auriculaire se ferme plus que l'index, comme en vrai. */
@@ -134,7 +97,62 @@ export class Foulee {
 
   private global(o: Object3D | null): Quaternion { return (o && this.gq.get(o)) || new Quaternion(); }
   /** Donne à un os une orientation dans le repère du coureur. */
-  private poser(n: string, q: Quaternion) { const o = this.os[n]; o.quaternion.copy(this.global(o.parent).clone().invert().multiply(q)); this.gq.set(o, q.clone()); }
+  private poser(n: string, q: Quaternion) {
+    const o = this.os[n], g = this.global(o.parent); o.quaternion.copy(g).invert().multiply(q); if (this.reste > 0 && !BRAS.test(n)) { this.raccorder(n, o); this.gq.set(o, g.clone().multiply(o.quaternion)); } else this.gq.set(o, q.clone());
+  }
+  // --- Passer d'un mouvement à un autre
+  private vieux = new Map<string, Quaternion>(); private vieuxB = new Vector3(); private ecarts = new Map<string, Quaternion>(); private ecartB = new Vector3(); private neuf = false; private reste = 0; private dureeR = 0.4;
+  /** Où sont les pieds, dans le monde ; `t` : avancement du pas en cours, 1 quand le pied est posé. */
+  private pieds: Record<'l' | 'r', Pied> = { l: pied(), r: pied() }; private vu = false;
+  /** À appeler quand le mouvement change : on repart de la pose affichée. */
+  transition(duree = 0.42) {
+    if (!this.vu) return; this.neuf = true; this.reste = this.dureeR = duree; for (const n in this.os) if (!DOIGT.test(n)) this.vieux.set(n, this.os[n].quaternion.clone()); this.vieuxB.copy(this.os.pelvis.position);
+  }
+  private get k() { const u = this.reste / this.dureeR; return this.reste > 0 ? u * u * u * (u * (6 * u - 15) + 10) : 0; }
+  private raccorder(n: string, o: Bone) { const v = this.vieux.get(n); if (!v) return; if (this.neuf) this.ecarts.set(n, v.clone().multiply(o.quaternion.clone().invert())); const e = this.ecarts.get(n); if (e) o.quaternion.premultiply(new Quaternion().slerp(e, this.k)); }
+  private debuter(dt: number) { this.temps += dt; this.gq.clear(); this.reperes.clear(); if (!this.neuf) this.reste = Math.max(0, this.reste - dt); this.finBut.l = this.finBut.r = null; }
+  /** Dernière touche : les bras rejoignent leur pose, une fois les mains placées. */
+  private finir() {
+    if (this.reste > 0) for (const c of ['l', 'r'] as const) for (const n of ['clavicle_', 'upperarm_', 'lowerarm_', 'hand_']) { const o = this.os[n + c]; this.raccorder(n + c, o); this.gq.set(o, this.global(o.parent).clone().multiply(o.quaternion)); }
+    this.neuf = false; this.vu = true;
+  }
+  private bassin(p: Vector3, q: Quaternion) { const b = this.os.pelvis; this.poser('pelvis', q); b.parent!.updateMatrixWorld(true); p.y -= b.parent!.position.y; if (this.neuf) this.ecartB.copy(this.vieuxB).sub(p); if (this.reste > 0) p.addScaledVector(this.ecartB, this.k); b.position.copy(p); }
+  private hancheDe(c: 'l' | 'r') { const b = this.os.pelvis, h = this.hanche.clone(); if (c === 'r') h.x *= -1; return h.applyQuaternion(this.global(b)).add(b.position).setY(h.y + b.parent!.position.y); }
+  private monde(v: Vector3) { const p = this.racine.position, a = this.racine.rotation.y, c = Math.cos(a), s = Math.sin(a); return new Vector3(p.x + v.x * c + v.z * s, p.y + v.y, p.z - v.x * s + v.z * c); }
+  private local(v: Vector3) { const p = this.racine.position, a = this.racine.rotation.y, c = Math.cos(a), s = Math.sin(a), x = v.x - p.x, z = v.z - p.z; return new Vector3(x * c - z * s, v.y - p.y, x * s + z * c); }
+  /** Jambe à deux segments, de la hanche à la cheville, genou vers `axe`. */
+  private jambeVers(c: 'l' | 'r', cheville: Vector3, axe: Vector3) {
+    const h = this.hancheDe(c), v = cheville.clone().sub(h), L = this.jambe + this.mollet, brut = v.length(), seuil = L * 0.972, marge = L * 0.024;
+    // Jambe presque tendue : on freine en douceur au lieu de verrouiller le genou d'un coup.
+    const dist = Math.max(0.2, brut < seuil ? brut : seuil + marge * (1 - Math.exp((seuil - brut) / marge))), dir = v.normalize(), al = Math.acos(MathUtils.clamp((this.jambe ** 2 + dist ** 2 - this.mollet ** 2) / (2 * this.jambe * dist), -1, 1)), x = axe.clone().addScaledVector(dir, -axe.dot(dir)).normalize();
+    const dt = dir.clone().applyAxisAngle(x, -al), g = h.clone().addScaledVector(dt, this.jambe), fin = h.addScaledVector(dir, dist); this.viser('thigh_' + c, dt, x); this.viser('calf_' + c, fin.clone().sub(g), x); this.finBut[c] = fin; return fin;
+  }
+  private finBut: Record<'l' | 'r', Vector3 | null> = { l: null, r: null };
+  /** Hors de la foulée : le pied posé reste où il est ; s'il doit aller ailleurs, il se lève et fait un pas. Rend la cheville et l'orientation. */
+  private placerPied(c: 'l' | 'r', but: Vector3, q: Quaternion, libre: boolean, dt: number): { p: Vector3; q: Quaternion } {
+    const P = this.pieds[c], autre = this.pieds[c === 'l' ? 'r' : 'l'], sol = this.solLocal(), capR = this.racine.rotation.y, haut = but.y, av = new Vector3(0, 0, 1).applyQuaternion(q), cap = Math.atan2(av.x, av.z) + capR, W = this.monde(new Vector3(but.x, 0, but.z)), tour = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+    if (this.neuf && P.la) { P.de.copy(P.p); P.capDe = P.cap; P.t = 0; P.d = 0.2; if (!libre && P.leve < 0.03 && Math.hypot(P.p.x - W.x, P.p.z - W.z) < 0.09 && Math.abs(tour(P.cap - cap)) < 0.4) P.t = 1; else if (!libre && P.leve < 0.03 && autre.t < 1) P.t = 1; }
+    if (!P.la) { P.p.copy(W); P.cap = cap; P.t = 1; P.leve = 0; P.la = true; }
+    const pose = !libre && haut < 0.05; let y = haut;
+    if (pose) {
+      const loin = Math.hypot(P.p.x - W.x, P.p.z - W.z); if (P.t >= 1 && autre.t >= 1 && (loin > 0.1 || Math.abs(tour(P.cap - cap)) > 0.42)) { P.t = 0; P.de.copy(P.p); P.capDe = P.cap; P.leve = 0; P.d = 0.24 + 0.16 * Math.min(1, loin); }
+      if (P.t < 1) { P.t = Math.min(1, P.t + dt / P.d); const u = MathUtils.smootherstep(P.t, 0, 1); P.p.lerpVectors(P.de, W, u); P.cap = P.capDe + tour(cap - P.capDe) * u; y = haut * u + P.leve * (1 - u) + (0.035 + 0.1 * Math.min(1, P.de.distanceTo(W))) * Math.sin(Math.PI * P.t); }
+    } else { if (P.t < 1) { P.t = Math.min(1, P.t + dt / 0.3); const u = MathUtils.smootherstep(P.t, 0, 1); P.p.lerpVectors(P.de, W, u); P.cap = P.capDe + tour(cap - P.capDe) * u; y = haut * u + P.leve * (1 - u); } else { P.p.copy(W); P.cap = cap; } }
+    if (P.t >= 1) P.leve = pose ? 0 : haut; const l = this.local(P.p), pe = haut < 0.12 ? Math.atan2(sol(l.x, l.z + 0.12) - sol(l.x, l.z - 0.08), 0.2) : 0, Q = new Quaternion().setFromAxisAngle(Y, tour(P.cap - cap)).multiply(q).multiply(new Quaternion().setFromAxisAngle(X, -pe)), s = sol(l.x, l.z);
+    l.y = Math.max(s + this.cheville + y, s + this.hauteurPointe - this.pointe.clone().applyQuaternion(Q).y); return { p: l, q: Q };
+  }
+  /** Pied et orteils ; près du sol, talon levé, les orteils restent à plat. */
+  private chausser(c: 'l' | 'r', q: Quaternion, haut: number) { this.poser('foot_' + c, q); const a = Math.asin(MathUtils.clamp(-new Vector3(0, 0, 1).applyQuaternion(q).y, -1, 1)), plie = MathUtils.clamp(a - 0.1, 0, 1.05) * (1 - doux(0.16, 0.3, haut)); this.poser('ball_' + c, q.clone().multiply(new Quaternion().setFromAxisAngle(X, -plie))); }
+  /** Bras tels qu'ils ont été enregistrés, tenus hors du corps. */
+  private brasLu(c: 'l' | 'r', Q: readonly Quaternion[], plus: Quaternion | null, ecarte = 0) {
+    const x = c === 'l' ? 1 : -1, qU = Q[O.bras[c]], f = (q: Quaternion, v: Vector3) => { v.applyQuaternion(q); return plus ? v.applyQuaternion(plus) : v; }, b = f(qU, new Vector3(x, 0, 0)), a = f(Q[O.avant[c]], new Vector3(x, 0, 0)), n = new Vector3().crossVectors(b, a).addScaledVector(f(qU, new Vector3(0, -0.87 * x, 0.5 * x)), 0.22);
+    if (ecarte) { const z = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x * ecarte); b.applyQuaternion(z); a.applyQuaternion(z); n.applyQuaternion(z); } n.addScaledVector(b, -n.dot(b)).normalize();
+    const o = this.epaule(c), U = this.membres['upperarm_' + c].long, L = this.membres['lowerarm_' + c].long, d = f(Q[O.main[c]], new Vector3(x, 0, 0)), t = f(Q[O.main[c]], new Vector3(0, 0, 1)), r = this.degager(c, o, { b, f: a, n, w: o.clone().addScaledVector(b, U).addScaledVector(a, L) }, false);
+    this.viser('upperarm_' + c, r.b, r.n); this.viser('lowerarm_' + c, r.f, r.n); // Le poignet ne se casse pas au-delà de 45°.
+    const an = r.f.angleTo(d); if (an > 0.78) { const w = new Vector3().crossVectors(d, r.f).normalize(); d.applyAxisAngle(w, an - 0.78); t.applyAxisAngle(w, an - 0.78); } t.addScaledVector(d, -t.dot(d)).normalize(); const H = orienter(d, t).multiply(this.paumes[c].q);
+    // L'avant-bras tourne avec la main : la torsion se partage entre le coude et le poignet.
+    const l = this.global(this.os['lowerarm_' + c]).clone(), e = H.clone().multiply(l.clone().invert()), s = e.x * r.f.x + e.y * r.f.y + e.z * r.f.z, g = 2 * Math.atan2(s, e.w), tors = MathUtils.clamp(g > Math.PI ? g - 2 * Math.PI : g < -Math.PI ? g + 2 * Math.PI : g, -1.7, 1.7); this.poser('lowerarm_' + c, l.premultiply(new Quaternion().setFromAxisAngle(r.f, tors * 0.5))); this.poser('hand_' + c, H);
+  }
   private viser(n: string, dir: Vector3, axe: Vector3) { const m = this.membres[n]; this.poser(n, new Quaternion().setFromRotationMatrix(repere(dir, axe, new Matrix4())).multiply(m.repos)); }
   private bruit(k: number, f = 1) { const t = this.temps * f; return (Math.sin(t * 1.13 + k * 7.1) + Math.sin(t * 1.93 + k * 3.7) * 0.6 + Math.sin(t * 0.47 + k * 11.3)) / 2.6; }
 
@@ -202,31 +220,60 @@ export class Foulee {
   private gestes() {
     this.batons?.(); this.avantBras?.();
     for (const c of ['l', 'r'] as const) { const b = this.bras[c]; this.serrer(c, b.poids > 0.25 ? b.poing ?? 0.4 : this.repli[c], b.poids > 0.25 ? (b.poing ?? 0.4) < 0.3 ? 0.6 : 0 : this.large[c]); this.large[c] = 0; if (b.poids >= 0.005) this.tendre(c, b, MathUtils.smoothstep(b.poids, 0, 1)); }
+    this.finir();
   }
   /** Prend une pose complète : s'agenouiller, s'asseoir, ramper, sauter… Pieds et mains vont exactement où on le demande. */
-  posture(P: Posture): void {
-    const { os } = this, e = this.haut / 0.93, X_ = (a: number) => new Quaternion().setFromAxisAngle(X, a), Y_ = (a: number) => new Quaternion().setFromAxisAngle(Y, a), sol = this.solLocal();
-    const [y, z, x, incl, dos, tete, tour, regard] = P, qB = Y_(tour * 0.3).multiply(X_(incl)), s0 = (sol(0, 0) + sol(P[8], P[10]) + sol(P[12], P[14])) / 3; this.gq.clear(); this.reperes.clear(); this.poser('pelvis', qB);
-    const b = os.pelvis; b.parent!.updateMatrixWorld(true); const py = y * e - this.hanche.y + s0; b.position.set(x * e, py - b.parent!.position.y, z * e);
+  posture(P: Posture, dt: number, haut?: PoseLue): void {
+    this.debuter(dt); const { os } = this, e = this.haut / 0.93, X_ = (a: number) => new Quaternion().setFromAxisAngle(X, a), Y_ = (a: number) => new Quaternion().setFromAxisAngle(Y, a), sol = this.solLocal();
+    const [y, z, x, incl, dos, tete, tour, regard] = P, qB = Y_(tour * 0.3).multiply(X_(incl)), s0 = (sol(0, 0) + sol(P[8], P[10]) + sol(P[12], P[14])) / 3; this.bassin(new Vector3(x * e, y * e - this.hanche.y + s0, z * e), qB); const b = os.pelvis;
     for (const cote of [1, -1] as const) {
-      const c = cote === 1 ? 'l' : 'r', i = cote === 1 ? 8 : 12, h = new Vector3(this.hanche.x * cote, this.hanche.y, this.hanche.z).applyQuaternion(qB).add(new Vector3(x * e, py, z * e)), pied = new Vector3(P[i] * e, sol(P[i] * e, P[i + 2] * e) + this.cheville + P[i + 1] * e, P[i + 2] * e);
-      const v = pied.clone().sub(h), dist = MathUtils.clamp(v.length(), 0.2, (this.jambe + this.mollet) * 0.995), dir = v.normalize(), al = Math.acos(MathUtils.clamp((this.jambe ** 2 + dist ** 2 - this.mollet ** 2) / (2 * this.jambe * dist), -1, 1)), axe = new Vector3(1, 0, -cote * 0.16).normalize(); axe.addScaledVector(dir, -axe.dot(dir)).normalize();
-      const dt = dir.clone().applyAxisAngle(axe, -al), genou = h.clone().addScaledVector(dt, this.jambe); this.viser('thigh_' + c, dt, axe); this.viser('calf_' + c, h.clone().addScaledVector(dir, dist).sub(genou), axe);
-      const q = Y_(cote * 0.12).multiply(X_(P[i + 3])); this.poser('foot_' + c, q); this.poser('ball_' + c, Y_(cote * 0.12).multiply(X_(Math.min(P[i + 3], 0.15 + P[i + 1] * 2))));
+      const c = cote === 1 ? 'l' : 'r', i = cote === 1 ? 8 : 12, bas = P[i + 1] < 0.02 && Math.abs(P[i + 3]) < 0.3, r = this.placerPied(c, new Vector3(P[i] * e, bas ? 0 : Math.max(0.051, P[i + 1] * e), P[i + 2] * e), Y_(cote * 0.12).multiply(X_(P[i + 3])), false, dt); this.jambeVers(c, r.p, new Vector3(1, 0, -cote * 0.16)); this.chausser(c, r.q, P[i + 1]);
     }
+    if (haut) { this.troncLu(haut.q, null, regard); b.updateMatrixWorld(true); for (const c of ['l', 'r'] as const) { this.brasLu(c, haut.q, null); this.repli[c] = 0.34; } this.gestes(); return; }
     const [sTete, sGenoux, sHanches, fin] = [P[22] ?? 0, P[23] ?? 0, P[24] ?? 0, P[25] ?? 0];
     const t = (k: number) => Y_(tour * (0.3 + 0.7 * k)).multiply(X_(MathUtils.lerp(incl, dos, k))); this.poser('spine_01', t(0.35)); this.poser('spine_02', t(0.7)); const T = t(1); this.poser('spine_03', T);
     this.poser('neck_01', Y_(tour + regard * 0.45).multiply(X_(MathUtils.lerp(dos, tete, 0.45)))); this.poser('head', Y_(tour + regard).multiply(X_(tete))); b.updateMatrixWorld(true);
     for (const [c, i] of [['l', 16], ['r', 19]] as const) { this.poser('clavicle_' + c, T); this.viser('upperarm_' + c, new Vector3(0, -1, 0).applyQuaternion(T), X); this.viser('lowerarm_' + c, new Vector3(0, -1, 0.1).applyQuaternion(T), X); this.poser('hand_' + c, T.clone()); this.tendre(c, { but: new Vector3(P[i] * e, P[i + 1] * e, P[i + 2] * e), poids: 1 }, 1);
-      const cote = c === 'l' ? 1 : -1, bas = P[i + 1] * e, G = this.global(os.head), g = (v: Vector3) => this.racine.worldToLocal(v); this.repli[c] = 0.4 + 0.3 * fin;
+      const cote = c === 'l' ? 1 : -1, bas = P[i + 1] * e; this.repli[c] = 0.4 + 0.3 * fin;
       // Tout près du sol, la paume s'y pose à plat ; sur un genou, elle l'enveloppe ; sur la tête, elle la protège.
       if (bas < 0.24 && !fin) { const x = P[i] * e, z = P[i + 2] * e + 0.03; this.plaquer(c, new Vector3(x, sol(x, z) + 0.004, z), new Vector3(0, -1, 0), 1 - doux(0.1, 0.24, P[i + 1]), new Vector3(cote * 0.7, 0.1, -0.7)); }
       if (sGenoux) this.appuyer(c, 0.9, sGenoux);
-      if (sHanches && this.volume) { const h = this.volume.taille(0.045 * e, cote * 1.35, this.repereDe); this.plaquer(c, h.p, h.n.clone().negate(), sHanches, new Vector3(cote * 0.9, 0.1, -0.6), 0.32); }
-      if (sTete) { const h = g(os.head.getWorldPosition(new Vector3())), n = new Vector3(cote * 0.45, 0.62, -0.62).normalize(); this.plaquer(c, h.add(n.clone().multiplyScalar(0.118 * e).add(new Vector3(0, 0.075 * e, 0.02)).applyQuaternion(G)), n.applyQuaternion(G).negate(), sTete, new Vector3(cote * 0.9, 0.2, 0.5)); }
+      if (sHanches) this.surHanche(c, sHanches); if (sTete) this.surTete(c, sTete);
     }
     this.gestes();
   }
+  /** Une main qui arrive au sol s'y pose à plat, au lieu de passer dessous. */
+  private auSol(c: 'l' | 'r', sol: (x: number, z: number) => number) {
+    const w = this.racine.worldToLocal(this.os['hand_' + c].getWorldPosition(new Vector3())), d = this.paumes[c].f.clone().applyQuaternion(this.global(this.os['hand_' + c])).setY(0).multiplyScalar(this.paumes[c].long * 0.8), x = w.x + d.x, z = w.z + d.z, s = sol(x, z), h = Math.min(w.y - sol(w.x, w.z), w.y - s); if (h > 0.2 * this.echelle) return;
+    this.plaquer(c, new Vector3(x, s + 0.004, z), new Vector3(0, -1, 0), 1 - doux(0.07, 0.2, h / this.echelle), new Vector3(c === 'l' ? 0.8 : -0.8, 0.15, -0.6));
+  }
+  private surHanche(c: 'l' | 'r', k: number) { const V = this.volume, x = c === 'l' ? 1 : -1; if (!V) return; const h = V.taille(0.045 * this.echelle, x * 1.35, this.repereDe); this.plaquer(c, h.p, h.n.clone().negate(), k, new Vector3(x * 0.9, 0.1, -0.6), 0.32); }
+  private surTete(c: 'l' | 'r', k: number) { const x = c === 'l' ? 1 : -1, e = this.echelle, t = this.repereDe('head'), n = new Vector3(x * 0.45, 0.62, -0.62).normalize(); this.plaquer(c, t.p.clone().add(n.clone().multiplyScalar(0.118 * e).add(new Vector3(0, 0.075 * e, 0.02)).applyQuaternion(t.q)), n.applyQuaternion(t.q).negate(), k, new Vector3(x * 0.9, 0.2, 0.5)); }
+  /** Main en visière, au bord du front. */
+  private visiere(c: 'l' | 'r', k: number) { const x = c === 'l' ? 1 : -1, e = this.echelle, t = this.repereDe('head'); this.plaquer(c, t.p.clone().add(new Vector3(x * 0.035, 0.088, 0.128).multiplyScalar(e).applyQuaternion(t.q)), new Vector3(0, -1, -0.12).normalize().applyQuaternion(t.q), k, new Vector3(x * 0.9, -0.35, 0.1), 0.16); }
+  /** Bassin, dos, cou et tête d'une pose lue. `plus` : inclinaison ajoutée, de plus en plus forte vers le haut. */
+  private troncLu(Q: readonly Quaternion[], plus: ((k: number) => Quaternion) | null, regard: number, tete = 0) {
+    const f = (n: string, i: number, k: number, r = 0) => { const q = Q[i].clone(); if (plus) q.premultiply(plus(k)); if (r) q.premultiply(new Quaternion().setFromAxisAngle(Y, r)); if (i === O.tete || i === O.cou) q.multiply(new Quaternion().setFromAxisAngle(X, i === O.tete ? tete : tete * 0.5)); this.poser(n, q); };
+    f('spine_01', O.dos1, 0.4, regard * 0.1); f('spine_02', O.dos2, 0.7, regard * 0.2); f('spine_03', O.dos3, 1, regard * 0.3); f('neck_01', O.cou, 0.7, regard * 0.62); f('head', O.tete, 0.4, regard); for (const c of ['l', 'r'] as const) f('clavicle_' + c, O.cl[c], 1, regard * 0.3);
+  }
+  private lue: PoseLue | null = null;
+  /** Joue un geste enregistré : `t` est l'instant lu dans la prise. */
+  jouer(prise: string, t: number, dt: number, o: Jeu = {}): void {
+    this.debuter(dt); const P = (this.lue = lirePrise(prise, t, this.lue ?? undefined)), Lj = this.jambe + this.mollet, sol = this.solLocal(), regard = o.regard ?? 0, tour = o.tour ?? 0, k = o.poids ?? 1, qT = new Quaternion().setFromAxisAngle(Y, tour), T = (v: Vector3) => v.applyQuaternion(qT); if (tour) { for (const q of P.q) q.premultiply(qT); T(P.b); T(P.l); T(P.r); }
+    // Essoufflé, la poitrine se soulève et les épaules montent avec elle.
+    const ess = this.essouffle, sf = Math.sin(this.temps * (1.5 + 4.6 * ess)), souffle = sf * (0.008 + 0.03 * ess), s0 = (sol(0, 0) + sol(P.l.x * Lj, P.l.z * Lj) + sol(P.r.x * Lj, P.r.z * Lj)) / 3;
+    const hb = new Vector3(P.b.x, 1 + P.b.y, P.b.z).multiplyScalar(Lj), c0 = new Vector3(0, this.hanche.y, this.hanche.z).applyQuaternion(P.q[0]); hb.y = Math.max(hb.y + this.cheville, 0.115 * this.echelle) + s0 + (o.haut ?? 0); this.bassin(hb.sub(c0), P.q[0]);
+    for (const c of ['l', 'r'] as const) { const v = P[c], r = this.placerPied(c, new Vector3(v.x * Lj, Math.max(0, v.y * Lj - 0.012), v.z * Lj), P.q[O.pied[c]], !!o.libre, dt); r.p.y += o.haut ?? 0; this.jambeVers(c, r.p, new Vector3(1, 0, 0).applyQuaternion(P.q[O.cuisse[c]])); this.chausser(c, r.q, v.y * Lj); }
+    if (o.buste) { const h = lirePrise(o.buste, instant(o.buste, this.temps + this.decale)); for (let i = O.dos1; i <= O.main.r; i++) P.q[i].copy(h.q[i]); }
+    this.troncLu(P.q, x => new Quaternion().setFromAxisAngle(X, -souffle * x * 0.7 + (o.dos ?? 0) * x), regard, (o.tete ?? 0) + souffle * 0.4); this.os.pelvis.updateMatrixWorld(true);
+    const main = o.mains?.({ l: this.finBut.l!, r: this.finBut.r!, e: this.echelle });
+    for (const c of ['l', 'r'] as const) {
+      const x = c === 'l' ? 1 : -1; this.poser('clavicle_' + c, this.global(this.os['clavicle_' + c]).clone().premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x * (0.5 + 0.5 * sf) * 0.09 * ess))); this.os['clavicle_' + c].updateMatrixWorld(true); this.brasLu(c, P.q, null); this.repli[c] = 0.4; this.auSol(c, sol);
+      const m = main?.[c]; if (m) { this.tendre(c, { but: m, poids: 1 }, k); this.repli[c] = 0.62; } if (o.genoux) this.appuyer(c, 0.9, o.genoux * k); if (o.hanches) this.surHanche(c, o.hanches * k); if (o.crane) this.surTete(c, o.crane * k); if (o.visiere && c === 'r') this.visiere(c, o.visiere * k);
+    }
+    if (o.apres) o.apres(); this.gestes();
+  }
+  /** De 0 à 1 : à quel point il manque d'air. */ essouffle = 0; /** Celui-ci fête en sautant, au lieu d'applaudir. */ fete = Math.random() < 0.3; private attitude = Math.random() < 0.5 ? 'debout' : 'attente'; private decale = Math.random() * 9;
   /** La main se pose à plat sur la cuisse, au-dessus du genou, le coude ouvert. `t` : de la hanche (0) au genou (1). Trop loin, elle remonte. */
   private appuyer(c: 'l' | 'r', t: number, k: number) {
     const V = this.volume; if (!V) return; const cote = c === 'l' ? 1 : -1, o = this.repereDe('upperarm_' + c).p, max = (this.membres['upperarm_' + c].long + this.membres['lowerarm_' + c].long) * 0.97 + this.paumes[c].long * 0.4; let s = V.cuisse(c, t, cote * 0.3, this.jambe, this.repereDe);
@@ -235,141 +282,67 @@ export class Foulee {
   }
   private solLocal(sol = this.sol) { const pos = this.racine.position, cy = Math.cos(this.racine.rotation.y), sy = Math.sin(this.racine.rotation.y); return (x: number, z: number) => sol(pos.x + x * cy + z * sy, pos.z - x * sy + z * cy) - pos.y; }
 
+  private allant = new Allant();
   /** Avance l'animation de `dt` secondes. La racine doit déjà être placée au sol, tournée vers l'avant. */
   avancer(dt: number, a: Allure): void {
-    this.temps += dt;
-    const f = cadence(a), avant = this.phase; this.repli.l = this.repli.r = 0.42 + 0.16 * a.course;
+    // On ne court pas à l'arrêt : on part et on s'arrête en marchant.
+    const lent = doux(0.7, 1.8, a.vitesse); if (a.course > lent) a = { ...a, course: lent };
+    this.debuter(dt); if (this.neuf) this.phase = Math.random() < 0.5 ? 0.3 : 0.8; const f = a.style === 'boite' ? 0.86 + 0.12 * a.vitesse : cadence(a), avant = this.phase; this.repli.l = this.repli.r = 0.42 + 0.16 * a.course;
+    this.essouffle += (MathUtils.clamp(0.25 * a.course + 0.75 * a.fatigue + 0.8 * Math.max(0, a.pente), 0, 1) - this.essouffle) * (1 - Math.exp(-dt * 0.35));
     this.phase = (this.phase + dt * f) % 1;
     if (this.phase < avant) this.surAppui(1);
     if (avant < 0.5 && this.phase >= 0.5) this.surAppui(-1);
     this.pose(this.phase, a, a.vitesse / f);
   }
 
-  /** Au bord du chemin : debout, qui encourage. `joie` de 0 (bras le long du corps) à 1 (applaudit). */
+  /** Debout, sur place : il attend, reprend son souffle, regarde. `joie` de 0 (rien) à 1 (applaudit ou saute de joie). */
   debout(dt: number, joie: number, regard: number): void {
-    this.temps += dt; const t = this.temps, { os } = this, q = (y: number, x = 0, z = 0) => new Quaternion().setFromAxisAngle(Y, y).multiply(new Quaternion().setFromAxisAngle(X, x)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), z));
-    const saut = joie * 0.02 * Math.abs(Math.sin(t * 5)), dec = 0.02 * Math.sin(t * 0.7); this.gq.clear(); this.reperes.clear(); this.poser('pelvis', q(regard * 0.2, 0.02, dec)); const b = os.pelvis; b.parent!.updateMatrixWorld(true); b.position.set(dec, this.haut - this.hanche.y - 0.012 + saut, 0);
-    for (const cote of [1, -1] as const) { const c = cote === 1 ? 'l' : 'r'; this.viser('thigh_' + c, new Vector3(cote * 0.05 - dec, -1, 0.05), X); this.viser('calf_' + c, new Vector3(cote * 0.03 - dec, -1, -0.06), X); this.poser('foot_' + c, q(cote * 0.2)); this.poser('ball_' + c, q(cote * 0.2)); }
-    const h = (k: number) => q(regard * k, 0.03 + 0.015 * Math.sin(t * 1.9), -dec * k); this.poser('spine_01', h(0.3)); this.poser('spine_02', h(0.4)); const T = h(0.5); this.poser('spine_03', T); this.poser('neck_01', q(regard * 0.75, 0.05)); this.poser('head', q(regard, 0.06 + 0.04 * Math.sin(t * 5) * joie));
-    b.updateMatrixWorld(true); const bat = Math.max(0, Math.sin(t * 14.5)) ** 0.7, clap = 0.055 + 0.13 * bat, e = this.echelle, milieu = this.poitrine(new Vector3(0.02, 0.03 + 0.03 * Math.sin(t * 1.3), 0.3));
-    for (const cote of [1, -1] as const) {
-      const c = cote === 1 ? 'l' : 'r'; this.poser('clavicle_' + c, T);
-      const dirB = new Vector3(cote * 0.17, -1, 0.0).normalize().applyQuaternion(T), dirA = new Vector3(cote * 0.06, -1, 0.26).normalize().applyQuaternion(T), pli = new Vector3().crossVectors(dirB, dirA).normalize(), o = this.racine.worldToLocal(os['upperarm_' + c].getWorldPosition(new Vector3()));
-      const r = this.degager(c, o, { b: dirB, f: dirA, n: pli, w: o.clone().addScaledVector(dirB, this.membres['upperarm_' + c].long).addScaledVector(dirA, this.membres['lowerarm_' + c].long) }, false);
-      this.viser('upperarm_' + c, r.b, r.n); this.viser('lowerarm_' + c, r.f, r.n); this.poser('hand_' + c, new Quaternion().setFromAxisAngle(r.f, cote * 0.3).multiply(this.global(os['lowerarm_' + c]))); this.repli[c] = 0.4;
+    this.essouffle *= Math.exp(-dt * 0.05); if (joie > 0.7 && this.fete) { this.jouer('joie', instant('joie', this.temps + this.decale), dt, { regard: regard * 0.5 }); return; }
+    const t = this.temps, bat = Math.max(0, Math.sin(t * (13 + this.decale * 0.35))) ** 0.7, clap = 0.055 + 0.13 * bat, e = this.echelle;
+    this.jouer(this.attitude, instant(this.attitude, t + this.decale), dt, { regard, dos: 0.14 * this.essouffle, tete: 0.12 * this.essouffle, haut: joie * 0.012 * Math.max(0, Math.sin(t * 6)), apres: joie > 0.02 ? () => {
       // Il applaudit : les paumes se cherchent devant la poitrine, une main un peu plus haute que l'autre.
-      if (joie > 0.02) this.plaquer(c, milieu.clone().add(new Vector3(cote * clap * e * 0.5, cote * 0.012, 0)), new Vector3(-cote, cote * 0.12, 0.1).normalize(), doux(0, 0.6, joie), new Vector3(cote * 0.8, -0.7, 0), 0.16);
-    }
-    this.gestes();
+      const milieu = this.poitrine(new Vector3(0.02, 0.03 + 0.03 * Math.sin(t * 1.3), 0.3)); for (const cote of [1, -1] as const) this.plaquer(cote === 1 ? 'l' : 'r', milieu.clone().add(new Vector3(cote * clap * e * 0.5, cote * 0.012, 0)), new Vector3(-cote, cote * 0.12, 0.1).normalize(), doux(0, 0.6, joie), new Vector3(cote * 0.8, -0.7, 0), 0.16);
+    } : undefined });
   }
 
-  pose(phase: number, a: Allure, foulee: number): void {
-    const { os } = this, raide = doux(0.08, 0.24, a.pente) * (1 - a.course), desc = doux(0.04, 0.22, -a.pente), fat = a.fatigue;
-    const w = { c: a.course, m: (1 - a.course) * (1 - raide), k: raide };
-    const mel = (q: 'hanche' | 'genou' | 'pied' | 'epaule' | 'coude' | 'rebond', x: number) => w.c * lire(COURSE[q], x) + w.m * lire(MARCHE[q], x) + w.k * lire(COTE[q], x);
-    const appui = (w.c * (COURSE.appui + 0.05 * fat - 0.016 * (a.vitesse - 3)) + w.m * MARCHE.appui + w.k * COTE.appui);
-    // Le temps d'appui varie avec l'allure : on étire les courbes pour que pose et envol tombent juste.
-    const ref = w.c * COURSE.appui + w.m * MARCHE.appui + w.k * COTE.appui;
-    const cale = (x: number) => (x < appui ? (x / appui) * ref : ref + ((x - appui) / (1 - appui)) * (1 - ref));
-    // Une foulée courte ne monte pas les genoux comme une grande.
-    const ampleur = w.c * MathUtils.clamp(0.5 + 0.17 * a.vitesse, 0.62, 1.22) + (1 - w.c) * MathUtils.clamp(0.55 + 0.32 * a.vitesse, 0.6, 1.1);
-
-    const cos = (d: number, h = 1) => Math.cos((phase * h - d) * Math.PI * 2);
-    // --- Bassin
-    const yaw = (w.c * 7 + (1 - w.c) * 5) * ampleur * R * cos(0.02), chute = (w.c * 4.2 + (1 - w.c) * 3.4) * (1 + 0.5 * fat) * R * Math.sin((phase - (w.c * 0.0 + (1 - w.c) * 0.02)) * Math.PI * 2);
-    const penche = (w.c * (6 + 1.0 * a.vitesse * 0.6) + w.m * 3 + w.k * 24 + 26 * a.pente * w.c * (a.pente > 0 ? 1.15 : 0.45) + 9 * fat + 10 * a.mains) * R;
-    const balance = (w.c * 0.012 + (1 - w.c) * 0.024) * (1 + 0.7 * fat) * Math.sin((phase + 0.04) * Math.PI * 2);
-    const pas2 = (phase * 2) % 1;
-    const flex = w.c * (0.052 + 0.02 * desc + 0.012 * fat + 0.055 * doux(0.05, 0.3, a.pente)) + w.m * 0.034 + w.k * (0.075 + 0.03 * a.mains);
-    const reb = w.c * lire(COURSE.rebond, pas2) * (1 - 0.3 * fat + 0.25 * desc) + w.m * lire(MARCHE.rebond, pas2) + w.k * lire(COTE.rebond, pas2);
-    const echelle = this.haut / 0.93;
-    const solLocal = this.solLocal();
-    // Le bassin suit un sol lissé, un peu en avance sur le corps.
-    const lisse = this.base ? this.solLocal(this.base) : solLocal, solB = (lisse(0, 0.3) + lisse(0, 0) + lisse(0, -0.25)) / 3;
-    const bassin = os.pelvis, py = this.haut - this.hanche.y + solB + (reb - flex) * echelle;
-    this.gq.clear(); this.reperes.clear();
-    const qB = new Quaternion().setFromAxisAngle(Y, yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), chute)).multiply(new Quaternion().setFromAxisAngle(X, penche * 0.38 + (w.c * 5) * R));
-    this.poser('pelvis', qB);
-    bassin.parent!.updateMatrixWorld(true);
-    bassin.position.set(balance, py - bassin.parent!.position.y, 0);
-
+  private pose(phase: number, a: Allure, foulee: number): void {
+    const co = a.course, raide = doux(0.07, 0.2, a.pente) * (1 - co), desc = doux(0.04, 0.22, -a.pente), monte = doux(0.03, 0.25, a.pente), fat = a.fatigue, A = this.allant, Lj = this.jambe + this.mollet, X_ = (r: number) => new Quaternion().setFromAxisAngle(X, r);
+    const vite = doux(3.9, 5.3, a.vitesse), lente = (1 - doux(2.3, 3.3, a.vitesse)) * 0.9, use = 0.6 * doux(0.5, 0.95, fat);
+    A.poser(phase, a.style ? { [a.style]: 1 } : { vite: co * vite, lente: co * (1 - vite) * (1 - use) * lente, course: co * (1 - vite) * (1 - use) * (1 - lente), fatigue: co * (1 - vite) * use, cote: (1 - co) * raide, lasse: (1 - co) * (1 - raide) * use, marche: (1 - co) * (1 - raide) * (1 - use) }, p => MathUtils.clamp(p + co * (0.03 * fat - 0.016 * (a.vitesse - 3.3)), 0.2, 0.75));
+    const appui = A.appui, course = foulee * appui, ampl = MathUtils.clamp(foulee / (A.v * A.T * Lj), 0.3, 1.7), vire = MathUtils.clamp(a.virage ?? 0, -1.6, 1.6);
+    // --- Bassin : il suit un sol lissé, un peu en avance sur le corps.
+    const sol = this.solLocal(), lisse = this.base ? this.solLocal(this.base) : sol, solB = (lisse(0, 0.3) + lisse(0, 0) + lisse(0, -0.25)) / 3, flex = a.style ? 0 : co * (0.012 * desc + 0.01 * fat + 0.035 * monte) + (1 - co) * (0.012 + 0.02 * a.mains + 0.015 * desc);
+    // L'inclinaison du corps entier : en avant dans la montée et avec la fatigue, vers l'intérieur dans un virage.
+    const penche = a.style ? 0 : co * (0.3 * monte - 0.05 * desc) + (1 - co) * (raide * 0.5 * Math.max(0, a.pente - 0.2) - 0.03 * desc) + 0.1 * fat + 0.16 * a.mains, roule = -0.13 * vire, sf = Math.sin(this.temps * (2.2 + 2.2 * co + 2 * fat)) * (0.006 + 0.016 * this.essouffle), Z = new Vector3(0, 0, 1);
+    const qB = A.q[O.bassin].clone().premultiply(X_(penche * 0.4)).premultiply(new Quaternion().setFromAxisAngle(Z, roule * 0.3)), c0 = new Vector3(0, this.hanche.y, this.hanche.z).applyQuaternion(qB), hb = new Vector3(A.bassin.x * Lj, solB + this.cheville + Lj * (1 + A.bassin.y - flex), A.bassin.z * Lj * ampl); this.bassin(hb.clone().sub(c0), qB); const bassin = this.os.pelvis;
     // --- Jambes
-        for (const cote of [1, -1] as const) {
-      const c = cote === 1 ? 'l' : 'r', ph = (phase + (cote === 1 ? 0 : 0.5)) % 1, x = cale(ph);
-      const h = this.hanche.clone(); h.x *= cote; h.applyQuaternion(qB).add(new Vector3(balance, py, 0));
-      // Contact : longueur parcourue pendant l'appui, répartie devant et derrière le bassin.
-      const course = foulee * appui, devant = course * (w.c * (0.375 - 0.03 * doux(0.1, 0.3, a.pente) + 0.03 * desc) + w.m * 0.44 + w.k * 0.6);
-      const large = cote * (w.c * (0.045 + 0.02 * desc + 0.015 * fat) + (1 - w.c) * 0.075) * echelle;
-      const pt = this.pointe;
-      // Avant du pied pendant l'appui : fixe dans le monde, donc il recule dans le repère du coureur.
-      const appuiA = (u: number, rel: number) => {
-        const zb = devant - u * course + pt.z * 0.55, pitch = -mel('pied', rel) * R, pe = Math.atan2(solLocal(large, zb + 0.06) - solLocal(large, zb - 0.12), 0.18);
-        const y0 = solLocal(large, zb) + this.hauteurPointe, tot = pitch - pe;
-        // Talon levé ou à plat : on tourne autour de l'avant du pied. Pose talon : autour du talon.
-        const v = new Vector3(0, -pt.y, -pt.z).applyAxisAngle(X, tot);
-        if (pitch < 0) v.y += Math.sin(-pitch) * 0.17;
-        return { p: new Vector3(large, y0 + v.y, zb + v.z), tot };
-      };
-      let cheville: Vector3, inclin: number;
-      const fk = (rel: number) => {
-        const th = mel('hanche', rel) * ampleur * (1 + 0.12 * desc) + (w.c * 16 * Math.max(0, a.pente) / 0.25) * doux(0.45, 0.75, rel) * (1 - doux(0.9, 1, rel)), kn = mel('genou', rel) * (rel > ref ? MathUtils.lerp(1, ampleur, 0.85) * (1 - 0.13 * fat) : 1);
-        const t = th * R, k = (th - kn) * R;
-        return new Vector3(large, h.y - this.jambe * Math.cos(t) - this.mollet * Math.cos(k), h.z + this.jambe * Math.sin(t) + this.mollet * Math.sin(k));
-      };
-      if (ph < appui) { const r = appuiA(ph / appui, x); cheville = r.p; inclin = r.tot; }
-      else {
-        // Envol : trajectoire libre des courbes, corrigée pour partir du dernier appui et arriver au prochain.
-        const u = (ph - appui) / (1 - appui), d0 = appuiA(1, ref - 1e-4), d1 = appuiA(0, 0), e0 = d0.p.clone().sub(fk(ref)), e1 = d1.p.clone().sub(fk(0.99999));
-        const k0 = 1 - doux(0, 0.75, u), k1 = doux(0.3, 1, u);
-        cheville = fk(x).addScaledVector(e0, k0).addScaledVector(e1, k1);
-        inclin = -mel('pied', x) * R + (d0.tot + mel('pied', ref - 1e-4) * R) * k0 + (d1.tot + mel('pied', 0) * R) * k1;
-        cheville.y = Math.max(cheville.y, solLocal(large, cheville.z) + this.hauteurPointe - pt.y * Math.cos(inclin) + pt.z * Math.sin(inclin) + 0.03 * Math.sin(u * Math.PI));
-        cheville.x = large - cote * 0.008 * Math.sin(u * Math.PI);
-      }
-      // Jambe : deux segments, genou vers l'avant.
-      const v = cheville.clone().sub(h), L = this.jambe + this.mollet, brut = v.length(), seuil = L * 0.972, marge = L * 0.024;
-      // Jambe presque tendue : on freine en douceur au lieu de verrouiller le genou d'un coup.
-      const dist = Math.max(0.25, brut < seuil ? brut : seuil + marge * (1 - Math.exp((seuil - brut) / marge)));
-      if (brut > dist) cheville = h.clone().addScaledVector(v.normalize(), dist);
-      const dir = cheville.clone().sub(h).normalize(), al = Math.acos(MathUtils.clamp((this.jambe ** 2 + dist ** 2 - this.mollet ** 2) / (2 * this.jambe * dist), -1, 1));
-      const axe = new Vector3(1, 0, -cote * (0.07 + 0.05 * w.k)).normalize(); axe.addScaledVector(dir, -axe.dot(dir)).normalize();
-      const dt = dir.clone().applyAxisAngle(axe, -al), genou = h.clone().addScaledVector(dt, this.jambe);
-      this.viser('thigh_' + c, dt, axe); this.viser('calf_' + c, cheville.clone().sub(genou), axe);
-      const ouvre = new Quaternion().setFromAxisAngle(Y, cote * 0.1);
-      this.poser('foot_' + c, ouvre.clone().multiply(new Quaternion().setFromAxisAngle(X, inclin)));
-      const plie = ph < appui ? Math.max(0, inclin - 0.12) * 0.82 : Math.max(0, inclin - 0.12) * 0.82 * (1 - doux(appui, appui + 0.1, ph)) + 0.12 * doux(appui, appui + 0.1, ph);
-      this.poser('ball_' + c, ouvre.multiply(new Quaternion().setFromAxisAngle(X, inclin - plie)));
-    }
-
-    // --- Tronc : contre-rotation des épaules, tête stable
-    const vrille = -(w.c * 10 + (1 - w.c) * 5) * ampleur * R * cos(0.05), vire = MathUtils.clamp(a.virage ?? 0, -1.6, 1.6), incline = -chute * 0.55 + 0.02 * this.bruit(1) * (1 + fat) - 0.13 * vire;
-    const souffle = Math.sin(this.temps * (2.2 + 2.2 * a.course + 2 * fat)) * (0.006 + 0.012 * fat);
-    const tronc = (k: number, s: number) => new Quaternion().setFromAxisAngle(Y, MathUtils.lerp(yaw, vrille, k)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), MathUtils.lerp(chute, incline, k))).multiply(new Quaternion().setFromAxisAngle(X, penche * s + souffle * k));
-    this.poser('spine_01', tronc(0.3, 0.72)); this.poser('spine_02', tronc(0.65, 0.95)); const qT = tronc(1, 1.12 + 0.12 * fat); this.poser('spine_03', qT);
-    const regard = (0.06 + 0.2 * fat + 0.10 * desc + 0.16 * w.k) + 0.03 * this.bruit(4, 0.7) + 0.012 * Math.sin(phase * Math.PI * 4 + 1);
-    const tourne = 0.07 * this.bruit(5, 0.35) + vrille * 0.12 + 0.32 * vire;
-    this.poser('neck_01', new Quaternion().setFromAxisAngle(Y, tourne * 0.5 + vrille * 0.3).multiply(new Quaternion().setFromAxisAngle(X, regard * 0.6 + penche * 0.5)));
-    this.poser('head', new Quaternion().setFromAxisAngle(Y, tourne).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), incline * 0.3)).multiply(new Quaternion().setFromAxisAngle(X, regard)));
-
-    // --- Bras, opposés aux jambes
-    bassin.updateMatrixWorld(true);
     for (const cote of [1, -1] as const) {
-      const c = cote === 1 ? 'l' : 'r', ph = (phase + (cote === 1 ? 0 : 0.5)) % 1, i = cote === 1 ? 0 : 1, mou = 1 - 0.28 * fat + 0.06 * cote * fat;
-      const ep = mel('epaule', ph) * MathUtils.lerp(0.72, 1, MathUtils.clamp(ampleur, 0, 1)) * mou + this.bruit(7 + i) * 2.5, co = mel('coude', ph) * (1 - 0.12 * fat) - 14 * desc * w.c + this.bruit(9 + i) * 3;
-      this.poser('clavicle_' + c, qT.clone().multiply(new Quaternion().setFromAxisAngle(Y, -cote * ep * 0.0022)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), cote * (-0.09 + 0.09 * fat * w.c + 0.05 * desc))));
-      const ecart = (w.c * (13 + 15 * desc) + (1 - w.c) * 11) * R;
-      // Le bras balance dans un plan un peu ouvert : le coude s'écarte derrière, la main rentre devant.
-      const t = ep * R, dirB = new Vector3(cote * Math.sin(ecart + 0.10 * Math.max(0, -t)), -Math.cos(t) * Math.cos(ecart), Math.sin(t)).normalize().applyQuaternion(new Quaternion().slerp(qT, 0.55));
-      const rentre = (w.c * (26 - 20 * desc) + (1 - w.c) * 14) * R;
-      const pli = new Vector3(-Math.cos(rentre), 0, -cote * Math.sin(rentre) * 1.0).applyQuaternion(new Quaternion().slerp(qT, 0.55)); pli.addScaledVector(dirB, -pli.dot(dirB)).normalize();
-      const dirA = dirB.clone().applyAxisAngle(pli, co * R), o = this.racine.worldToLocal(os['upperarm_' + c].getWorldPosition(new Vector3())), U = this.membres['upperarm_' + c].long, L = this.membres['lowerarm_' + c].long;
-      const r = this.degager(c, o, { b: dirB, f: dirA, n: pli, w: o.clone().addScaledVector(dirB, U).addScaledVector(dirA, L) }, false);
-      this.viser('upperarm_' + c, r.b, r.n); this.viser('lowerarm_' + c, r.f, r.n);
-      // Le poignet suit avec un temps de retard, la paume regarde la cuisse.
-      const qA = this.global(os['lowerarm_' + c]), tors = cote * (w.c * 0.35 + 0.15), traine = (0.1 + 0.08 * w.c) * Math.sin((ph + 0.12) * Math.PI * 2);
-      this.poser('hand_' + c, new Quaternion().setFromAxisAngle(r.f, tors).multiply(new Quaternion().setFromAxisAngle(r.n, traine)).multiply(qA));
-      if (a.mains > 0.01) this.appuyer(c, 0.84, a.mains);
+      const c = cote === 1 ? 'l' : 'r', ph = (phase + (cote === 1 ? 0 : 0.5)) % 1, F = A.aux[c], P = A.pied[c], pt = this.pointe, large = cote * Math.max(0.028, cote * P.x0 * Lj + 0.012 * desc + 0.01 * fat), devant = A.dv * Lj * ampl + course * 0.03 * desc + pt.z;
+      // Avant du pied pendant l'appui : fixe dans le monde, donc il recule dans le repère du coureur.
+      const appuiA = (u: number, i: number) => {
+        const zb = devant - u * course, pitch = Math.abs(i) < 0.05 ? 0 : -(i - Math.sign(i) * 0.05), pe = Math.atan2(sol(large, zb + 0.06) - sol(large, zb - 0.12), 0.18), tot = pitch - pe;
+        // Talon levé ou à plat : on tourne autour de l'avant du pied. Pose talon : autour du talon.
+        const v = new Vector3(0, -pt.y, -pt.z).applyAxisAngle(X, tot); if (pitch < 0) v.y += Math.sin(-pitch) * 0.17; return { p: new Vector3(large, sol(large, zb) + this.hauteurPointe + v.y, zb + v.z), tot };
+      };
+      let cheville: Vector3, inclin: number; const lu = (q: readonly number[]) => new Vector3(large + (q[0] * Lj - P.x0 * Lj) * 0.8, 0, q[2] * Lj * ampl).setY(lisse(large, q[2] * Lj * ampl) + this.cheville + q[1] * Lj * (a.style ? 1 : Math.pow(ampl, 0.6)));
+      if (ph < appui) { const r = appuiA(ph / appui, P.i); cheville = r.p; inclin = r.tot; }
+      else {
+        // Envol : la trajectoire enregistrée, corrigée pour partir du dernier appui et arriver au prochain.
+        const u = (ph - appui) / (1 - appui), d0 = appuiA(1, F.fin[3]), d1 = appuiA(0, F.deb[3]), k0 = 1 - doux(0, 0.75, u), k1 = doux(0.3, 1, u);
+        cheville = lu([P.x, P.y, P.z]).addScaledVector(d0.p.clone().sub(lu(F.fin)), k0).addScaledVector(d1.p.clone().sub(lu(F.deb)), k1); inclin = -P.i + (d0.tot + F.fin[3]) * k0 + (d1.tot + F.deb[3]) * k1;
+        cheville.y = Math.max(cheville.y, sol(large, cheville.z) + this.hauteurPointe - pt.y * Math.cos(inclin) + pt.z * Math.sin(inclin) + 0.03 * Math.sin(u * Math.PI));
+      }
+      // On arrive d'un autre geste : le pied rejoint sa foulée depuis là où il était.
+      const Pi = this.pieds[c]; if (this.neuf && Pi.la) Pi.de.copy(this.local(Pi.p).setY(this.local(Pi.p).y + Pi.leve)).sub(cheville.clone().setY(sol(cheville.x, cheville.z))); if (this.reste > 0 && Pi.la) { cheville.x += Pi.de.x * this.k; cheville.z += Pi.de.z * this.k; }
+      const fin = this.jambeVers(c, cheville, new Vector3(1, 0, -cote * (0.07 + 0.05 * raide))), ouvre = new Quaternion().setFromAxisAngle(Y, cote * 0.1); this.poser('foot_' + c, ouvre.clone().multiply(X_(inclin)));
+      const plie = ph < appui ? Math.max(0, inclin - 0.12) * 0.82 : Math.max(0, inclin - 0.12) * 0.82 * (1 - doux(appui, appui + 0.1, ph)) + 0.12 * doux(appui, appui + 0.1, ph); this.poser('ball_' + c, ouvre.multiply(X_(inclin - plie)));
+      { const w = this.monde(fin), g = sol(fin.x, fin.z); Pi.p.set(w.x, g + this.racine.position.y, w.z); Pi.leve = Math.max(0, fin.y - g - this.cheville); Pi.cap = this.racine.rotation.y + cote * 0.1; Pi.t = 1; Pi.la = true; }
     }
+    // --- Tronc, tête et bras
+    const plus = (k: number) => new Quaternion().setFromAxisAngle(Z, roule * k + 0.012 * this.bruit(1) * k).multiply(X_(penche * (0.4 + 0.6 * k) + sf * k)), tourne = 0.06 * this.bruit(5, 0.35) + 0.32 * vire; this.troncLu(A.q, plus, tourne, 0.02 + 0.13 * fat * (1 - 0.6 * co) + 0.05 * desc - penche * 0.25 + 0.03 * this.bruit(4, 0.7)); bassin.updateMatrixWorld(true); const pb = plus(0.7).premultiply(new Quaternion().setFromAxisAngle(Y, tourne * 0.3));
+    for (const c of ['l', 'r'] as const) { this.brasLu(c, A.q, pb, co * (0.04 + 0.2 * desc)); if (a.mains > 0.01) this.appuyer(c, 0.84, a.mains); }
     this.gestes();
   }
 }
+/** Ce qu'on ajoute à un geste enregistré. */
+export interface Jeu { /** Les pieds suivent la prise sans se poser : saut, chute, reptation. */ libre?: boolean; regard?: number; tour?: number; dos?: number; tete?: number; /** Monte le corps entier (m). */ haut?: number; /** Dos, tête et bras pris dans une autre prise. */ buste?: string; /** Part des contacts ci-dessous, 0 à 1. */ poids?: number; genoux?: number; hanches?: number; crane?: number; visiere?: number; /** Où vont les poignets, connaissant les chevilles. */ mains?: (p: { l: Vector3; r: Vector3; e: number }) => { l?: Vector3; r?: Vector3 }; apres?: () => void }

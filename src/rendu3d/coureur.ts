@@ -4,7 +4,8 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { avecBrume } from './ciel';
 import { aliment, casquette, Corps, equiper, type Equipement } from './equipement';
 import { Foulee, type Allure } from './foulee';
-import { DUREES, GESTES, type Geste } from './gestes';
+import { ALLURES, DUREES, JOUES, POSES, type Geste } from './gestes';
+import { instant, lirePrise } from './mouvements';
 import { Repas, TENUES_MAIN, type Bruit, type Place } from './prises';
 import type { Textures } from './terrain';
 import { TRAME } from './vegetation';
@@ -20,7 +21,7 @@ export const hiver = { value: 0 };
 const GORGE = new SphereGeometry(1, 12, 8).scale(0.021, 0.019, 0.007);
 /** Un coureur habillé : corps, vêtements recolorés, foulée. `racine` se place au sol, +Z vers l'avant. */
 export class Coureur {
-  readonly racine = new Group(); readonly foulee: Foulee; private sueur = { value: 0 }; private balance = { value: new Vector2() }; private ancien: { q: Map<Bone, Quaternion>; p: Vector3; reste: number } | null = null; private mode = '';
+  readonly racine = new Group(); readonly foulee: Foulee; private sueur = { value: 0 }; private balance = { value: new Vector2() }; /** Il se relève : quel geste, et ce qu'il reste à rejouer à l'envers. */ private releve: { prise: string; t: number; nom: Geste } | null = null; private mode = '';
   /** 0 = invisible, 1 = là. Les coureurs apparaissent et disparaissent en fondu. */ readonly fondu = { value: 1 }; /** En deçà de cette distance, il s'efface devant l'objectif. */ readonly pres = { value: 2.1 }; private ombres: Mesh[] = [];
   private modele: Object3D; private corps: () => Corps; private porte: Object3D[] = []; private taille = 0.93; private fini: (m: Mesh) => void = () => {}; private objets: Partial<Record<'l' | 'r', Object3D>> = {}; private tMode = 0;
   /** Veste enfilée : 0 non, 1 oui. */ readonly veste = { value: 0 }; /** Bouche ouverte, de 0 à 1 : suit la voix. */ readonly bouche = { value: 0 }; private gorge: Mesh | null = null;
@@ -133,27 +134,34 @@ export class Coureur {
   sortirBatons(oui: boolean) { if (oui === !!this.batons) return; if (this.batons) { this.batons.ranger(); this.batons = null; return; } this.batons = new Batons(this.foulee, x => this.habiller(x), () => (this.repas ? this.repas.c : this.vers.l || this.objets.l ? 'l' : this.vers.r || this.objets.r ? 'r' : null)); }
   /** Reprend le geste du début, même si c'est encore le même. */
   refaire() { this.tMode = 0; }
-  /** Joue un geste. `t` : secondes depuis le début ; rend vrai quand il est fini. */
-  gester(nom: Geste, dt: number, duree = DUREES[nom] ?? 1e9): boolean {
-    this.batons?.cacher(true);
-    if (this.mode !== nom) this.tMode = 0; this.tMode += dt; const t = this.tMode, u = Math.min(1, t / duree); this.brasse(dt); this.geste(nom, dt, () => this.foulee.posture(GESTES[nom](t, u))); this.balance.value.set(0, -0.03); return u >= 1;
+  /** Joue un geste. Rend vrai quand il est fini. `a` : l'allure, pour ceux qui se font en avançant. */
+  gester(nom: Geste, dt: number, duree = DUREES[nom] ?? 1e9, a?: Allure): boolean {
+    const allure = ALLURES[nom]; if (allure) { if (this.mode !== nom) this.tMode = 0; this.tMode += dt; this.batons?.cacher(true); this.geste(nom, dt, () => this.foulee.avancer(dt, { course: 0, vitesse: 1, pente: 0, fatigue: 0.4, mains: 0, ...a, style: allure })); this.balance.value.set(0, -0.03); return false; }
+    this.batons?.cacher(true); if (this.mode !== nom) this.tMode = 0; this.tMode += dt; const t = this.tMode, u = Math.min(1, t / duree); this.brasse(dt); this.geste(nom, dt, () => this.jouer(nom, t, u, dt)); this.balance.value.set(0, -0.03); return u >= 1;
   }
-  /** Change de geste sans à-coup : on part de la pose affichée et on glisse vers la nouvelle. */
+  private jouer(nom: Geste, t: number, u: number, dt: number) { const j = JOUES[nom], f = this.foulee; if (j) f.jouer(j.prise, j.t ? j.t(t, u) : instant(j.prise, t), dt, j.jeu?.(t, u)); else f.posture(POSES[nom]!(t, u), dt, nom === 'patin' ? lirePrise('equilibre', instant('equilibre', t)) : undefined); }
+  /** Encore à terre ou en train de se relever : il ne peut pas partir. */
+  get occupe() { return !!this.releve; }
+  /** Change de geste sans à-coup. S'il était à genoux ou assis, il se relève d'abord. */
   private geste(nom: string, dt: number, poser: () => void) {
-    const os: Bone[] = [], b = this.foulee.racine.getObjectByName('pelvis')!; if (this.mode !== nom || this.ancien) this.foulee.racine.traverse(o => { if ((o as Bone).isBone) os.push(o as Bone); });
-    if (this.mode && this.mode !== nom) this.ancien = { q: new Map(os.map(o => [o, o.quaternion.clone()])), p: b.position.clone(), reste: 0.45 }; this.mode = nom; poser();
-    const a = this.ancien; if (!a) return; a.reste -= dt; const k = Math.max(0, a.reste / 0.45), t = k * k * (3 - 2 * k); if (a.reste <= 0) { this.ancien = null; return; }
-    for (const o of os) { const q = a.q.get(o); if (q) o.quaternion.slerp(q, t); } b.position.lerp(a.p, t);
+    if (this.mode && this.mode !== nom) {
+      const j = JOUES[this.mode as Geste], bas = nom in JOUES && JOUES[nom as Geste]!.entree; if (j?.entree && !bas) { const t = Math.min(j.entree, this.tAvant); if (t > 0.35) this.releve = { prise: j.prise, t, nom: this.mode as Geste }; } this.foulee.transition(this.releve ? 0.25 : nom === 'sauter' || nom === 'chuter' || nom === 'bond' ? 0.2 : LENT.has(nom) || LENT.has(this.mode) ? 0.85 : 0.42);
+    }
+    this.mode = nom; this.tAvant = this.tMode; const r = this.releve; if (!r) { poser(); return; }
+    r.t -= dt * 1.45; if (r.t > 0.25) { this.tMode = 0; this.foulee.jouer(r.prise, r.t, dt); return; } this.releve = null; this.tMode = dt; this.foulee.transition(0.38); poser();
   }
+  private tAvant = 0;
   avancer(dt: number, a: Allure) {
     this.sueur.value = Math.min(1, a.fatigue * 1.2); const f = this.foulee; this.brasse(dt); this.batons?.preparer(dt, a); this.geste('court', dt, () => f.avancer(dt, a)); this.batons?.suivre();
     const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2));
   }
   debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.batons?.preparer(dt, null); this.geste('debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.batons?.suivre(); }
   /** Plié en deux, mains sur les cuisses. */
-  plie(dt: number) { this.tMode += dt; this.geste('plie', dt, () => this.foulee.posture(GESTES.souffler(this.tMode, 0))); this.balance.value.set(0, 0); }
+  plie(dt: number) { this.tMode += dt; this.geste('plie', dt, () => this.jouer('souffler', this.tMode, 0, dt)); this.balance.value.set(0, 0); }
 }
 
+/** S'asseoir et se relever prend du temps. */
+const LENT = new Set(['assis', 'caillou', 'grelotte', 'luge']);
 const CORPS = new Map<string, Corps>(), VOLUMES = new Map<string, Volume>();
 type Tete = { haut: number; large: number; long: number; z: number }; const TETES = new Map<string, Tete>();
 /** Mesure le crâne sous la casquette : hauteur, demi-largeur, demi-longueur, milieu. */

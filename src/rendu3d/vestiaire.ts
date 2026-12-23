@@ -1,3 +1,4 @@
+import { chargerMouvements } from './mouvements';
 import { ACESFilmicToneMapping, DirectionalLight, Fog, HemisphereLight, Mesh, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, TextureLoader, WebGLRenderer, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -43,7 +44,7 @@ export class Vestiaire {
     if (cle !== this.look || !this.c) {
       const tl = new TextureLoader(), noms = [...COMMUNES, ...CORPS[look.femme ? 'femme' : 'homme'], `cheveux_${look.coiffure}`];
       // Le modèle contient toutes les coiffures : une image absente ne sert qu'aux coiffures cachées.
-      await Promise.all([...noms.filter(k => !this.t[k]).map(async k => { this.t[k] = repeter(await tl.loadAsync(`./3d/${k}.webp`), k !== 'chaussure', 8); }), this.modeles[g] ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`./3d/${g}.glb`).then(m => { this.modeles[g] = m.scene; })]);
+      await Promise.all([chargerMouvements(), ...noms.filter(k => !this.t[k]).map(async k => { this.t[k] = repeter(await tl.loadAsync(`./3d/${k}.webp`), k !== 'chaussure', 8); }), this.modeles[g] ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`./3d/${g}.glb`).then(m => { this.modeles[g] = m.scene; })]);
       if (this.clos || n !== this.demande) return; const vieux = this.c, c = new Coureur(this.modeles[g], this.t, look); c.pres.value = 0.01; this.scene.add(c.racine); c.debout(0.016, 0, 0); this.c = c; this.look = cle; this.eq = ''; if (vieux) this.scene.remove(vieux.racine); else c.fondu.value = 0;
     }
     if (ce !== this.eq && this.c) { this.eq = ce; this.c.equiper(eq ?? { eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: !!look.gilet }); }

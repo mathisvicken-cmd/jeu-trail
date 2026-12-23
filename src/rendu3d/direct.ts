@@ -29,7 +29,7 @@ export function lieuDe(c: Course): Lieu {
     if (rue) villages.push([Math.max(3, i ? s : 3), s + rue]); if (der) villages.push([s + bout + 6, s + l + FIN - 6]); s += l; if (x.ravito) ravitos.push(s - 1);
   });
   troncons.push({ longueur: FIN, pente: 0, milieu: 'village', virages: 0.2 }); const tot = longueurTotale(c);
-  return { pays: c.id, troncons, graine: paysDe(c.id).graine, boucle: true, depart: ELAN + 3.6, arrivee: ELAN + tot, ravitos, villages, bornes: Array.from({ length: Math.floor(tot / 1000) }, (_, i) => [ELAN + (i + 1) * 1000, String(i + 1)] as [number, string]), monde: s => { const u = (s - ELAN) / tot; return u < 0.05 ? 1 : u < 0.2 ? 0.6 : u > 0.94 ? 0.3 : 0.38; } };
+  return { pays: c.id, troncons, graine: paysDe(c.id).graine, boucle: true, depart: ELAN + 4.6, arrivee: ELAN + tot, ravitos, villages, bornes: Array.from({ length: Math.floor(tot / 1000) }, (_, i) => [ELAN + (i + 1) * 1000, String(i + 1)] as [number, string]), monde: s => { const u = (s - ELAN) / tot; return u < 0.05 ? 1 : u < 0.2 ? 0.6 : u > 0.94 ? 0.3 : 0.38; } };
 }
 /** La lumière du jour : l'heure et la météo, à la façon du pays. */
 export function lumiereDe(m: Meteo, D: Decor): Ambiance { const b = m.pluie ? 'mauvais' : m.temperature < 12 && !D.neige ? 'frais' : 'beau'; return { ...AMBIANCES[{ mauvais: 'pluie', frais: 'frais', beau: 'matin' }[b]], ...D.ambiances[b] }; }
@@ -170,8 +170,8 @@ export class Direct {
     let etat: Partial<Etat> = {};
     if (!ligne && !e.abandon) {
       if (arrive && !this.finS) this.finS = this.s;
-      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = arrive ? null : this.derouler(w, Math.max(2.15, base)), v = act ? act.v : arrive ? Math.max(0, 1.9 - 0.17 * (this.s - this.finS)) : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
-      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v, this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if (act && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
+      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = arrive ? null : this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? Math.max(0, 1.9 - 0.17 * (this.s - this.finS)) : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
+      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v, this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if ((act || tenu) && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
       a.fatigue = vers(a.fatigue, Math.min(1, 0.05 + 0.72 * (1 - e.reserve) ** 1.4 + (e.creux ? 0.38 : 0) + e.casse * 0.25), 0.8);
       const avant = this.s; this.s += a.vitesse * w * o.rythme; if (m.demande && !this.action) this.s = Math.min(this.s, Math.max(avant, ELAN + e.d + 3));
       if (!arrive) { this.d = Math.min(m.total, Math.max(this.d, this.s - ELAN)); const ch = e.chutes; while (e.d < this.d && !m.demande && !e.fini && !e.abandon) m.avancer(0.01); if (e.chutes > ch && !this.action && !m.demande) this.agir([{ dur: 3.4, geste: 'chuter', allure: 0, son: 'chute', angle: 0.7 }, { dur: 0.6 }], this.s, new Plateau(this.monde, 'chute', this.s, this.s)); }
