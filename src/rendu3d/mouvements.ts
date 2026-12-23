@@ -1,3 +1,4 @@
+import { chargerVisages } from './visage';
 import { Quaternion, Vector3 } from 'three';
 import { TABLE, type Cycles } from './mouvementsTable';
 
@@ -17,7 +18,7 @@ export interface PoseLue { q: Quaternion[]; /** Milieu des hanches : côté, hau
 
 export function recevoir(b: ArrayBuffer): void { const s = new Int16Array(b), n = s.length, d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = s[i]; D = d; MIROIR.clear(); for (const k in TABLE.cycles) MIROIR.set(k, miroir(TABLE.cycles[k])); }
 /** À charger avant le premier personnage. */
-export function chargerMouvements(base = './3d/'): Promise<void> { return (enCours ??= fetch(base + 'mouvements.bin').then(r => { if (!r.ok) throw new Error('mouvements'); return r.arrayBuffer(); }).then(recevoir).catch(e => { enCours = null; throw e; })); }
+export function chargerMouvements(base = './3d/'): Promise<void> { return (enCours ??= Promise.all([fetch(base + 'mouvements.bin'), chargerVisages(base)]).then(([r]) => r).then(r => { if (!r.ok) throw new Error('mouvements'); return r.arrayBuffer(); }).then(recevoir).catch(e => { enCours = null; throw e; })); }
 /** La même foulée vue dans une glace : gauche et droite échangées, un demi-cycle plus tard. */
 function miroir(c: Cycles): Float32Array {
   const m = new Float32Array(c.n * IMAGES * LC), os = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9];

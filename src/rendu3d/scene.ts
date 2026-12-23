@@ -1,6 +1,8 @@
 import { Color, ACESFilmicToneMapping, Box3, BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SpotLight, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture, type WebGLRenderTarget } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { reglages } from '../affichage/reglages';
+import { DESSINS, STYLES, styler, type Style } from './style';
 import { Finition } from './finition';
 import { Foule, peupler } from './foule';
 import { constructions, FORMES, objet, PRES, solide, type Place } from './batiments';
@@ -66,6 +68,8 @@ export function quidam(k: number, dossard: boolean): Allures {
 }
 
 const lieu_ = (l: Lieu) => l.pays ?? 'melezes';
+/** Le style demandé dans l'adresse (?style=encre) passe devant le réglage. */
+const choisi = (): Style => { const d = new URLSearchParams(location.search).get('style'); return STYLES.find(s => s.id === (d ?? reglages.style))?.id ?? 'gouache'; };
 export class Monde {
   readonly rendu: WebGLRenderer; readonly scene = new Scene(); readonly camera = new PerspectiveCamera(48, 1, 0.12, 16000);
   readonly parcours: Parcours; readonly decor: Decor; ambiance: Ambiance = AMBIANCES.soir; heros!: Coureur; /** Les centaines de gens du départ et de l'arrivée. */ foule: Foule | null = null; ips = 60;
@@ -79,8 +83,8 @@ export class Monde {
   /** Caméra : angle autour du coureur, plongée, éloignement. `but` : ce que demande le joueur. */
   private vue = { a: 0, p: 0, z: 1 }; private but = { a: 0, p: 0, z: 1 }; private repos = 9; private derriere = false; tenue = false;
   constructor(canvas: HTMLCanvasElement, private qualite: Qualite, readonly lieu: Lieu = ESSAI) {
-    this.r = REGLAGES[qualite]; this.decor = paysDe(lieu.pays ?? 'melezes'); hiver.value = this.decor.neige ? 1 : 0; this.parcours = new Parcours(lieu.troncons, lieu.graine, lieu.boucle, this.decor);
-    const r = this.rendu = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); if (qualite !== 'legere') this.finition = new Finition(r);
+    const style = choisi(); styler(style); this.r = REGLAGES[qualite]; this.decor = paysDe(lieu.pays ?? 'melezes'); hiver.value = this.decor.neige ? 1 : 0; this.parcours = new Parcours(lieu.troncons, lieu.graine, lieu.boucle, this.decor);
+    const r = this.rendu = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); if (qualite !== 'legere') this.finition = new Finition(r, DESSINS[style]);
     r.toneMapping = ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     this.scene.fog = new Fog('#fff', 1, 2); this.taille();
   }
@@ -145,9 +149,10 @@ export class Monde {
     if (!a) return null; const p = a.c.foulee.racine.position.clone().project(this.camera); return { v: 0.9 - 0.05 * m, place: Math.max(-0.8, Math.min(0.8, p.z < 1 ? p.x : -p.x)) * 0.8, femme: a.c.look.femme, c: a.c };
   }
   /** Quelqu'un du public, tout près, un peu devant : lui, ou elle, ou un enfant. */
-  badaud(): { qui: 'gamin' | 'publicF' | 'publicH' | 'mamie' | 'papi'; x: number; z: number; c: Coureur } | null {
-    const h = this.heros.foulee.racine.position, s = Math.sin(this.cap), k = Math.cos(this.cap); let m = 14, a: Fixe | null = null; for (const f of this.fixes) if (f.c.racine.visible) { const dx = f.x - h.x, dz = f.z - h.z, av = dx * s + dz * k, d = Math.hypot(dx, dz); if (av > 1 && d < m) { m = d; a = f; } }
-    return a && { qui: a.c.foulee.racine.scale.x < 0.8 ? 'gamin' : a.c.look.cheveux === BLANCS ? (a.c.look.femme ? 'mamie' : 'papi') : a.c.look.femme ? 'publicF' : 'publicH', x: a.x, z: a.z, c: a.c };
+  badaud(): { qui: 'gamin' | 'publicF' | 'publicH' | 'mamie' | 'papi'; x: number; z: number; c: Coureur | null } | null {
+    const h = this.heros.foulee.racine.position, s = Math.sin(this.cap), k = Math.cos(this.cap); let m = 14, a: { x: number; z: number; qui: string } | null = null;
+    for (const f of this.foule?.gens ?? []) { const dx = f.x - h.x, dz = f.z - h.z, d = Math.hypot(dx, dz); if (d < m && dx * s + dz * k > 1) { m = d; a = f; } }
+    return a && { qui: /mamie|papi/.test(a.qui) ? (a.qui.slice(0, -1) as 'mamie' | 'papi') : /garcon|fille/.test(a.qui) ? 'gamin' : a.qui.startsWith('femme') ? 'publicF' : 'publicH', x: a.x, z: a.z, c: null };
   }
   /** D'où vient une voix : plus faible de loin, et du côté où se tient la personne à l'image. */
   voixDe(x: number, z: number): { v: number; place: number } {

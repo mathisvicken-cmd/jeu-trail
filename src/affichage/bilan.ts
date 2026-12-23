@@ -1,3 +1,4 @@
+import { tableau } from './course';
 import { html, nothing, svg } from 'lit-html';
 import { COMPETENCES } from '../donnees/competences';
 import { NOM_CAUSE } from '../donnees/evenementsCourse';
@@ -43,6 +44,7 @@ export const ecranBilan = (k: Carriere) => {
     <section class="panneau verdict"><div class="chiffre ${ok ? 'bien' : ''}">${r.fini ? chrono(r.temps) : r.abandon === 'barriere' ? 'Hors délai' : 'Abandon'}</div>
       <div><h2>${ok ? (k.libre ? 'Chrono battu' : 'Course validée') : k.libre ? 'Pas cette fois' : 'Course à refaire'}</h2><p>${ok ? `Tu passes avec ${formater(-lent)} d’avance.` : r.fini ? `Il manquait ${formater(lent)}. ${lent < 180 ? 'Trois fois rien. C’est bien ça le problème.' : 'La montagne n’a pas bougé, elle attendra.'}` : r.abandon === 'barriere' ? 'La barrière horaire a fermé avant toi.' : 'Tu as rendu ton dossard. Ça aussi, c’est une décision.'}${r.fini ? ` ${r.place}e sur ${c.peloton.taille}.` : ''}</p>
       ${o.id !== 'valider' ? html`<p class=${atteint ? 'bien' : 'doux'}>Ton objectif, « ${o.nom.toLowerCase()} » : ${atteint ? 'atteint.' : 'pas cette fois.'}</p>` : nothing}</div></section>
+    ${f.classement ? html`<section class="panneau rang entre arrivee-duel"><div><h2>${f.duel! > 0 ? 'Tu as battu le 118' : 'Le 118 est passé devant'}</h2><p>${f.duel! > 0 ? `${Math.max(1, Math.round(f.duel!))} s d’avance. Il a applaudi. Il avait l’air content, c’est louche.` : `${Math.max(1, Math.round(-f.duel!))} s. Il sifflotait encore en passant l’arche.`}</p></div>${tableau(f.classement)}</section>` : nothing}
     <section class="panneau pile"><div><h2>Ce que tes choix ont changé</h2><p class="doux">La même course, rejouée en changeant une seule décision à la fois.</p></div>
       <div class=${k.libre ? 'deux' : 'trois'}>${k.libre ? nothing : html`<div><h3>Ces ${k.semaines} semaines</h3>${b.entrainement !== null ? html`<p class="petit">${b.entrainement > 0 ? html`Sans t’entraîner du tout : <b>${formater(b.entrainement)} de plus</b>.` : html`Tu es au départ avec trop de fatigue : <b>${formater(b.entrainement)} de perdu</b> par rapport au premier jour.`}</p>` : nothing}${ecarts(partie('vie'), 'Tes choix de vie se valaient tous, cette fois.')}</div>`}
       <div><h3>Pendant la course</h3>${ecarts(partie('pendant'), 'Aucune décision n’a vraiment changé ton temps.')}</div>

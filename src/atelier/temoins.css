@@ -1,0 +1,13 @@
+.temoins { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; display: grid; gap: 22px; }
+body:has(.temoins) { overflow: auto; height: auto; }
+.temoins h1 { margin: 0 0 6px; } .temoins ol, .temoins ul { margin: 0; }
+.temoins .lignes, .temoins .styles { list-style: none; padding: 0; display: grid; gap: 12px; }
+.temoins .lignes li { display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; align-items: center; }
+.temoins .lignes .choix { grid-column: 1 / -1; } .temoins .dit p { margin: 4px 0; } .temoins small { opacity: .75; }
+.temoins .styles { grid-template-columns: repeat(3, 1fr); } .temoins .styles li { display: grid; gap: 8px; justify-items: start; align-content: start; }
+.temoins .puce { font: inherit; padding: 6px 14px; border-radius: 99px; border: 1px solid currentColor; background: none; color: inherit; cursor: pointer; } .temoins .puce.pris { background: #f2b632; color: #1c2a24; border-color: #f2b632; }
+.temoins table { border-collapse: collapse; width: 100%; } .temoins td, .temoins th { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-top: 1px solid rgb(128 128 128 / .35); }
+.temoins img { max-width: 100%; height: auto; display: block; }
+.compare { position: relative; margin: 0; border-radius: 14px; overflow: hidden; } .compare .dessus { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--part)) 0 0); }
+.compare i { position: absolute; top: 0; bottom: 0; left: var(--part); width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 6px rgb(0 0 0 / .5); } .compare input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; } .compare:focus-within i { background: #f2b632; }
+@media (max-width: 860px) { .temoins .styles { grid-template-columns: 1fr; } }

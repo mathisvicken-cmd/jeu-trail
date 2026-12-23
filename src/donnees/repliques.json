@@ -1503,5 +1503,175 @@
   "qui": "Ta cheffe",
   "voix": "cheffe",
   "texte": "Tu as l’esprit ailleurs, en ce moment. Je dois m’inquiéter ?"
+ },
+ "nuit.1": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Allez. Cinquante mètres. Tu vas pas me faire ça maintenant."
+ },
+ "nuit.moi.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "J’ai plus de jambes…"
+ },
+ "nuit.moi.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "J’ai plus de jambes…"
+ },
+ "nuit.2": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "T’en as jamais eu, des jambes. Avance."
+ },
+ "nuit.3": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Hé. Hé ! Debout. Il t’attend."
+ },
+ "banc.1": {
+  "qui": "Ton ami",
+  "voix": "noé",
+  "texte": "Ils m’ont gardé ma place, tu sais. Pour la Grande Échine. Le médecin, lui, il a rigolé."
+ },
+ "banc.moi1.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Alors c’est moi qui la fais."
+ },
+ "banc.moi1.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Alors c’est moi qui la fais."
+ },
+ "banc.2": {
+  "qui": "Ton ami",
+  "voix": "noé",
+  "texte": "Toi ? T’as craché tes poumons dans mon escalier."
+ },
+ "banc.moi2.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Donne-moi un an."
+ },
+ "banc.moi2.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Donne-moi un an."
+ },
+ "banc.3": {
+  "qui": "Ton ami",
+  "voix": "noé",
+  "texte": "Un an… Promets pas ça pour me faire plaisir."
+ },
+ "banc.moi3.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Je te le promets."
+ },
+ "banc.moi3.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Je te le promets."
+ },
+ "ligne.ines.H": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Arrête de bouger… Voilà. T’es prêt."
+ },
+ "ligne.ines.F": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Arrête de bouger… Voilà. T’es prête."
+ },
+ "ligne.noe": {
+  "qui": "Noé, au téléphone",
+  "voix": "noé",
+  "texte": "Mets-moi dans ta poche. Je veux tout entendre."
+ },
+ "air.noe1": {
+  "qui": "Noé, au téléphone",
+  "voix": "noé",
+  "texte": "Attends… C’est quoi, cet air ?"
+ },
+ "air.moi.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "C’est un type, avec des chaussettes ananas."
+ },
+ "air.moi.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "C’est un type, avec des chaussettes ananas."
+ },
+ "air.noe2": {
+  "qui": "Noé, au téléphone",
+  "voix": "noé",
+  "texte": "Non, rien. Je sais pas d’où je le connais."
+ },
+ "adieu.1": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Bien couru. Enfin… bien marché vite."
+ },
+ "adieu.2": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "C’est qui, au téléphone ?"
+ },
+ "adieu.moi.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "C’est Noé. Un ami. Il courait, avant."
+ },
+ "adieu.moi.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "C’est Noé. Un ami. Il courait, avant."
+ },
+ "adieu.3": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "… Faut que j’y aille."
+ },
+ "rival.passe.1": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Coucou ! Te dérange pas, je fais que passer."
+ },
+ "rival.passe.2": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Tiens, je t’avais oublié, toi !"
+ },
+ "rival.passe.3": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Allez, à tout à l’heure !"
+ },
+ "rival.double.1": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Hé ! Je regardais la vue !"
+ },
+ "rival.double.2": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Ah non. Non non non. Reviens ici."
+ },
+ "rival.double.3": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Vas-y, chauffe-moi la place."
+ },
+ "rival.sprint.1": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Toi et moi, jusqu’à l’arche ! Allez !"
+ },
+ "rival.sprint.2": {
+  "qui": "Dossard 118",
+  "voix": "ananas",
+  "texte": "Il te reste quelque chose ? Moi, oui !"
  }
 }

@@ -216,3 +216,30 @@ fin.tel|smiling, soft, handing over a phone
 fin.noe|on the phone, holding back tears, proud, long pause, voice cracking at the end
 fin.noe.rate|on the phone, calm, sincere, reassuring a friend
 fin.moi|on the phone to a best friend after finishing a race, breathless, laughing softly, voice breaking with emotion|bout
+nuit.1|whispering loudly at night to a friend about to collapse, exhausted himself, tense, tender underneath
+nuit.moi|completely destroyed, barely a voice, about to collapse|bout
+nuit.2|exhausted, dry humour, short of breath, pushing someone
+nuit.3|alarmed, urgent, then low and pleading
+banc.1|sitting on a bench, bitter smile, quiet, hiding sadness
+banc.moi1|calm, sudden decision, sincere
+banc.2|laughing out loud, disbelief, teasing a close friend
+banc.moi2|serious, simple, quiet
+banc.3|moved, voice low, serious, long pause after un an
+banc.moi3|moved, quiet, sincere
+ligne.ines|busy pinning a race bib, amused, tender, then proud
+ligne.noe|on the phone, excited, smiling
+air.noe1|on the phone, suddenly troubled, slow
+air.moi|amused, catching breath
+air.noe2|on the phone, distracted, uneasy, trailing off
+adieu.1|out of breath, teasing, friendly
+adieu.2|smile disappearing, suddenly careful, quiet
+adieu.moi|proud and a little sad, simple
+adieu.3|shaken, very low, wants to leave
+rival.passe.1|running past someone, cheerful, mocking
+rival.passe.2|running past someone, falsely surprised, laughing
+rival.passe.3|running past someone, light, playful
+rival.double.1|being overtaken, falsely outraged, laughing
+rival.double.2|being overtaken, out of breath, comic protest
+rival.double.3|being overtaken, out of breath, teasing
+rival.sprint.1|shouting, thrilled, sprint finish, out of breath
+rival.sprint.2|shouting, provoking, sprint finish, out of breath

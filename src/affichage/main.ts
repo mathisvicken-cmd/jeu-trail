@@ -1,3 +1,4 @@
+import { classement, ecartRival } from '../simulation/rival';
 import '@fontsource/barlow/latin-400.css'; import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-condensed/latin-700.css'; import '@fontsource/barlow-condensed/latin-700-italic.css';
 import './style.css';
@@ -33,7 +34,7 @@ let etape = 0, choisie = 'calanques';
 function finDeCourse(m: MoteurCourse) {
   const p = jeu.partie!, k = p.carriere, r = m.resultat();
   const bilan = analyser(m.e, r, k.libre ? undefined : { depart: k.depart, orientation: k.orientation!, journal: k.journal });
-  encaisserCourse(k, r); p.fin = { resultat: r, bilan }; p.course = null;
+  encaisserCourse(k, r); p.fin = { resultat: r, bilan, duel: r.fini ? ecartRival(m) : null, classement: r.fini ? classement(m, k.coureur.prenom, r.temps, m.total) : undefined }; p.course = null;
   maj(); window.scrollTo(0, 0);
 }
 const continuer = () => { aller('jeu'); if (jeu.partie?.carriere.phase === 'course') lancer(finDeCourse); };

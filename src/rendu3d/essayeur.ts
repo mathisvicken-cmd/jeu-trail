@@ -1,6 +1,7 @@
 import { Vector3, type Object3D } from 'three';
 import { Coureur, type Allures } from './coureur';
 import { DUREES, type Geste } from './gestes';
+import { FAUX, fauxPas } from './foulee';
 import type { Textures } from './terrain';
 
 /**
@@ -11,10 +12,11 @@ import type { Textures } from './terrain';
 export interface Reglages { femme: boolean; gilet: boolean; veste: boolean; batons: boolean; casquette: boolean; /** Pente en part : 0,2 = 20 %. */ pente: number; /** m/s ; sans valeur, celle du geste. */ vitesse: number | null; fatigue: number; main: 'l' | 'r'; graine: number }
 export const NORMAL: Reglages = { femme: false, gilet: true, veste: false, batons: false, casquette: false, pente: 0, vitesse: null, fatigue: 0.2, main: 'r', graine: 1 };
 export type Famille = 'Avancer' | 'Boire' | 'Manger' | 'Avec les mains' | 'S’arrêter' | 'Franchir et tomber' | 'Avec les bâtons';
-export interface Fiche { id: string; famille: Famille; nom: string; /** Durée du geste, sans l'élan. */ dur: number; /** Vitesse d'avant et d'après. */ v: number; /** Pendant le geste. */ v1?: number; course?: boolean; geste?: Geste; objet?: string; bras?: 'salut' | 'pouce' | 'tape' | 'tendre'; mains?: number; virage?: number; batons?: boolean; pente?: number; /** À relever quand le geste est refait : les anciens avis deviennent « à revoir ». */ n?: number }
+export interface Fiche { id: string; famille: Famille; nom: string; /** Durée du geste, sans l'élan. */ dur: number; /** Vitesse d'avant et d'après. */ v: number; /** Pendant le geste. */ v1?: number; /** Allure à atteindre pendant le geste, en courant. */ v2?: number; trebuche?: number; course?: boolean; geste?: Geste; objet?: string; bras?: 'salut' | 'pouce' | 'tape' | 'tendre'; mains?: number; virage?: number; batons?: boolean; pente?: number; /** À relever quand le geste est refait : les anciens avis deviennent « à revoir ». */ n?: number }
 const M = (id: string, nom: string, o: string, v: number, dur = 4.8): Fiche => ({ id, famille: 'Manger', nom, objet: o, v, dur, course: v > 1.9, n: 2 }), B = (id: string, nom: string, o: string, v: number, x: Partial<Fiche> = {}): Fiche => ({ id, famille: 'Boire', nom, objet: o, v, dur: 4.4, course: v > 1.9, n: 2, ...x });
 export const FICHES: Fiche[] = [
   { id: 'arret', famille: 'Avancer', nom: 'Debout, il attend', dur: 5, v: 0 }, { id: 'marche', famille: 'Avancer', nom: 'Marcher', dur: 4, v: 1.35 }, { id: 'trot', famille: 'Avancer', nom: 'Trottiner', dur: 4, v: 2.3, course: true }, { id: 'course', famille: 'Avancer', nom: 'Courir', dur: 4, v: 3.2, course: true }, { id: 'sprint', famille: 'Avancer', nom: 'Sprinter', dur: 4, v: 5.6, course: true },
+  { id: 'relance', famille: 'Avancer', nom: 'Relancer', dur: 2.4, v: 2.2, v2: 5, course: true }, { id: 'freiner', famille: 'Avancer', nom: 'Freiner', dur: 2.4, v: 4.8, v2: 2.1, course: true, pente: -0.12 }, { id: 'fauxpas', famille: 'Franchir et tomber', nom: 'Accrocher une pierre et se rattraper', dur: FAUX, v: 3, course: true, pente: -0.08, trebuche: 1 },
   { id: 'cote', famille: 'Avancer', nom: 'Marcher en côte', dur: 4, v: 1.1, pente: 0.22 }, { id: 'cuisses', famille: 'Avancer', nom: 'En côte, mains sur les cuisses', dur: 5, v: 0.95, pente: 0.3, mains: 1 }, { id: 'descente', famille: 'Avancer', nom: 'Courir en descente', dur: 4, v: 3.4, course: true, pente: -0.18 }, { id: 'virage', famille: 'Avancer', nom: 'Courir en virage', dur: 5, v: 3.2, course: true, virage: 1 }, { id: 'accroupi', famille: 'Avancer', nom: 'Passer courbé sous un obstacle', dur: 3.4, v: 1.2, geste: 'accroupi', v1: 0.9 }, { id: 'boite', famille: 'Avancer', nom: 'Boiter', dur: 4, v: 1.1, geste: 'boite', v1: 0.9 },
   B('gourde-arret', 'À la gourde, à l’arrêt', 'gourde', 0), B('gourde-marche', 'À la gourde, en marchant', 'gourde', 1.35), B('gourde-cote', 'À la gourde, en côte', 'gourde', 1.05, { pente: 0.22 }), B('gourde-course', 'À la gourde, en courant', 'gourde', 2.9), B('gobelet', 'Au gobelet, au ravito', 'gobelet', 0),
   M('gel-course', 'Un gel, en courant', 'gel', 2.9), M('gel-marche', 'Un gel, en marchant', 'gel', 1.35), M('compote', 'Une compote, en marchant', 'compote', 1.35), M('barre-course', 'Une barre, en courant', 'barre', 2.9), M('barre-marche', 'Une barre, en marchant', 'barre', 1.35), M('tarte', 'Une part de tarte', 'tarte', 0), M('orange', 'Un quartier d’orange', 'orange', 0, 3.8), M('raisin', 'Une grappe de raisin', 'raisin', 0), M('mangue', 'Une mangue', 'mangue', 0),
@@ -43,10 +45,10 @@ export class Essayeur {
   /** Avance d'un petit pas de temps. */
   pas(dt: number): void { avecGraine(this.alea, () => this.jouer(dt)); }
   private jouer(dt: number): void {
-    const { F, c, r } = this, t = (this.t += dt), u = t - AVANT, dedans = u >= 0 && u < F.dur, V = this.vitesse, avance = F.geste && F.v1 !== undefined ? F.v1 : F.geste ? 0 : V, but = dedans || (F.geste && u < 0 && u > -0.5) ? avance : u >= F.dur || u < 0 ? V : V, g = dedans ? F.geste : undefined;
-    this.v += Math.max(-4.5 * dt, Math.min(4 * dt, (c.occupe ? 0 : but) - this.v)); if (g && avance === 0 && this.v < 0.4) this.v = 0;
+    const { F, c, r } = this, t = (this.t += dt), u = t - AVANT, dedans = u >= 0 && u < F.dur, V = this.vitesse, avance = F.geste && F.v1 !== undefined ? F.v1 : F.geste ? 0 : V, but = F.v2 && u > 0 ? F.v2 : dedans || (F.geste && u < 0 && u > -0.5) ? avance : u >= F.dur || u < 0 ? V : V, g = dedans ? F.geste : undefined;
+    const avant = this.v; this.v += Math.max(-4.5 * dt, Math.min(4 * dt, (c.occupe ? 0 : but) - this.v)); if (g && avance === 0 && this.v < 0.4) this.v = 0;
     const vir = F.virage && u > 0 ? F.virage * Math.sin(Math.min(1, u / F.dur) * Math.PI * 2) * 0.9 : 0; this.cap += vir * dt; this.x += Math.sin(this.cap) * this.v * dt; this.z += Math.cos(this.cap) * this.v * dt; c.placer(this.x, this.z * this.pente, this.z, this.cap);
-    const al = { course: this.v > 1.9 ? 1 : 0, vitesse: this.v, pente: this.pente * Math.cos(this.cap), fatigue: r.fatigue, mains: (F.mains ?? 0) * (F.batons || r.batons ? 0 : 1), virage: vir }, m = r.main;
+    const al = { course: this.v > 1.9 ? 1 : 0, vitesse: this.v, pente: this.pente * Math.cos(this.cap), fatigue: r.fatigue, mains: (F.mains ?? 0) * (F.batons || r.batons ? 0 : 1), virage: vir, elan: F.v2 ? (this.lisse += ((this.v - avant) / Math.max(1e-4, dt) - this.lisse) * (1 - Math.exp(-5 * dt))) : 0, trebuche: F.trebuche ? F.trebuche * fauxPas(u / F.dur) : 0 }, m = r.main;
     if (F.objet && !F.bras && dedans) c.consommer(m, F.objet, u, F.dur, () => {}); else if (F.objet && !F.bras) c.finirRepas();
     if (F.bras) this.main(dedans ? F.bras : null, u, m);
     if (g && (F.v1 !== undefined || this.v < 0.4)) { if (g === 'joie') c.debout(dt, 1, 0); else { if (g === 'veste') c.veste.value = Math.min(1, Math.max(0, (u / F.dur - 0.25) * 2)); c.gester(g, dt, undefined, al); } }
@@ -57,5 +59,5 @@ export class Essayeur {
     if (b === 'salut') c.tendre(m, new Vector3((0.36 + 0.13 * Math.sin(u * 7)) * x, 1.86, 0.2), { paume: new Vector3(-0.15 * x + 0.25 * Math.sin(u * 7) * x, 0.05, 1).normalize() }); else if (b === 'pouce') c.tendre(m, new Vector3(0.2 * x, 1.32, 0.46), { axe: new Vector3(0, 1, 0), poing: 1.25 });
     else if (b === 'tape') c.tendre(m, new Vector3(0.42 * x, 1.42, 0.42 - 0.25 * Math.max(0, u - 0.8)), { paume: new Vector3(0.35 * -x, 0.1, 1).normalize() }); else c.tendre(m, new Vector3(0.12 * x, 1.2, 0.52));
   }
-  private tient = false;
+  private tient = false; private lisse = 0;
 }

@@ -82,6 +82,8 @@ export class MoteurCourse {
   private cout: number;
   private puissance: number;
   private tenue: number;
+  /** Là où le 118 s'est montré : l'écart repart de ce qu'on a vu. */ rivalVu: { d: number; ecart: number } | null = null;
+  private aTenir: { cle: string; valeur: string; d: number }[] = [];
   private finCreux = -1e9;
   private dernierMur = -1e9;
   private estime: number;
@@ -109,7 +111,7 @@ export class MoteurCourse {
     this.tirerRencontres();
     this.dire(e.course.sections[0].texte);
   }
-  /** Qui croise-t-on, et où ? Tiré une fois pour la course : une ou deux rencontres par section. */
+  /** Qui croise-t-on, et où ? Tiré une fois pour la course : une rencontre par section, deux si elle est longue. Une course se joue en dix minutes. */
   private tirerRencontres() {
     const pris = new Set<string>(), sections = this.e.course.sections;
     // Un parcours sans rencontres écrites (les tests) n'en a pas.
@@ -125,13 +127,15 @@ export class MoteurCourse {
       for (const ev of ordre(ici.filter(x => x.fixe !== undefined))) {
         if (ev.groupe && groupes.has(ev.groupe)) continue;
         if (ev.groupe) groupes.add(ev.groupe);
-        this.rencontres.push({ id: ev.id, section: i, position: ev.fixe! });
+        pris.add(ev.id); this.rencontres.push({ id: ev.id, section: i, position: ev.fixe! });
       }
       // Conditions connues dès le départ filtrées ici ; les autres sont revues sur place.
       const depart = { ...this.contexte(), eau: 1000, decisions: { 'ev:rival': 'laisser' }, reserve: 0.4 };
+      // Le 118 est toujours au rendez-vous : il prend la place d'une rencontre au hasard, il ne s'ajoute pas.
+      const lui = ici.find(ev => ev.id === 'rival' || ev.id === 'ananas')?.fixe;
       const tires = ordre(ici.filter(ev => ev.fixe === undefined && !pris.has(ev.id) && (!ev.condition || ev.condition(depart))))
-        .slice(0, s.longueur >= 1600 && i < sections.length - 1 ? 2 : 1);
-      tires.forEach((ev, n) => { pris.add(ev.id); this.rencontres.push({ id: ev.id, section: i, position: tires.length === 2 ? [0.3, 0.65][n] : 0.5 }); });
+        .slice(0, lui === undefined && i === sections.length - 1 && ici.some(ev => ev.fixe !== undefined && !ev.groupe) ? 0 : s.longueur >= 2400 && i < sections.length - 1 && lui === undefined ? 2 : 1);
+      tires.forEach((ev, n) => { pris.add(ev.id); this.rencontres.push({ id: ev.id, section: i, position: lui !== undefined ? (lui < 0.5 ? 0.7 : 0.25) : tires.length === 2 ? [0.3, 0.65][n] : 0.5 }); });
     });
   }
   private contexte() { return { coureur: this.e.coureur, meteo: this.e.meteo, sac: this.e.sac, decisions: this.decisions, eau: this.etat.eau, reserve: this.etat.reserve }; }
@@ -198,6 +202,7 @@ export class MoteurCourse {
   avancer(secondes: number): void {
     const fin = this.etat.t + secondes;
     while (!this.etat.fini && !this.etat.abandon && this.etat.t < fin) {
+      while (this.aTenir.length && this.aTenir[0].d <= this.etat.d) { const x = this.aTenir.shift()!; this.accomplir(x.cle, x.valeur); }
       this.demande ??= this.chercherDemande();
       if (this.demande) return;
       this.pas();
@@ -233,7 +238,22 @@ export class MoteurCourse {
         if (tirage(this.e.graine, `ev:${id}:rate`) < ch.rate.chance * (1.15 - niv / 100) + vide) ef = ch.rate.effet;
       }
       this.appliquer(ef);
+      const vu: Record<string, number> = { 'rival:suivre': -1.5, 'rival:laisser': -6, 'ananas:doubler': 5, 'ananas:encourager': 2 }, e = vu[`${id}:${rep[d.cle]}`]; if (e !== undefined) this.rivalVu = { d: s.d, ecart: e };
     }
+  }
+  /**
+   * Un effort tenu à la main (souffle, relance, sprint) : de 0 à 1, ce qu'on a réussi à tenir. Il aide la tête, jamais plus que le corps ne permet.
+   * Gardé dans le journal avec l'endroit où il a eu lieu, pour qu'une partie rechargée retrouve la même course.
+   */
+  tenir(cle: string, score: number): void { const v = `${borner(score, 0, 1).toFixed(2)}@${Math.round(this.etat.d)}`; this.decisions[`tenir:${cle}`] = v; this.accomplir(cle, v); }
+  /** Le sprint contre le 118 est joué : qui a passé l'arche en premier. */
+  departager(gagne: boolean): void { this.decisions['tenir:rival'] = gagne ? 'gagne' : 'perdu'; }
+  /** Remet en place les efforts d'une partie rechargée ; chacun attend son endroit. */
+  rejouer(d: Decisions): void { this.aTenir = Object.entries(d).filter(([c, v]) => c.startsWith('tenir:') && v.includes('@')).map(([c, v]) => ({ cle: c.slice(6), valeur: v, d: +v.split('@')[1] })).sort((a, b) => a.d - b.d); if (d['tenir:rival']) this.decisions['tenir:rival'] = d['tenir:rival']; }
+  private accomplir(cle: string, v: string) {
+    const s = this.etat, q = +v.split('@')[0]; this.decisions[`tenir:${cle}`] = v;
+    if (cle.startsWith('creux:')) { s.moral = borner(s.moral + 9 * q - 3, 0, 100); if (s.creux) s.creux.reste *= 1 - 0.4 * q; }
+    else { s.moral = borner(s.moral + 5 * q - 1, 0, 100); for (const c of Object.keys(this.stress) as Cause[]) this.stress[c] *= 1 - 0.3 * q; s.reserve = Math.min(1, s.reserve + 0.014 * q); }
   }
   private gens() { return TEMPERAMENTS[this.e.coureur.temperament].gens; }
   private appliquer(ef: Effet) {

@@ -1,8 +1,9 @@
+import type { Ligne as Ligne118 } from '../simulation/rival';
 import type { Bilan } from '../simulation/bilan';
 import type { Carriere } from '../simulation/carriere';
 import type { ResultatCourse } from '../simulation/course';
 import type { Decisions } from '../simulation/types';
-export interface Partie { carriere: Carriere; course: { t: number; decisions: Decisions } | null; fin: { resultat: ResultatCourse; bilan: Bilan } | null }
+export interface Partie { carriere: Carriere; course: { t: number; decisions: Decisions } | null; fin: { resultat: ResultatCourse; bilan: Bilan; /** Secondes d'avance sur le 118. */ duel?: number | null; classement?: Ligne118[] } | null }
 const CLE = 'encore-un-col:v2';
 const valide = (p: unknown): p is Partie => { const c = (p as Partie | null)?.carriere; return !!c && c.version === 2 && !!c.coureur?.comp && !!c.depart && Array.isArray(c.journal); };
 export function lire(): Partie | null {

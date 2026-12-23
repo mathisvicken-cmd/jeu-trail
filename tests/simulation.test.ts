@@ -173,7 +173,7 @@ describe('données', () => {
     }
   });
   it('d’une course à la suivante, presque tout change', () => {
-    const vus = (g: number, dejaVus: string[]) => courir({ ...entree(preparer(EQUILIBRE, g)), dejaVus }, SAGE).journal.filter(j => j.genre === 'evenement').map(j => j.cle.slice(3));
+    const vus = (g: number, dejaVus: string[]) => courir({ ...entree(preparer(EQUILIBRE, g)), dejaVus }, SAGE).journal.filter(j => j.genre === 'evenement').map(j => j.cle.slice(3)).filter(x => x !== 'rival' && x !== 'ananas'); // le 118 revient à chaque course, exprès
     const repris = GRAINES.map(g => { const a = vus(g, []), b = vus(g + 1, a); return b.filter(x => a.includes(x)).length; });
     expect(moyenne(repris)).toBeLessThan(1.5);
   });

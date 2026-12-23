@@ -25,7 +25,7 @@ const L: EvenementCourse[] = [
   { id: 'enfants', sections: [0, 5], titre: 'Une rangée de petites mains', texte: 'Six enfants tendent la main au bord de la route. Le plus petit a un gant de ski, on ne sait pas pourquoi.', defaut: 'passer', choix: [
     { id: 'taper', nom: 'Taper toutes les mains', detail: 'Quelques secondes', effet: { secondes: 5, moral: 9, gens: true, ton: 'bien', texte: 'Six mains, dont un gant. Tu souris encore cent mètres plus loin.' } },
     { id: 'passer', nom: 'Garder ta ligne', effet: { moral: -1, texte: 'Le gant de ski reste en l’air. Tu y repenseras.' } } ] },
-  { id: 'rival', sections: [1], titre: 'Dossard 118', texte: 'Un coureur en chaussettes ananas te double en sifflotant. Dans une côte.', defaut: 'laisser', choix: [
+  { id: 'rival', sections: [1], fixe: 0.3, titre: 'Dossard 118', texte: 'Un coureur en chaussettes ananas te double en sifflotant. Dans une côte.', defaut: 'laisser', choix: [
     { id: 'suivre', nom: 'Prendre sa foulée', detail: 'Ça va coûter des jambes', effet: { secondes: -14, fraicheur: -0.07, moral: 5, texte: 'Tu colles aux ananas. Tu ne sifflotes pas, toi.' } },
     { id: 'laisser', nom: 'Le laisser filer', detail: 'La course est longue', effet: { moral: -4, texte: 'Les ananas s’éloignent. On verra bien là-haut.' } } ] },
   { id: 'ruisseau', sections: [1], titre: 'Le ruisseau a grossi', texte: 'Trois pierres rondes, luisantes, espacées par quelqu’un qui avait de grandes jambes.', condition: x => x.meteo.pluie, defaut: 'contourner', choix: [
@@ -61,7 +61,7 @@ const L: EvenementCourse[] = [
   { id: 'caillou', sections: [4], titre: 'Un caillou dans la chaussure', texte: 'Minuscule. Pointu. Pile sous le talon.', defaut: 'garder', choix: [
     { id: 'enlever', nom: 'S’arrêter et l’enlever', detail: '22 secondes', effet: { secondes: 22, moral: 2, texte: 'Il faisait deux millimètres. Tu en aurais juré dix.' } },
     { id: 'garder', nom: 'Faire avec', effet: { ampoule: 34, moral: -4, casse: 0.05, ton: 'mal', texte: 'Vous finirez ensemble, lui et toi.' } } ] },
-  { id: 'ananas', sections: [4], titre: 'Les ananas ne sifflotent plus', texte: 'Le dossard 118 descend en marchant, une main sur chaque cuisse. Il te voit arriver.', condition: x => x.decisions['ev:rival'] === 'laisser', defaut: 'doubler', choix: [
+  { id: 'ananas', sections: [4], fixe: 0.6, titre: 'Les ananas ne sifflotent plus', texte: 'Le dossard 118 descend en marchant, une main sur chaque cuisse. Il te voit arriver.', condition: x => x.decisions['ev:rival'] === 'laisser', defaut: 'doubler', choix: [
     { id: 'doubler', nom: 'Le doubler au ralenti', detail: 'Avec le bruit de tambour dans ta tête', effet: { secondes: -5, moral: 9, fraicheur: -0.02, ton: 'bien', texte: 'Ralenti. Zoom. Tambour. Une chaussette ananas sort du cadre, floue.' } },
     { id: 'encourager', nom: '« Allez, accroche-toi à moi »', detail: '15 secondes', effet: { secondes: 15, moral: 13, gens: true, ton: 'bien', texte: 'Il s’accroche. Il a même recommencé à siffloter, le traître.' } } ] },
   { id: 'ines', sections: [5], fixe: 0.2, titre: 'Un prénom crié trop fort', texte: 'C’est Inès, au bord du chemin, avec une pancarte. L’orthographe de « courage » est discutable.', condition: x => x.coureur.proches >= 58, defaut: 'signe', choix: [

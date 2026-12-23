@@ -255,10 +255,10 @@ export class Herbe {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${VENT}attribute vec4 aA,aB;uniform vec3 uCentre;uniform vec4 uCercle;varying vec3 vT;varying float vH;`)
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=vec2((uv.x*.96+.02+aB.y)*.25,uv.y);')
         .replace('#include <begin_vertex>', `float dC=length(aA.xz-uCentre.xz);float bord=(1.-smoothstep(uCercle.z,uCercle.w,dC))*(uCercle.y>0.?smoothstep(uCercle.x,uCercle.y,dC):1.);float e=aB.x*bord;float co=cos(aA.w),si=sin(aA.w);vec3 transformed=vec3(position.x*co-position.z*si,position.y,position.x*si+position.z*co)*vec3(aB.x*(.4+.6*bord)*1.15,e,aB.x*(.4+.6*bord)*1.15)*step(.01,bord);
-         float r=rafale(aA.xz)*.5+sin(uTemps*3.7+aA.x*1.9+aA.z*2.3)*.2;transformed.xz+=vec2(.8,.45)*(r+.25)*position.y*position.y*e*.38;transformed+=aA.xyz;vH=position.y;vT=mix(vec3(${D.herbe.a.map(x => x.toFixed(2)).join(',')}),vec3(${D.herbe.b.map(x => x.toFixed(2)).join(',')}),aB.z);if(aB.w>.5)vT*=vec3(${D.herbe.ombre.map(x => x.toFixed(2)).join(',')});`);
+         float r=rafale(aA.xz)*.5+sin(uTemps*3.7+aA.x*1.9+aA.z*2.3)*.2;transformed.xz+=vec2(.8,.45)*(r+.25)*position.y*position.y*e*.38;transformed+=aA.xyz;vH=position.y;vT=mix(vec3(${D.herbe.a.map(x => x.toFixed(2)).join(',')}),vec3(${D.herbe.b.map(x => x.toFixed(2)).join(',')}),aB.z);vT*=1.+.55*clamp(rafale(aA.xz),-.4,1.)*position.y;if(aB.w>.5)vT*=vec3(${D.herbe.ombre.map(x => x.toFixed(2)).join(',')});`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vT;varying float vH;${CONTRE}${TRAME}`)
         .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{float dO=length(vBrume);if(dO<2.2&&trame()>smoothstep(.6,2.2,dO))discard;}')
-        .replace('#include <color_fragment>', `{float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));float fl=smoothstep(.38,.6,mx);float l=dot(diffuseColor.rgb,vec3(.35,.55,.1));vec3 h=mix(diffuseColor.rgb*2.6,vec3(l*3.6),.5)*vT*(.62+.85*vH);diffuseColor.rgb=mix(h,diffuseColor.rgb,fl);}`)
+        .replace('#include <color_fragment>', `{float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));float fl=smoothstep(.38,.6,mx);float l=dot(diffuseColor.rgb,vec3(.35,.55,.1));vec3 h=mix(diffuseColor.rgb*2.6,vec3(l*3.6),.5)*vT*(.78+.72*vH);diffuseColor.rgb=mix(h,diffuseColor.rgb,fl);}`)
         .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
         .replace('#include <emissivemap_fragment>', `{vec3 vd=normalize(vBrume);totalEmissiveRadiance+=diffuseColor.rgb*uLumiere*pow(max(dot(vd,uSoleil),0.),4.)*.45*vH;}`);
     };
@@ -275,9 +275,9 @@ export class Herbe {
       const o = (((j % n) + n) % n) * n + (((i % n) + n) % n); if (this.cle[o * 2] === i && this.cle[o * 2 + 1] === j) continue;
       this.cle[o * 2] = i; this.cle[o * 2 + 1] = j; fait++;
       const px = (i + hasard(i, j, 100)) * pas, pz = (j + hasard(i, j, 101)) * pas, v = p.proche(px, pz), vi = p.lire(p.village, v.s), e = Math.max(0, Math.abs(v.d) - 3.4 * vi), f = p.lire(p.foret, v.s), pi = p.lire(p.pierre, v.s) * doux(60, 25, e), c = Math.max(p.lire(p.crete, v.s), pi), h = hasard(i, j, 102), tache = fbm(px / 5, pz / 5, 2, 103);
-      let d = doux(0.72, 1.3, e) * melanger(1, 0.42 + tache * 1.4, f) * melanger(1, 0.7 + tache, c) * (1 - 0.8 * pi) * this.D.herbe.dense; if (h > d) d = 0; const sol = d ? p.poser(px, pz) : 0; if (sol < p.niveau + 1 || (d && p.noye(px, pz))) d = 0;
+      let d = doux(0.72, 1.3, e) * melanger(1, 0.95 + tache * 1.2, f) * melanger(1, 0.7 + tache, c) * (1 - 0.8 * pi) * this.D.herbe.dense; if (h > d) d = 0; const sol = d ? p.poser(px, pz) : 0; if (sol < p.niveau + 1 || (d && p.noye(px, pz))) d = 0;
       A[o * 4] = px; A[o * 4 + 1] = d ? sol - 0.03 : -1e4; A[o * 4 + 2] = pz; A[o * 4 + 3] = hasard(i, j, 104) * 6.28;
-      const taille = this.large * this.D.herbe.haut * (0.2 + 0.3 * hasard(i, j, 105) ** 1.5) * melanger(0.6, 1, doux(0.8, 2.2, e)) * (1 - 0.3 * f) * (1 - 0.35 * c) * (1 - 0.45 * vi), fleur = f < 0.4 && fbm(px / 6, pz / 6, 2, 106) > 0.12 && hasard(i, j, 107) < 0.2 * this.D.herbe.fleurs;
+      const taille = this.large * this.D.herbe.haut * (0.2 + 0.3 * hasard(i, j, 105) ** 1.5) * melanger(0.6, 1, doux(0.8, 2.2, e)) * (1 - 0.12 * f) * (1 - 0.35 * c) * (1 - 0.45 * vi), fleur = f < 0.4 && fbm(px / 6, pz / 6, 2, 106) > 0.12 && hasard(i, j, 107) < 0.2 * this.D.herbe.fleurs;
       B[o * 4] = d ? taille * (fleur ? 1.15 : 1) : 0; B[o * 4 + 1] = fleur ? 3 : Math.floor(hasard(i, j, 108) * 3); B[o * 4 + 2] = Math.min(1, Math.max(0, 0.5 + 0.8 * fbm(px / 11, pz / 11, 2, 109) + 0.3 * (hasard(i, j, 110) - 0.5) + 0.25 * c)); B[o * 4 + 3] = f > 0.5 ? 1 : 0;
     }
     if (fait) this.a.needsUpdate = this.b.needsUpdate = true;

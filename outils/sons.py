@@ -68,5 +68,6 @@ def long(o): n, (s, d, db, f) = o; x = regulier(s, d); x = grave(x, f) if f else
 with ThreadPoolExecutor(4) as E:
     for f, t in ((pas, PAS), (court, COURTS), (long, LONGS)): list(E.map(f, t.items()))
 T['sifflote'] = [2, 5.2]  # fabriqué à part, par outils/sifflote.py
+T |= {'fond-clameur': [0, 24], 'fond-cloches': [0, 24], 'cris': [6, 3.6]}  # fabriqués à part, par outils/clameur.py
 T = dict(sorted(T.items()))
 open(os.path.join(RACINE, 'src/affichage/sonsTable.ts'), 'w').write('/** Écrit par outils/sons.py. Chaque son : nombre de variantes (0 : ambiance en boucle), durée d’une case en secondes. */\nexport const SONS: Record<string, [number, number]> = ' + json.dumps(T, ensure_ascii=False) + ';\n')

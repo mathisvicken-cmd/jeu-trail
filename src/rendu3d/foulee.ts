@@ -18,8 +18,12 @@ export interface Allure {
   /** 0 = frais, 1 = à bout. */ fatigue: number;
   /** 0 à 1 : mains en appui sur les cuisses, dans le raide. */ mains: number;
   /** Virage en cours, en radians par seconde : le buste se penche, la tête regarde où l'on va. > 0 : à gauche. */ virage?: number;
+  /** Il accélère (> 0) ou il freine (< 0), en m/s² : le corps part devant, ou se retient en arrière. */ elan?: number;
+  /** Il accroche une pierre et se rattrape : force, signée du côté où il part. */ trebuche?: number;
   /** Façon d'avancer imposée : courbé sous un obstacle, en boitant. */ style?: Style;
 }
+/** Le faux pas : on accroche, le corps part en avant, les bras s'ouvrent, et deux pas plus loin on est de nouveau droit. `u` de 0 à 1. */
+export const FAUX = 1.05; export const fauxPas = (u: number): number => (u <= 0 || u >= 1 ? 0 : (u < 0.28 ? Math.sin((u / 0.28) * Math.PI * 0.5) : Math.cos(((u - 0.28) / 0.72) * Math.PI * 0.5) ** 1.6));
 /**
  * Pose complète, en mètres et en radians, dans le repère du coureur, pour un bassin à 0,93 m :
  * hanches (hauteur, avant, côté), inclinaison du bassin, du dos, de la tête, rotation du buste, de la tête,
@@ -365,11 +369,11 @@ export class Foulee {
     const co = a.course, raide = doux(0.07, 0.2, a.pente) * (1 - co), desc = doux(0.04, 0.22, -a.pente), monte = doux(0.03, 0.25, a.pente), fat = a.fatigue, A = this.allant, Lj = this.jambe + this.mollet, X_ = (r: number) => new Quaternion().setFromAxisAngle(X, r);
     const vite = doux(3.9, 5.3, a.vitesse), lente = (1 - doux(2.3, 3.3, a.vitesse)) * 0.9, use = 0.6 * doux(0.5, 0.95, fat);
     A.poser(phase, a.style ? { [a.style]: 1 } : { vite: co * vite, lente: co * (1 - vite) * (1 - use) * lente, course: co * (1 - vite) * (1 - use) * (1 - lente), fatigue: co * (1 - vite) * use, cote: (1 - co) * raide, lasse: (1 - co) * (1 - raide) * use, marche: (1 - co) * (1 - raide) * (1 - use) }, p => MathUtils.clamp(p + co * (0.03 * fat - 0.016 * (a.vitesse - 3.3)), 0.2, 0.75));
-    const appui = A.appui, course = foulee * appui, ampl = MathUtils.clamp(foulee / (A.v * A.T * Lj), 0.3, 1.7), vire = MathUtils.clamp(a.virage ?? 0, -1.6, 1.6);
+    const appui = A.appui, course = foulee * appui, ampl = MathUtils.clamp(foulee / (A.v * A.T * Lj), 0.3, 1.7), vire = MathUtils.clamp(a.virage ?? 0, -1.6, 1.6), tr = a.trebuche ?? 0, tb = Math.abs(tr), el = MathUtils.clamp(a.elan ?? 0, -2.2, 2.2);
     // --- Bassin : il suit un sol lissé, un peu en avance sur le corps.
-    const sol = this.solLocal(), lisse = this.base ? this.solLocal(this.base) : sol, solB = (lisse(0, 0.3) + lisse(0, 0) + lisse(0, -0.25)) / 3, flex = a.style ? 0 : co * (0.012 * desc + 0.01 * fat + 0.035 * monte) + (1 - co) * (0.012 + 0.02 * a.mains + 0.015 * desc);
+    const sol = this.solLocal(), lisse = this.base ? this.solLocal(this.base) : sol, solB = (lisse(0, 0.3) + lisse(0, 0) + lisse(0, -0.25)) / 3, flex = a.style ? 0 : co * (0.012 * desc + 0.01 * fat + 0.035 * monte) + (1 - co) * (0.012 + 0.02 * a.mains + 0.015 * desc) + 0.05 * tb + 0.014 * Math.max(0, -el);
     // L'inclinaison du corps entier : en avant dans la montée et avec la fatigue, vers l'intérieur dans un virage.
-    const penche = a.style ? 0 : co * (0.3 * monte - 0.05 * desc) + (1 - co) * (raide * 0.5 * Math.max(0, a.pente - 0.2) - 0.03 * desc) + 0.1 * fat + 0.16 * a.mains, roule = -0.13 * vire, sf = Math.sin(this.temps * (2.2 + 2.2 * co + 2 * fat)) * (0.006 + 0.016 * this.essouffle), Z = new Vector3(0, 0, 1);
+    const penche = a.style ? 0 : co * (0.3 * monte - 0.05 * desc) + (1 - co) * (raide * 0.5 * Math.max(0, a.pente - 0.2) - 0.03 * desc) + 0.1 * fat + 0.16 * a.mains + 0.055 * el + 0.5 * tb, roule = -(0.13 + 0.05 * co * vite) * vire - 0.3 * tr, sf = Math.sin(this.temps * (2.2 + 2.2 * co + 2 * fat)) * (0.006 + 0.016 * this.essouffle), Z = new Vector3(0, 0, 1);
     const qB = A.q[O.bassin].clone().premultiply(X_(penche * 0.4)).premultiply(new Quaternion().setFromAxisAngle(Z, roule * 0.3)), c0 = new Vector3(0, this.hanche.y, this.hanche.z).applyQuaternion(qB), hb = new Vector3(A.bassin.x * Lj, solB + this.cheville + Lj * (1 + A.bassin.y - flex), A.bassin.z * Lj * ampl); this.bassin(hb.clone().sub(c0), qB); const bassin = this.os.pelvis;
     // --- Jambes
     for (const cote of [1, -1] as const) {
@@ -396,7 +400,7 @@ export class Foulee {
     }
     // --- Tronc, tête et bras
     const plus = (k: number) => new Quaternion().setFromAxisAngle(Z, roule * k + 0.012 * this.bruit(1) * k).multiply(X_(penche * (0.4 + 0.6 * k) + sf * k)), tourne = 0.06 * this.bruit(5, 0.35) + 0.32 * vire; this.troncLu(A.q, plus, tourne, 0.02 + 0.13 * fat * (1 - 0.6 * co) + 0.05 * desc - penche * 0.25 + 0.03 * this.bruit(4, 0.7)); bassin.updateMatrixWorld(true); const pb = plus(0.7).premultiply(new Quaternion().setFromAxisAngle(Y, tourne * 0.3));
-    for (const c of ['l', 'r'] as const) { this.brasLu(c, A.q, pb, co * (0.04 + 0.2 * desc)); if (a.mains > 0.01) this.appuyer(c, 0.84, a.mains); }
+    for (const c of ['l', 'r'] as const) { this.brasLu(c, A.q, pb, co * (0.04 + 0.2 * desc) + 0.75 * tb * (Math.sign(tr) === (c === 'l' ? 1 : -1) ? 1 : 0.7)); if (a.mains > 0.01) this.appuyer(c, 0.84, a.mains); }
     this.gestes();
   }
 }

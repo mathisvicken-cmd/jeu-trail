@@ -18,9 +18,15 @@ const dernier = new Map<string, string>();
 /** Une réplique au hasard d'une famille (« public », « ravito »…), jamais deux fois de suite la même. */
 export function auHasard(prefixe: string, si: (r: Replique, id: string) => boolean = () => true): string { const l = n(prefixe).filter(k => si(REPLIQUES[k], k)), m = l.length > 1 ? l.filter(x => x !== dernier.get(prefixe)) : l, x = m[Math.floor(Math.random() * m.length)] ?? ''; dernier.set(prefixe, x); return x; }
 /** Fait parler quelqu'un. `priorite` : 0 bavardage, 1 rencontre, 2 speaker. On ne coupe la parole que si c'est plus important. */
+/** Accorde ce qui s'écrit : à l'oreille, c'est pareil. */
+const accord = (t: string) => (jeu.partie?.carriere.coureur.femme ? t.replace('Je t’ai vu ', 'Je t’ai vue ').replace('le voilà, dossard', 'la voilà, dossard') : t);
 export function dire(id: string, o: { priorite?: number; volume?: number; place?: number; voute?: boolean; fin?: () => void } = {}): boolean {
   const r = REPLIQUES[id], p = o.priorite ?? 1; if (!r || !reglages.voix || !audible() || (parole && p <= rang)) return false; const t = ++tour; taire(); parole = null; rang = p;
-  parler(id, { volume: o.volume ?? 1, place: o.place ?? 0, micro: r.qui === 'Le speaker', voute: o.voute, debut: () => { if (t === tour) { parole = { id, qui: r.qui, texte: r.texte }; jeu.dessiner(); } }, fin: () => { if (t === tour) { parole = null; rang = -1; jeu.dessiner(); o.fin?.(); } } }); return true;
+  parler(id, { volume: o.volume ?? 1, place: o.place ?? 0, micro: r.qui === 'Le speaker', fil: r.voix === 'noé', voute: o.voute, debut: () => { if (t === tour) { parole = { id, qui: r.qui, texte: accord(r.texte) }; jeu.dessiner(); } }, fin: () => { if (t === tour) { parole = null; rang = -1; jeu.dessiner(); o.fin?.(); } } }); return true;
+}
+/** Une réplique qu'on peut lire même sans l'entendre : le texte reste le temps qu'il faudrait pour la dire. */
+export function direOuLire(id: string, texte = REPLIQUES[id]?.texte ?? '', o: Parameters<typeof dire>[1] = {}): void {
+  if (dire(id, o)) return; const r = REPLIQUES[id]; if (!r || parole) return; const t = ++tour; parole = { id, qui: r.qui, texte: accord(texte) }; jeu.dessiner(); setTimeout(() => { if (t === tour) { parole = null; jeu.dessiner(); } }, 1000 * (DUREE[id] ?? 3));
 }
 export function chut(): void { tour++; parole = null; rang = -1; taire(); }
 /** Le speaker compte avant le départ. Rend le temps à attendre avant « Partez », en millisecondes. */
@@ -49,7 +55,7 @@ export class Dialogues {
   private oreille(id: string): { volume: number; place: number } { const q = deSoi(id) || REPLIQUES[id]?.qui === 'Le speaker' ? null : this.D.monde.plateaux[this.lieu]?.orateur(id), e = q && this.D.monde.voixDe(q.x, q.z); return e ? { volume: e.v, place: e.place } : { volume: deSoi(id) ? 0.88 : 0.95, place: 0 }; }
   /** Celui dont les lèvres bougent, et de combien. */ private levres: { id: string; c: Coureur | null; v: number } = { id: '', c: null, v: 0 }; private bavard: { id: string; c: Coureur } | null = null;
   private remuer(dt: number) {
-    const L = this.levres, id = parole?.id ?? ''; if (id !== L.id) { L.c?.parler(0); L.id = id; L.v = 0; L.c = !id ? null : deSoi(id) ? this.D.monde.heros : id === this.bavard?.id ? this.bavard.c : id.startsWith('ev.') ? this.D.monde.plateaux[this.lieu]?.bouche(id) ?? null : null; }
+    const L = this.levres, id = parole?.id ?? ''; if (id !== L.id) { L.c?.parler(0); L.id = id; L.v = 0; L.c = !id ? null : deSoi(id) ? this.D.monde.heros : id === this.bavard?.id ? this.bavard.c : id.startsWith('ev.') || id.startsWith('fin.') ? this.D.monde.plateaux[this.lieu]?.bouche(id) ?? null : null; }
     if (!L.c) return; const b = ouverture() * 0.72; L.v += (b - L.v) * (1 - Math.exp(-(b > L.v ? 34 : 20) * dt)); L.c.parler(L.v);
   }
   /** Un échange à dire maintenant, par les gens de cette rencontre. */
@@ -81,13 +87,17 @@ export class Dialogues {
     this.converser(dt); for (const x of D.mots.splice(0)) this.file(this.moi(x), 0);
     if (e.chutes > this.chutes) { this.chutes = e.chutes; this.file(this.moi('chute'), 0.9); }
     for (const f of [...this.files]) if ((f.dans -= dt) <= 0) { if ((!this.enCours && dire(f.id, { priorite: f.priorite, ...this.oreille(f.id) })) || f.dans < -3) this.files.splice(this.files.indexOf(f), 1); }
-    if (D.arrive) { this.unefois('arrivee', () => this.file(e.t >= m.e.course.qualification ? 'arrivee.rate' : e.t < m.e.course.qualification * 0.93 ? 'arrivee.record' : auHasard('arrivee'), 1.3, 2)); return; }
+    // Après la ligne, chacun parle au moment écrit dans la scène, et passe devant le bavardage.
+    for (const id of D.paroles.splice(0)) { this.lieu = 'arrivee'; this.files = []; direOuLire(id, undefined, { priorite: 3, ...this.oreille(id) }); } if (parole?.id.startsWith('fin.')) { const o = this.oreille(parole.id); accorder(o.volume, o.place); }
+    if (D.arrive) { D.duel.faits.length = 0; this.unefois('arrivee', () => this.file(e.t >= m.e.course.qualification ? 'arrivee.rate' : e.t < m.e.course.qualification * 0.93 ? 'arrivee.record' : auHasard('arrivee'), 1.3, 2)); return; }
+    // Le 118 ne passe jamais sans un mot ; dans le sprint, il parle avant de partir.
+    for (const f of D.duel.faits.splice(0)) { const x = auHasard(`rival.${f}`, (_, k) => !this.dits.has(k)); if (x && !this.enCours && !q && !D.enAction) { const l = D.duel.autre, o = l ? D.monde.voixDe(l.c.foulee.racine.position.x, l.c.foulee.racine.position.z) : { v: 0.8, place: 0 }; direOuLire(x, undefined, { priorite: 2, volume: Math.max(0.6, o.v), place: o.place }); this.dits.add(x); this.bavard = l && { id: x, c: l.c }; this.files = []; } }
     if (this.seul || q || m.demande || D.enVol || D.enAction || this.files.length || D.echange?.()) return; const reste = total - D.d;
-    if (reste < 190) this.unefois('fin', () => this.file(this.moi('fin'), 0.2)); if (reste < 105) this.unefois('dernier', () => this.file('dernier', 0.2, 2)); if (reste < 260) return;
+    if (reste < 260) this.unefois('apprendre', () => apprendre('dernier', 'annonce.1', 'annonce.2', 'arrivee.1', 'arrivee.2', 'fin.medaille', 'fin.boire', 'fin.ines', 'fin.tel', 'fin.noe', `fin.moi.${this.genre}`)); if (reste < 205) this.unefois('fin', () => this.file(this.moi('fin'), 0.2)); if (reste < 152) this.unefois('dernier', () => this.file('dernier', 0.1, 2)); if (reste < 72) this.unefois('annonce', () => this.file(auHasard('annonce'), 0.1, 2)); if (reste < 260) return;
     if (this.creux && !e.creux) this.unefois('remonte', () => this.file(this.moi('remonte'), 1.5));
     // Entre deux rencontres : le public près des villages, les autres coureurs ailleurs, et soi-même. Personne ne bavarde juste avant qu'on vous interpelle.
     if ((this.repit -= dt) > 0 || (a && a.dans < (DUREE[`ev.${a.id}.0`] ?? 0) + 7)) return; this.repit = 9 + 10 * Math.random(); const pres = D.d < 260 && D.d > 25, voisin = D.monde.voisin();
-    if (pres) { const b = D.monde.badaud(); if (!b) { this.repit = 2; return; } const x = auHasard('public', (r, k) => r.voix === b.qui && !this.dits.has(k)), o = D.monde.voixDe(b.x, b.z); if (dire(x, { priorite: 0, volume: Math.max(0.55, o.v), place: o.place })) { this.bavard = { id: x, c: b.c }; this.dits.add(x); } else this.repit = 2; return; }
+    if (pres) { const b = D.monde.badaud(); if (!b) { this.repit = 2; return; } const x = auHasard('public', (r, k) => r.voix === b.qui && !this.dits.has(k)), o = D.monde.voixDe(b.x, b.z); if (dire(x, { priorite: 0, volume: Math.max(0.55, o.v), place: o.place })) { this.bavard = b.c && { id: x, c: b.c }; this.dits.add(x); } else this.repit = 2; return; }
     if (voisin && Math.random() < 0.55) { const x = auHasard('peloton', (r, k) => r.qui.startsWith('Une') === voisin.femme && !this.dits.has(k)); if (dire(x, { priorite: 0, volume: voisin.v, place: voisin.place })) { this.bavard = { id: x, c: voisin.c }; this.dits.add(x); } return; }
     const s = m.e.course.sections[e.section], pe = s.denivele / s.longueur, ef = m.decisions[`effort:${e.section}`];
     const mot = this.moi(e.perteEau > 1.9 && Math.random() < 0.5 ? 'soif' : e.reserve < 0.34 ? 'mal' : Math.random() < 0.3 && e.reserve > 0.6 ? 'bien' : pe > 0.07 ? 'montee' : pe < -0.06 ? 'descente' : ef === 'facile' ? 'doux' : ef === 'dur' || ef === 'bloc' ? 'fort' : 'moyen'); if (this.dits.has(mot)) { this.repit = 5; return; } if (dire(mot, { priorite: 0, volume: 0.75 })) this.dits.add(mot);

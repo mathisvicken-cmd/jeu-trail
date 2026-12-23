@@ -26,9 +26,14 @@ def respirer(x, genre, etat, cle):
     return y
 for f in os.listdir(D):
     if f[:-4] not in R: os.remove(os.path.join(D, f))
+AJOUT = '--ajout' in sys.argv  # ne refait que ce qui se trouve dans le dossier ; le reste garde son fichier et sa durée
+if AJOUT:
+    s = open(os.path.join(RACINE, 'src/affichage/voixTable.ts')).read(); T_ = [json.loads(x[x.index('{'):x.rindex('}') + 1]) for x in s.split('export const ')[1:]]; TOP.update(T_[0]); DUREE.update({k: v for k, v in T_[1].items() if k in R})
 for i, r in R.items():
     p = os.path.join(SRC, i + '.wav')
-    if not os.path.exists(p): print('manque', i); continue
+    if not os.path.exists(p):
+        if not AJOUT: print('manque', i)
+        continue
     filtre = 'highpass=f=70'
     x = lire(p, filtre)
     n = F // 100; e = np.sqrt((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1)); plein = np.where(e > max(.004, e.max() * .03))[0]; a = max(0, plein[0] - 5) * n; b = min(len(e), plein[-1] + 14) * n; x = x[a:b]; e = e[a // n:b // n]

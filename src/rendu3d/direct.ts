@@ -6,12 +6,15 @@ import { ALIMENTS } from '../donnees/materiel';
 import { longueurTotale, pente, type MoteurCourse } from '../simulation/course';
 import type { Course, Decisions, Meteo } from '../simulation/types';
 import { AMBIANCES, type Ambiance } from './ciel';
-import type { Allure } from './foulee';
+import { FAUX, fauxPas, type Allure } from './foulee';
 import { coutCourse } from '../simulation/physio';
 import type { Milieu, Troncon } from './parcours';
 import { paysDe, type Decor } from './decors';
 import { DUREES } from './gestes';
 import { Monde, tranche, type Etat, type Fenetre, type Lieu, type Qualite } from './scene';
+import { NEUTRE, Tenir, type Effort } from '../affichage/tenir';
+import { sprintGagne } from '../simulation/rival';
+import { Duel } from './duel';
 import { ACTIONS, apresLigne, gorgee, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
 
 /**
@@ -48,6 +51,8 @@ const bouche = (q: Pas) => q.main?.[1] === 'bouche';
 export function moment(pas: Pas[], immobile: (q: Pas) => boolean): [number, number] { let i = pas.findIndex(q => q.dit !== undefined && !q.mot); if (i >= 0) return [i, pas[i].dit!]; i = pas.findIndex(immobile); if (i < 0) i = pas.findIndex(q => q.main); return [Math.max(0, i), 0.3]; }
 /** Une réplique d'approche plus longue demande de partir de plus loin, pour qu'elle soit finie quand la question se pose. */
 export const annonce = (id: string): number => (reglages.voix ? DUREE[`ev.${id}.0`] ?? 0 : 0);
+/** Plans de film : trois quarts avant, profil au ras de l'herbe, large pour la montagne, serré sur l'épaule. */
+const PLANS: Partial<Etat>[] = [{ angle: 2.45, zoom: 0.95 }, { angle: 1.35, zoom: 0.9 }, { angle: -0.6, zoom: 1.9 }, { angle: 0.35, zoom: 0.62 }];
 const EN_MARCHE = new Set(['sauter', 'franchir', 'ramper', 'patin', 'accroupi', 'glisser', 'luge', 'boite']);
 interface Cible { pos: number; deb: number }
 
@@ -58,7 +63,8 @@ export class Direct {
   private a: Allure = { course: 0, vitesse: 0.4, pente: 0, fatigue: 0, mains: 0 }; private temps = 1; private joues = new Set<string>(); private places: number[] = []; private elan = 0; private tic = 0; private finS = 0;
   /** Le moment en cours se termine ici. */ jusque = 50; private vol: { t: number; duree: number; d0: number; t0: number; d1: number; t1: number } | null = null;
   private suivante: { s: number; f: Fenetre | null; rendre: ReturnType<typeof tranche>; promesse: Promise<void> } | null = null; private clos = false; private joue = 0; /** Secondes de course avant la prochaine gorgée. */ private soif = 9;
-  constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
+  /** Le 118. */ readonly duel: Duel; /** Ce qu'on tient à la main en ce moment. */ tenir: Tenir | null = null; private aTenir: { quoi: Effort; cle: string; dans: number } | null = null; /** Note du dernier effort, le temps de l'afficher. */ note: { score: number; t: number } | null = null; private plan = { t: 6, i: 0, dur: 0 };
+  constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.duel = new Duel(this, m); this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
   async charger(avance: (p: number, q: string) => void) {
     const me = this.m.e.meteo, e = this.m.etat; this.monde.ambiance = lumiereDe(me, this.monde.decor); for (const r of this.m.toutes()) this.monde.creuser(r.id, this.ou(r)); await this.monde.charger(habiller(this.m.e.coureur, this.m.e.sac), avance, e.d ? ELAN + e.d : undefined);
     this.monde.regler(this.monde.ambiance, me.pluie ? 1 : 0, 0.5 + me.vent / 30); this.charger_(); this.placer(); this.pret = true;
@@ -82,7 +88,30 @@ export class Direct {
   /** On rentre se poser sans attendre la fin. */ passer() { if (this.arrive) { this.action = null; this.apres = Math.max(this.apres, 0.01); } }
   /** La question attend que l'action précédente soit finie et que l'obstacle soit en vue : jamais pendant un vol, jamais après l'avoir passé. */
   get occupe() { const e = this.m.etat; return !!this.vol || !!this.action || (!!this.m.demande && e.d > 0 && this.s < ELAN + e.d - 3); }
-  get enVol() { return !!this.vol; }
+  get enVol() { return !!this.vol; } /** Vitesse du coureur à l'écran (m/s). */ get vitesse() { return this.a.vitesse; } /** Mètres jusqu'à cette rencontre. */ vers(r: { section: number; position: number }) { return this.ou(r) - this.s; }
+  /** Un moment fort : la main suit le corps. Sans cette option, l'effort se fait tout seul, ni bien ni mal. */
+  private promettre(quoi: Effort, cle: string, dans = 0.5) { if (reglages.tenir) this.aTenir = { quoi, cle, dans }; else if (quoi !== 'sprint') this.m.tenir(cle, NEUTRE); }
+  private effort(dt: number) {
+    const m = this.m, e = m.etat, reste = m.total - this.d; if (this.note && (this.note.t -= dt) < 0) this.note = null;
+    if (this.tenir) {
+      const T = this.tenir, stop = e.abandon || (!!m.demande && !this.occupe); T.maj(dt); if (!T.fini && !stop && !(T.quoi === 'sprint' && reste < 1.5)) return;
+      const score = T.score; this.tenir = null; if (T.quoi === 'sprint') { m.departager(sprintGagne(m, score)); return; } if (T.t > 2) { m.tenir(this.cleTenue, score); this.note = { score, t: 2.2 }; } return;
+    }
+    // Le dernier effort : lui, toi, et l'arche.
+    if (this.duel.coude && reste < 78 && !m.decisions['tenir:rival'] && !this.action && !m.demande) { if (reglages.tenir) { this.aTenir = null; this.duel.faits.push('sprint'); this.tenir = new Tenir('sprint', 60); } else m.departager(sprintGagne(m, NEUTRE)); return; }
+    const A = this.aTenir; if (!A || this.action || this.vol || m.demande || this.echange?.()) return; if ((A.dans -= dt) > 0) return; this.aTenir = null; if (reste < 200 || e.fini) return; this.cleTenue = A.cle; this.tenir = new Tenir(A.quoi);
+  }
+  private cleTenue = ''; private vAvant = 0; /** Le prochain faux pas. */ private faux = { t: 0, dans: 12, cote: 1 };
+  /**
+   * La caméra de film : derrière lui presque tout le temps, et de loin en loin un plan choisi, quand rien d'autre ne se passe.
+   * Elle ne coupe jamais : elle glisse, et rend la main dès qu'on la prend.
+   */
+  private filmer(w: number): Partial<Etat> {
+    const T = this.tenir, L = this.duel.autre, reste = this.m.total - this.d; if (T?.quoi === 'souffle') return { angle: 2.5, zoom: 0.72, bas: 0 }; if (T?.quoi === 'relance') return { angle: 0.45, zoom: 0.8, leve: 0 }; if (T?.quoi === 'sprint') return { angle: reste < 22 ? 2.9 : 0.5, zoom: reste < 22 ? 1.25 : 0.95 };
+    if (this.duel.coude) return { angle: 0.6, zoom: 1.05 }; const ap = this.approche; if (reste < 230 || (ap && ap.dans < annonce(ap.id) + 3)) { this.plan.dur = 0; return {}; }
+    const P = this.plan; if (P.dur > 0) { P.dur -= w; return P.i === 4 ? { angle: 2.7, zoom: 1.35 } : PLANS[P.i]; } if ((P.t -= w) > 0) return {};
+    P.t = 13 + 7 * Math.random(); P.dur = 5.2; P.i = L && L.s < this.s - 2 && L.s > this.s - 16 ? 4 : Math.floor(Math.random() * PLANS.length); return {};
+  }
   get enAction() { return !!this.action; }
   /** Secondes au kilomètre, là, maintenant ; en survol, la moyenne du tronçon parcouru. 0 : à l'arrêt. */
   get allure() { const v = this.vol; if (v) return (v.t1 - v.t0) / Math.max(0.02, (v.d1 - v.d0) / 1000); const x = this.action || this.arrive ? this.a.vitesse : this.m.etat.vitesse; return x > 0.35 ? 1000 / x : 0; }
@@ -112,7 +141,7 @@ export class Direct {
   }
   /** Quitte ce moment pour le suivant. La simulation court jusque-là d'un trait ; si un imprévu survient en route, on se pose dessus. */
   partir(): boolean {
-    const m = this.m, e = m.etat; if (this.vol || this.action || m.demande || e.fini || e.abandon || this.echange?.()) return false; const c = this.cible(); if (c.deb - this.d < SAUT) return false;
+    const m = this.m, e = m.etat; if (this.vol || this.action || this.tenir || this.aTenir || m.demande || e.fini || e.abandon || this.echange?.()) return false; const c = this.cible(); if (c.deb - this.d < SAUT) return false;
     const d0 = this.d, t0 = this.t; while (e.d < c.deb && !m.demande && !e.fini && !e.abandon) m.avancer(0.01);
     const d1 = Math.max(d0 + 1, m.demande ? Math.min(e.d - 12, c.deb) : c.deb), dist = d1 - d0;
     // Une question tout près : on y va en courant.
@@ -147,6 +176,7 @@ export class Direct {
     else if (d.genre === 'ravito') pas = RAVITO[choix] ?? [];
     else { const id = d.cle.slice(3), c = EVENEMENTS[id].choix.find(x => x.id === choix), rate = !!c?.rate && m.messages.at(-1)?.texte === c.rate.effet.texte; P = this.monde.plateaux[id] ?? P; pas = ACTIONS[id]?.[choix]?.(P, rate) ?? []; }
     this.agir(pas, sR, P);
+    if (d.genre === 'creux') this.promettre('souffle', d.cle, 0.9); else if (d.genre === 'section' && e.d > 0 && ['soutenu', 'dur', 'bloc'].includes(r[`effort:${d.index}`])) this.promettre('relance', `section:${d.index}`, 1.4); else if (d.genre === 'section' && e.d > 0) m.tenir(`section:${d.index}`, NEUTRE);
   }
   /** Joue une suite de gestes, sans question. */
   agir(pas: Pas[], ancre: number, plateau: Plateau) { this.cote = undefined; this.action = pas.length ? { pas, i: 0, t: 0, ancre, neuf: true, plateau, quand: moment(pas, q => this.immobile(q)), dit: false, mot: false } : null; }
@@ -166,7 +196,7 @@ export class Direct {
 
   /** Une image. Fait avancer la simulation au rythme des mètres courus à l'écran. */
   image(dt: number, o: { pause: boolean; rythme: number }) {
-    if (this.vol) return this.voler(dt, o);
+    this.duel.maj(o.pause ? 0 : Math.min(dt, 0.1)); if (!o.pause) this.effort(Math.min(dt, 0.1)); if (this.vol) return this.voler(dt, o);
     const m = this.m, e = m.etat, p = this.monde.parcours, a = this.a, ligne = e.d === 0 && !!m.demande, arrive = this.arrive, d = Math.min(dt, 0.1), question = !!m.demande && !ligne && !this.occupe;
     // Pendant une décision, le monde ralentit jusqu'à presque s'arrêter, sans se figer tout à fait.
     const vise = o.pause ? 0 : question ? 0.05 : 1; this.temps += (vise - this.temps) * (1 - Math.exp(-(vise < this.temps ? 3.2 : 2) * d)); if (o.pause && this.temps < 0.02) this.temps = 0;
@@ -174,9 +204,12 @@ export class Direct {
     let etat: Partial<Etat> = {};
     if (!ligne && !e.abandon) {
       if (arrive && !this.finS) { this.finS = this.s; const lim = m.e.course.qualification, l = ELAN + m.total, P = new Plateau(this.monde, 'arrivee', l, this.s); this.monde.plateaux.arrivee = P; this.agir(apresLigne(P, { ok: e.t < lim, fier: e.t < lim * 0.93, vide: e.reserve < 0.22, femme: !!m.e.coureur.femme }), l, P); }
-      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? 0 : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
-      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v, this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if ((act || tenu) && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
+      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? 0 : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base }; else if (!arrive && !m.demande) etat = this.filmer(w);
+      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v * (1 + (this.tenir && !act ? (this.tenir.quoi === 'souffle' ? -0.1 : (this.tenir.quoi === 'sprint' ? 0.42 : 0.2) * this.tenir.elan) : 0)), this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if ((act || tenu) && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
       a.fatigue = vers(a.fatigue, Math.min(1, 0.05 + 0.72 * (1 - e.reserve) ** 1.4 + (e.creux ? 0.38 : 0) + e.casse * 0.25), 0.8);
+      // L'élan se voit : penché quand il relance, en arrière quand il freine. Et dans les pierres, fatigué, il accroche parfois et se rattrape.
+      if (w > 0) { a.elan = vers(a.elan ?? 0, (a.vitesse - this.vAvant) / w, 5); this.vAvant = a.vitesse; } const F = this.faux;
+      if (F.t > 0) { F.t -= w; a.trebuche = F.cote * fauxPas(1 - F.t / FAUX); a.vitesse *= 1 - 0.5 * w; } else { a.trebuche = 0; const sec = m.e.course.sections[e.section]; if (!act && !tenu && !this.tenir && !arrive && a.vitesse > 1.8 && m.total - this.d > 260 && (F.dans -= w * (sec.technicite + 0.8 * Math.max(0, -pe) + 0.5 * a.fatigue)) < 0) { F.dans = 14 + 16 * Math.random(); F.t = FAUX; F.cote = Math.random() < 0.5 ? 1 : -1; this.monde.son('pierres'); } }
       const avant = this.s; this.s += a.vitesse * w * o.rythme; if (m.demande && !this.action) this.s = Math.min(this.s, Math.max(avant, ELAN + e.d + 3));
       if (!arrive) { this.d = Math.min(m.total, Math.max(this.d, this.s - ELAN)); const ch = e.chutes; while (e.d < this.d && !m.demande && !e.fini && !e.abandon) m.avancer(0.01); if (e.chutes > ch && !this.action && !m.demande) this.agir([{ dur: 3.4, geste: 'chuter', allure: 0, son: 'chute', angle: 0.7 }, { dur: 0.6 }], this.s, new Plateau(this.monde, 'chute', this.s, this.s)); }
       // L'horloge rattrape en douceur le temps que coûte un arrêt.
@@ -195,5 +228,5 @@ export class Direct {
     if (this.arrive && debout && !e.abandon) { this.apres += w; etat = { geste: 'hanches', angle: 2.75, zoom: 1.25 }; }
     this.monde.image({ s: Math.min(this.s, p.longueur - 6), allure: a, statique: debout, joie: 0, elan: this.elan, ...etat }, dt, this.temps * o.rythme);
   }
-  fermer() { this.clos = true; this.monde.fermer(); }
+  fermer() { this.clos = true; this.duel.fermer(); this.monde.fermer(); }
 }
