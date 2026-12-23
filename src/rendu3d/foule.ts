@@ -118,5 +118,7 @@ export function peupler(F: Foule, p: Parcours, plan: { depart?: number; arrivee?
     // Les enfants se glissent devant, les grands restent derrière.
     const x = hasard(k, 3, 720), qui: Partial<Spectateur> = r === 0 && x < 0.45 ? { qui: (['garcon1', 'fille1', 'garcon2', 'fille2'] as const)[Math.floor(x * 8.8) % 4] } : r > 0 && x < 0.9 ? { qui: (['homme1', 'femme1', 'homme2', 'homme4', 'femme4', 'papi1', 'femme2', 'homme3', 'papi2', 'femme3', 'mamie1'] as const)[Math.floor(x * 12.2) % 11] } : {}; mettre(s + 0.3 * (hasard(k, 4, 720) - 0.5), cote * (bord + r * 0.62 + 0.16 * hasard(k, 5, 720)), qui);
   }
+  // Derrière la ligne : ceux qui attendent quelqu'un, par petits groupes, sans barrière.
+  if (a !== undefined) for (const cote of [1, -1]) for (let r = 0; r < 2; r++) for (let s = a + 14.5; s < a + 36; s += 0.72) { k++; if (hasard(k, 2, 722) > 0.62 * (0.35 + 0.65 * dense)) continue; mettre(s + 0.4 * (hasard(k, 4, 722) - 0.5), cote * (4.3 + r * 0.8 + 0.35 * hasard(k, 5, 722))); }
   if (plan.depart !== undefined) for (const cote of [1, -1]) for (let s = plan.depart - 12; s < plan.depart + 48; s += 0.8) { k++; const r = hasard(k, 6, 720) < 0.3 ? 1 : 0; if (hasard(k, 2, 721) < 0.72 * dense * (1 - Math.max(0, s - plan.depart - 14) / 40) && Math.abs(s - plan.depart) > 1.2) mettre(s, cote * (4.15 + r * 0.7 + 0.25 * hasard(k, 5, 721))); }
 }

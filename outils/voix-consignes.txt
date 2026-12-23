@@ -215,3 +215,4 @@ fin.ines.rate|consoling, very tender, almost whispering, close to the ear
 fin.tel|smiling, soft, handing over a phone
 fin.noe|on the phone, holding back tears, proud, long pause, voice cracking at the end
 fin.noe.rate|on the phone, calm, sincere, reassuring a friend
+fin.moi|on the phone to a best friend after finishing a race, breathless, laughing softly, voice breaking with emotion|bout

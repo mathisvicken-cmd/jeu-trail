@@ -4,6 +4,7 @@ import type { Coureur, Allures } from './coureur';
 import type { Geste } from './gestes';
 import { accessoire, type Objet } from './objets';
 import { objet } from './batiments';
+import { medaille, ruban } from './equipement';
 import type { Bete, Espece } from './betes';
 import { TENUES, quidam, type Autre, type Fixe, type Monde } from './scene';
 
@@ -12,12 +13,12 @@ import { TENUES, quidam, type Autre, type Fixe, type Monde } from './scene';
  * Toutes les distances sont comptées depuis l'endroit où la question se pose : l'obstacle est une dizaine de mètres plus loin,
  * donc on le voit, on choisit, puis on voit le choix s'accomplir.
  */
-export type Main = [c: 'l' | 'r', ou: 'bouche' | 'haut' | 'pouce' | [number, number, number], objet?: string];
+export type Main = [c: 'l' | 'r', ou: 'bouche' | 'haut' | 'pouce' | 'serrer' | [number, number, number], objet?: string];
 export interface Pas {
   /** Avancer jusqu'à cette distance… */ a?: number; /** … ou pendant ce temps (s). */ dur?: number; /** Écart au sentier : > 0 à gauche. */ d?: number;
   /** Part de l'allure du moment. */ v?: number; /** Vitesse imposée (m/s). */ allure?: number; marche?: boolean;
   geste?: Geste; /** Se tourne vers ce point (distance, écart). */ vers?: [number, number]; main?: Main | Main[]; /** Tape dans les mains tendues. */ tape?: boolean;
-  regard?: number; /** Caméra : angle autour du coureur. */ angle?: number; zoom?: number; son?: string; fait?: () => void;
+  /** Baisse la tête (rad). */ tete?: number; /** La caméra vise plus haut (m). */ leve?: number; /** Quelqu'un dit cette réplique au début du pas, même en silence : le texte s'affiche. */ parle?: string; regard?: number; /** Caméra : angle autour du coureur. */ angle?: number; zoom?: number; son?: string; fait?: () => void;
   /** Ce que le coureur lâche pour lui-même pendant ce pas (`moi.…`), à l'instant `dit`. */ mot?: string;
   /** C'est à cet instant du pas (en secondes) que se dit la réplique de la réponse ; le pas attend la fin de l'échange. */ dit?: number;
   /** Se tourne vers ce coureur du peloton, où qu'il soit. */ avec?: string; /** S'assoit sur un siège posé là. */ siege?: [number, number]; /** Garde l'angle de caméra donné, même s'il se tourne vers quelqu'un. */ cadre?: boolean; /** S'assied plus bas que le sol (rebord d'une mare). */ bas?: number;
@@ -63,7 +64,7 @@ export class Plateau {
   tete(f: Fixe, h = 1.45) { return new Vector3(f.x, this.m.parcours.poser(f.x, f.z) + h, f.z); }
 }
 
-const ORATEURS: Record<string, string> = { 'ev.enfants.0': 'e0', 'ev.enfants.taper': 'e3', 'ev.enfants.passer': 'e4', 'ev.boules.0': 'e0', 'ev.boules.repondre': 'e1', 'ev.boules.encaisser': 'e2', 'ev.mariage.0': 'photo', 'ev.mariage.photo': 'mariee', 'ev.skieurs.0': 's0', 'ev.skieurs.trace': 's1', 'ev.skieurs.trace.b': 's0', 'ev.veste2.0': 'elle' };
+const ORATEURS: Record<string, string> = { 'ev.enfants.0': 'e0', 'ev.enfants.taper': 'e3', 'ev.enfants.passer': 'e4', 'ev.boules.0': 'e0', 'ev.boules.repondre': 'e1', 'ev.boules.encaisser': 'e2', 'ev.mariage.0': 'photo', 'ev.mariage.photo': 'mariee', 'ev.skieurs.0': 's0', 'ev.skieurs.trace': 's1', 'ev.skieurs.trace.b': 's0', 'ev.veste2.0': 'elle', 'fin.medaille': 'benevole', 'fin.boire': 'verre', 'fin.ines': 'ines', 'fin.ines.rate': 'ines', 'fin.tel': 'ines' };
 const B = Math.PI, gris: Partial<Allures> = { cheveux: '#c9c5bd' }, civil: Partial<Allures> = { gilet: '', dossard: undefined }, ananas: Partial<Allures> = { femme: false, coiffure: 'afro01', tenue: '#7a9a4c', gilet: '#22333b', chaussettes: '#f7c81e', casquette: false, dossard: 118 }, secours: Partial<Allures> = { gilet: '#d8342c', tenue: '#f2f2ee', short: '#c9302a', casquette: false, dossard: undefined };
 /** Ce qui se creuse dans le terrain avant même que le sentier ne soit construit : distance, écart, longueur, largeur, niveau sous le sentier, profondeur, raccord. */
 export const CUVES: Record<string, { ds: number; d: number; ru: number; rd: number; sous: number; prof: number; marge: number; mur?: number }> = {
@@ -228,6 +229,43 @@ export const ACTIONS: Record<string, Record<string, Jeu>> = {
   renard: { regarder: p => [{ a: O - 5, v: 0.5, marche: true }, { dur: 4.4, geste: 'accroupi', allure: 0, dit: 0.6, angle: 0.5, son: 'vue', fait: () => { p.m.apres(2.6, () => p.aller(p.betes[0], O + 14, 16, 5)); } }, { dur: 1.5 }], courir: p => [{ dur: 4, regard: 0.4, fait: () => p.aller(p.betes[0], O + 14, 16, 6) }] },
 };
 /** Ravito : la table est dressée 19 m plus loin, à gauche ; le banc, juste avant. */
+/** Durée d'une réplique, avec le petit temps qu'on laisse après. */
+const mots = (id: string, plus = 0.5, mini = 2.6) => Math.max(mini, (DUREE[id] ?? 3) + plus);
+/**
+ * Après la ligne. Distances comptées depuis la ligne : la médaille à 11 m, la table à 17 m, et Inès qui arrive en courant.
+ * Hors délai, pas de médaille : on boit, et quelqu'un vous attend quand même.
+ */
+export function apresLigne(p: Plateau, o: { ok: boolean; fier: boolean; vide: boolean; femme: boolean }): Pas[] {
+  const B = Math.PI, gilet = { gilet: '', accent: '#2f6f6a', dossard: undefined } as const, f = (n: string) => p.noms[n], froid = p.m.decor.neige ? { manches: '#39434d', tenue: '#39434d' } : {}, L: Pas[] = [];
+  p.gens('benevole', { ...p.look(52, { femme: true, coiffure: 'bob01', cheveux: '#b9b4ac', peau: '#e2ab86', casquette: false, pantalon: '#3b4a5e', short: '#3b4a5e', manches: '#e0a526', tenue: '#e0a526', ...gilet }) }, 11.45, 0.05, { tour: B, joie: 0 });
+  p.objet('table', 17, 2.15, B / 2); p.gens('verre', p.look(31, { femme: false, coiffure: 'short02', cheveux: '#b9b4ac', peau: '#e2ab86', casquette: true, pantalon: '#4d4a42', short: '#4d4a42', manches: '#e0a526', tenue: '#e0a526', ...gilet }), 17, 2.95, { tour: -B / 2 });
+  p.gens('ines', { ...p.look(34, { femme: true, coiffure: 'braid01', peau: '#dba27c', cheveux: '#2a1c14', tenue: '#d6508b', gilet: '', dossard: undefined, casquette: false, pantalon: '#2f3a4c', short: '#2f3a4c' }), ...froid }, 33, -1.6, { tour: B, joie: 0.9 });
+  for (const n of ['benevole', 'verre', 'ines']) f(n).c.pres.value = 0.95;
+  const m = p.m, benevole = f('benevole'), ines = f('ines'), va = (n: string, ds: number, d: number, v: number, cap: number) => { f(n).va = { s: p.sR + ds, d, v, cap, a: { course: v > 1.9 ? 1 : 0, vitesse: 0, pente: 0, fatigue: 0, mains: 0 } }; f(n).s = p.sR + ds; };
+  // La joie d'abord, face au public ; vidé, il n'a plus que ses genoux.
+  L.push({ a: 6, allure: 2.3, marche: false, d: 0, main: o.vide || !o.ok ? undefined : [haut('l'), haut('r')], angle: 2.5, zoom: 0.95 });
+  if (o.ok && !o.vide) L.push({ dur: o.fier ? 5.2 : 3.8, geste: 'joie', angle: 2.65, zoom: 1.05 }); L.push({ dur: o.ok && !o.vide ? 3 : 4.6, geste: 'souffler', angle: 2.2, zoom: 0.85 });
+  if (o.ok) {
+    // La bénévole tient le ruban ouvert à deux mains ; il baisse la tête, elle le passe, et la médaille tombe sur la poitrine.
+    const T = mots('fin.medaille', 0.7), quand = 1.5, tenu = new Group(), X = 0.13, pose = (u: number) => { const y = MathUtils.lerp(1.16, 1.5, MathUtils.smoothstep(u, 0, 0.8)), z = MathUtils.lerp(0.36, 0.56, MathUtils.smoothstep(u, 0.3, 1)); return { y, z }; };
+    const n = 22, P: Vector3[] = [], N: Vector3[] = []; for (let i = 0; i <= n; i++) { const u = i / n; P.push(new Vector3((u - 0.5) * 2 * X, -0.24 * (1 - Math.abs(2 * u - 1) ** 1.25), 0)); N.push(new Vector3(0, 0, 1)); } tenu.add(ruban(P, N)); { const d = medaille(); d.position.y = -0.24; tenu.add(d); } benevole.c.racine.children[0].add(tenu);
+    const mains = (u: number) => { const { y, z } = pose(u); benevole.mains = { l: [X, y, z], r: [-X, y, z] }; tenu.position.set(0, y - 0.01, z + 0.05); }; mains(0);
+    L.push({ a: 10.62, d: 0.05, allure: 1.15, marche: true, angle: 2.35, zoom: 0.7 }, { dur: T, geste: 'debout', vers: [11.45, 0.05], cadre: true, angle: 2.2, zoom: 0.52, leve: 0.3, tete: 0.55, parle: 'fin.medaille', son: 'tissu', fait: () => m.mouvements.push({ t: -0.7, dur: quand, maj: u => { mains(u); if (u >= 1) { tenu.removeFromParent(); m.decorer(); benevole.mains = undefined; } } }) }, { dur: 1.5, geste: 'debout', vers: [11.45, 0.05], cadre: true, angle: 2.9, zoom: 0.46, leve: 0.32, tete: 0.4, fait: () => { benevole.joie = 0.6; va('benevole', 12.2, -2.1, 1.1, 1.9); } });
+  } else va('benevole', 12.2, -2.1, 1.1, 1.9);
+  // À boire. Inès part en courant pendant la dernière gorgée.
+  const H: [number, number] = [18.5, 0.35], E = 0.33, dit = o.ok ? 'fin.ines' : 'fin.ines.rate', cote = 0.13;
+  L.push({ a: 16.95, d: 1.25, allure: 1.25, marche: true, angle: 2.8, zoom: 0.8, fait: () => { f('verre').mains = { r: [-0.16, 1.12, 0.42] }; f('verre').c.tenir('r', 'gobelet'); } }, { dur: 0.9, geste: 'debout', vers: [17, 2.95], cadre: true, angle: 3.3, zoom: 0.7, leve: 0.15, main: ['r', [-0.06, 1.16, 0.46]], parle: 'fin.boire' }, { dur: Math.max(4.6, mots('fin.boire') - 0.6), geste: 'debout', vers: [17, 2.95], cadre: true, angle: 3.3, zoom: 0.62, leve: 0.25, main: ['r', 'bouche', 'gobelet'], fait: () => { m.mouvements.push({ t: -2.2, dur: 0.1, maj: u => { if (u >= 1) { ines.joie = 0; va('ines', H[0] + E + 0.6, H[1] - cote, 3.3, B); } } }); f('verre').c.tenir('r', null); f('verre').mains = undefined; } });
+  // Inès arrive en courant, et ils se serrent.
+  L.push({ a: H[0], d: H[1], allure: 1.1, marche: true, angle: 2.5, zoom: 0.85 });
+  L.push({ dur: 1.3, geste: 'debout', vers: [H[0] + 0.9, H[1] - cote], cadre: true, angle: 2, zoom: 0.62, main: [['l', [0.42, 1.25, 0.42]], ['r', [-0.42, 1.3, 0.42]]], fait: () => { ines.contre = true; ines.mains = { l: [0.42, 1.35, 0.42], r: [-0.42, 1.3, 0.42] }; va('ines', H[0] + E, H[1] - cote, 1.4, B); } });
+  L.push({ dur: mots(dit, 1.2, 5), geste: 'debout', vers: [H[0] + 0.9, H[1] - cote], cadre: true, angle: 1.9, zoom: 0.58, leve: 0.3, parle: dit, main: [['l', 'serrer'], ['r', 'serrer']], tete: 0.3, fait: () => { ines.mains = undefined; ines.serre = true; } });
+  // Le téléphone passe d'une main à l'autre : Noé est au bout du fil.
+  const noe = o.ok ? 'fin.noe' : 'fin.noe.rate', V: [number, number] = [H[0] + E + 0.42, H[1] - cote], moi = `fin.moi.${o.femme ? 'F' : 'H'}`, oreille: Main = ['r', [-0.115, 1.585, 0.045], 'telephone'];
+  L.push({ dur: mots('fin.tel', 0.3), geste: 'debout', vers: V, cadre: true, angle: 1.7, zoom: 0.6, leve: 0.25, parle: 'fin.tel', fait: () => { ines.serre = false; ines.mains = undefined; ines.c.tenir('r', 'telephone'); va('ines', V[0], V[1], 0.9, B); m.mouvements.push({ t: -0.6, dur: 0.6, maj: u => { ines.mains = { r: [-0.08, 1.05 + 0.15 * u, 0.3 + 0.12 * u] }; } }); } });
+  L.push({ dur: mots(noe, 0.6), geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.35, zoom: 0.52, leve: 0.36, parle: noe, main: oreille, fait: () => { ines.c.tenir('r', null); ines.mains = undefined; va('ines', H[0] + 0.25, H[1] + 0.95, 0.9, -1.9); } });
+  if (o.ok) L.push({ dur: mots(moi, 0.8), geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.5, zoom: 0.48, leve: 0.38, parle: moi, main: oreille });
+  L.push({ dur: 3.4, geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.75, zoom: 1.25, main: oreille }); return L;
+}
 export const RAVITO: Record<string, Pas[]> = {
   traverser: [{ a: 17, d: 0.7 }, { a: 25, d: 0.4, main: haut('l'), regard: 0.8, mot: 'merci', dit: 0.4 }],
   boire: [{ a: 18.7, d: 2.45, v: 0.9 }, { dur: 4.4, geste: 'debout', vers: [18.7, 5], main: ['r', 'bouche', 'gobelet'], angle: 1.25, zoom: 0.85 }, { a: 26, d: 0, main: haut('l'), mot: 'merci' }],

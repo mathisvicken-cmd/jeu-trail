@@ -269,6 +269,7 @@ export class Foulee {
       if (ev && f.couche) f.o.quaternion.slerp(f.couche, ev); if (ev && !f.i) f.o.quaternion.premultiply(q.setFromAxisAngle(f.ecart, (c === 'l' ? 1 : -1) * ev * [0.3, 0.09, 0.02, -0.07, -0.16][f.d]));
     }
   }
+  /** Il baisse la tête (rad), en plus de ce que veut le geste. */ nuque = 0;
   /** Pose une main bien à plat : `but` est le creux de la main, `paume` ce qu'elle regarde. */
   private plaquer(c: 'l' | 'r', but: Vector3, paume: Vector3, k: number, coude?: Vector3, plat = 0.1) { if (k > 0.01) { this.tendre(c, { but, paume, poids: 1, coude }, Math.min(1, k)); this.repli[c] = MathUtils.lerp(0.4, plat, Math.min(1, k)); this.large[c] = Math.min(1, k); } }
   private repli = { l: 0.4, r: 0.4 }; private large = { l: 0, r: 0 };
@@ -320,7 +321,7 @@ export class Foulee {
     const hb = new Vector3(P.b.x, 1 + P.b.y, P.b.z).multiplyScalar(Lj), c0 = new Vector3(0, this.hanche.y, this.hanche.z).applyQuaternion(P.q[0]); hb.y = Math.max(hb.y + this.cheville, 0.115 * this.echelle) + s0 + (o.haut ?? 0); this.bassin(hb.sub(c0), P.q[0]);
     for (const c of ['l', 'r'] as const) { const v = P[c], r = this.placerPied(c, new Vector3(v.x * Lj, Math.max(0, v.y * Lj - 0.012), v.z * Lj), P.q[O.pied[c]], !!o.libre, dt); r.p.y += o.haut ?? 0; this.jambeVers(c, r.p, new Vector3(1, 0, 0).applyQuaternion(P.q[O.cuisse[c]])); this.chausser(c, r.q, v.y * Lj); }
     if (o.buste) { const h = lirePrise(o.buste, instant(o.buste, this.temps + this.decale)); for (let i = O.dos1; i <= O.main.r; i++) P.q[i].copy(h.q[i]); }
-    this.troncLu(P.q, x => new Quaternion().setFromAxisAngle(X, -souffle * x * 0.7 + (o.dos ?? 0) * x), regard, (o.tete ?? 0) + souffle * 0.4); this.os.pelvis.updateMatrixWorld(true);
+    this.troncLu(P.q, x => new Quaternion().setFromAxisAngle(X, -souffle * x * 0.7 + (o.dos ?? 0) * x), regard, (o.tete ?? 0) + souffle * 0.4 + this.nuque); this.os.pelvis.updateMatrixWorld(true);
     const main = o.mains?.({ l: this.finBut.l!, r: this.finBut.r!, e: this.echelle });
     for (const c of ['l', 'r'] as const) {
       const x = c === 'l' ? 1 : -1; this.poser('clavicle_' + c, this.global(this.os['clavicle_' + c]).clone().premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x * (0.5 + 0.5 * sf) * 0.09 * ess))); this.os['clavicle_' + c].updateMatrixWorld(true); this.brasLu(c, P.q, null); this.repli[c] = 0.4; this.auSol(c, sol);

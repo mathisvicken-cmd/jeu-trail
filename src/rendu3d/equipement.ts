@@ -1,11 +1,11 @@
-import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
+import { Bone, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, CylinderGeometry, DoubleSide, Group, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { hasard } from './bruit';
 import { avecBrume } from './ciel';
 import { Atelier } from './objets';
 
 /** Ce que le coureur porte vraiment : ce que le joueur a mis dans son sac, et ce qu'il en reste. */
-export interface Equipement { /** Eau restante et contenance, en mL. */ eau: number; plein: number; aliments: Record<string, number>; batons: boolean; veste: boolean; montre: boolean; gilet: boolean; dossard?: number }
+export interface Equipement { /** Eau restante et contenance, en mL. */ eau: number; plein: number; aliments: Record<string, number>; batons: boolean; veste: boolean; montre: boolean; gilet: boolean; dossard?: number; /** Celle de l'arrivée, autour du cou. */ medaille?: boolean }
 export const mat = (color: string, roughness = 0.6, o: ConstructorParameters<typeof MeshStandardMaterial>[0] = {}) => { const m = new MeshStandardMaterial({ color, roughness, ...o }); m.onBeforeCompile = avecBrume; m.customProgramCacheKey = () => 'objet'; return m; };
 const M: Record<string, MeshStandardMaterial> = {};
 const partage = (k: string, f: () => MeshStandardMaterial) => (M[k] ??= f());
@@ -78,6 +78,30 @@ export function dossard(corps: Corps, y: number, n: number): Mesh {
   g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new Mesh(g, papier(n)); m.castShadow = true; return m;
 }
 function ceinture(corps: Corps, y: number): Mesh { const N = 40, P: number[] = [], I: number[] = []; for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, r = corps.rayon(a, y, 0.035) + 0.009; for (const h of [-0.024, 0.024]) P.push(Math.sin(a) * r, y + h, Math.cos(a) * r); const o = i * 2, q = ((i + 1) % N) * 2; I.push(o, q, o + 1, q, q + 1, o + 1); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setIndex(I); g.computeVertexNormals(); return maille(g, partage('ceinture', () => mat('#2b3238', 0.85, { side: DoubleSide }))); }
+/** La médaille elle-même : un col et son lacet, frappés dans le laiton. L'origine est à l'anneau, le disque pend dessous. */
+export function medaille(): Group {
+  const g = new Group(), or = partage('medaille', () => mat('#c89a3e', 0.32, { metalness: 0.85 })), sombre = partage('medailleF', () => mat('#8a6424', 0.5, { metalness: 0.7 })), R = 0.034;
+  const d = maille(new CylinderGeometry(R, R, 0.0045, 40), or, 0, -R - 0.004), f = maille(new CylinderGeometry(R * 0.86, R * 0.86, 0.0052, 40), sombre, 0, -R - 0.004); d.rotation.x = f.rotation.x = Math.PI / 2; g.add(d, f);
+  // Le relief : trois cimes et un chemin.
+  const cime = (x: number, h: number, l: number) => { const b = new BufferGeometry(), z = 0.0027; b.setAttribute('position', new BufferAttribute(new Float32Array([x - l, -R - 0.022, z, x + l, -R - 0.022, z, x, -R - 0.022 + h, z + 0.0016]), 3)); b.computeVertexNormals(); return maille(b, or); }; g.add(cime(-0.011, 0.021, 0.012), cime(0.011, 0.024, 0.013), cime(0, 0.033, 0.014), maille(new TorusGeometry(0.0048, 0.0011, 8, 18), or, 0, 0.001)); return g;
+}
+/** Un ruban plat qui suit une suite de points ; `n` : ce que regarde sa face en chaque point. */
+export function ruban(P: Vector3[], N: Vector3[], large = 0.021): Mesh {
+  const V: number[] = [], C: number[] = [], I: number[] = [], t = new Vector3(), w = new Vector3(), bandes: [number, string][] = [[-1, '#d9402a'], [-0.34, '#d9402a'], [-0.34, '#f4efe2'], [0.34, '#f4efe2'], [0.34, '#22506b'], [1, '#22506b']], c = new Color();
+  P.forEach((p, i) => { t.copy(P[Math.min(P.length - 1, i + 1)]).sub(P[Math.max(0, i - 1)]).normalize(); w.crossVectors(N[i], t).normalize(); bandes.forEach(([u, x], j) => { V.push(p.x + (w.x * u * large) / 2, p.y + (w.y * u * large) / 2, p.z + (w.z * u * large) / 2); c.set(x); C.push(c.r, c.g, c.b); if (i < P.length - 1 && j % 2 === 0) { const a = i * 6 + j, b = a + 6; I.push(a, a + 1, b, a + 1, b + 1, b); } }); });
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(V), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setIndex(I); g.computeVertexNormals(); return maille(g, partage('ruban', () => { const m = mat('#ffffff', 0.7, { side: DoubleSide, vertexColors: true }); m.customProgramCacheKey = () => 'ruban'; return m; }));
+}
+/** Autour du cou : le ruban suit la nuque, les épaules et la poitrine, la médaille repose sur le sternum. */
+function collier(corps: Corps, f: number): Group {
+  const g = new Group(), bas = 1.2 * f, P: Vector3[] = [], N: Vector3[] = [], M = 40; let ch = 0; for (let k = -1; k <= 1; k++) ch = Math.max(ch, corps.face(k * 0.03, bas, true, 0.03));
+  const face = (x: number, y: number) => { const z = corps.face(x, y, true, 0.028); return z > 0 ? z : 0.05; };
+  for (let i = 0; i <= M; i++) {
+    const u = (i / M) * 2 - 1, c = Math.sign(u) || 1, a = Math.abs(u); // 0 : la nuque ; 1 : l'anneau.
+    if (a < 0.3) { const q = (a / 0.3) * Math.PI * 0.5; P.push(new Vector3(c * 0.078 * f * Math.sin(q), (1.475 + 0.012 * Math.sin(q)) * f, -0.062 * f * Math.cos(q) + 0.0 * f)); N.push(new Vector3(c * Math.sin(q), 0.5, -Math.cos(q)).normalize()); }
+    else { const q = (a - 0.3) / 0.7, x = c * (0.078 * (1 - q) + 0.004) * f, y = (1.487 - 0.02 * q) * f + (bas - 1.467 * f) * q ** 1.05, z = Math.max(face(x, Math.min(y, 1.42 * f)) * Math.min(1, q * 5.5), 0) + 0.009 + 0.006 * q; P.push(new Vector3(x, y, z)); N.push(new Vector3(c * 0.15 * (1 - q), 0.5 * (1 - Math.min(1, q * 3)), 1).normalize()); }
+  }
+  g.add(ruban(P, N)); const m = medaille(); m.position.set(0, bas - 0.004, ch + 0.02); m.rotation.x = 0.06; g.add(m); return g;
+}
 /** Du creux de la main à la pointe (m). */ export const LONG_BATON = 1.0;
 /** Bâton de trail : poignée en mousse, dragonne, brins de carbone, rondelle et pointe. L'origine est au creux de la main, la pointe en bas. */
 export function baton(): Group {
@@ -108,6 +132,7 @@ export function equiper(o: Object3D, corps: Corps, e: Equipement, haut: number):
     if (e.veste) { const v = maille(new CapsuleGeometry(0.034, 0.15, 6, 12), partage('roulee', () => mat('#2f7fd0', 0.6))); const a = Math.PI - 0.75, r = corps.rayon(a, y) + 0.03; pose(v, 'pelvis', Math.sin(a) * r, y - 0.05, Math.cos(a) * r, 0, a, Math.PI / 2); }
   }
   if (e.montre) { const m = os('lowerarm_l'), h = os('hand_l'), a = new Vector3(), b = new Vector3(); o.worldToLocal(m.getWorldPosition(a)); o.worldToLocal(h.getWorldPosition(b)); const g = new Group(), dir = b.clone().sub(a).normalize(); g.add(maille(new TorusGeometry(0.03, 0.006, 8, 20).scale(1, 0.85, 2), partage('bracelet', () => mat('#1b2126', 0.7)))); g.add(maille(new CylinderGeometry(0.02, 0.02, 0.011, 18).rotateZ(Math.PI / 2), partage('cadran', () => mat('#0f1a1f', 0.25)), 0, 0, 0)); g.children[1].position.set(0.012, 0.028, 0); g.children[1].rotation.z = 1.2; const p = a.lerp(b, 0.9); g.position.copy(p); g.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), dir); o.add(g); g.updateMatrixWorld(true); m.attach(g); l.push(g); }
+  if (e.medaille) pose(collier(corps, f), 'spine_03', 0, 0, 0);
   if (e.dossard) { const y = 1.03 * f, d = dossard(corps, y, e.dossard); pose(d, 'spine_01', 0, 0, 0); }
   return l;
 }

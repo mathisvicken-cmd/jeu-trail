@@ -94,6 +94,16 @@
   "voix": "noé",
   "texte": "J’ai entendu, pour la barrière… C’est pas grave. Tu y retournes, et on la reprépare ensemble."
  },
+ "fin.moi.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "On l’a fait… Tu m’entends ? On l’a fait."
+ },
+ "fin.moi.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "On l’a fait… Tu m’entends ? On l’a fait."
+ },
  "public.1": {
   "qui": "Dans le public",
   "voix": "publicH",

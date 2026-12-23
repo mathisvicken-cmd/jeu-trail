@@ -45,10 +45,12 @@ export interface Vol { u: number; s0: number; s1: number; dist: number; pose: bo
 export interface Etat {
   s: number; allure: Allure; statique?: boolean; joie?: number; /** -1 : on se fait doubler. 1 : on remonte. */ elan?: number;
   /** Allure du peloton, quand elle n'est pas celle du coureur (il s'est arrêté, eux non). */ base?: number;
-  /** Écart voulu au milieu du sentier ; sans valeur, il court à sa guise. */ d?: number; geste?: Geste; duree?: number; /** Point regardé : distance et écart. */ vers?: [number, number]; main?: Main | Main[]; /** Temps écoulé et durée, quand il boit ou mange, et le bruit au moment où ça touche les lèvres. */ tMain?: number; dMain?: number; bruit?: string; tape?: boolean; regard?: number; angle?: number; zoom?: number; bas?: number; /** S'assoit là : distance et écart du siège. */ siege?: [number, number]; cadre?: boolean;
+  /** Écart voulu au milieu du sentier ; sans valeur, il court à sa guise. */ d?: number; geste?: Geste; duree?: number; /** Point regardé : distance et écart. */ vers?: [number, number]; main?: Main | Main[]; /** Temps écoulé et durée, quand il boit ou mange, et le bruit au moment où ça touche les lèvres. */ tMain?: number; dMain?: number; bruit?: string; tape?: boolean; regard?: number; angle?: number; zoom?: number; bas?: number; /** S'assoit là : distance et écart du siège. */ siege?: [number, number]; cadre?: boolean; /** Baisse la tête (rad). */ tete?: number; /** La caméra vise plus haut (m). */ leve?: number;
 }
 export interface Autre { c: Coureur; s: number; v: number; d: number; dVise: number; ev: number; cap: number; allure: Allure; la: boolean; attente: number; jetable?: boolean; /** Depuis combien de temps il piétine alors qu'il voudrait avancer. */ fige?: number; /** Rejoint l'écart k1 quand le héros arrive en sR, puis suit son allure. */ role?: { sR: number; /** Reste à cet écart k1 jusque-là : il attend la réponse. */ fige?: number; k0: number; k1: number; s0: number; apres: number; marche: boolean; d: number; fin: number; /** Reste à cette distance du héros. */ colle?: number; /** Se tourne vers le héros, à l'arrêt. */ face?: boolean; /** Il boit : secondes écoulées, durée. */ boit?: [number, number]; derive?: { des: number; d: number } } }
-export interface Fixe { c: Coureur; x: number; z: number; cap: number; s: number; joie: number; geste: 'debout' | 'plie' | 'photo' | Geste; jetable: boolean; tendu?: boolean; mains?: { l?: [number, number, number]; r?: [number, number, number] }; agite?: 'cloche' | 'tambour' | 'signe' | 'lance'; y?: number }
+export interface Fixe { c: Coureur; x: number; z: number; cap: number; s: number; joie: number; geste: 'debout' | 'plie' | 'photo' | Geste; jetable: boolean; tendu?: boolean; mains?: { l?: [number, number, number]; r?: [number, number, number] }; agite?: 'cloche' | 'tambour' | 'signe' | 'lance'; y?: number; /** Marche ou court jusque-là : distance le long du parcours, écart, vitesse, puis cap relatif au sentier. */ va?: { s: number; d: number; v: number; cap?: number; a: Allure }; /** Tout contre le coureur : ils ne se repoussent plus. */ contre?: boolean; /** Le serre dans ses bras. */ serre?: boolean; /** Penche la tête, regarde de côté. */ regard?: number }
+/** Où se posent les mains dans le dos de quelqu'un qu'on serre, tête contre tête du côté droit. */
+const SERRER: Record<'l' | 'r', [number, number, number]> = { l: [0, 1.27, 0.41], r: [-0.24, 1.13, 0.39] };
 interface Mouvement { t: number; dur: number; maj: (u: number, dt: number) => void }
 const tourne = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI, vers = (x: number, but: number, r: number, d: number) => x + (but - x) * (1 - Math.exp(-r * d));
 
@@ -132,7 +134,7 @@ export class Monde {
   private situer(e: Etat, h: { x: number; z: number }) {
     const l: Solide[] = [], S = Math.sin(this.cap), C = Math.cos(this.cap), v = e.statique ? 0 : this.vitesse; l.push({ x: h.x, z: h.z, r: 0.24, h: 1.7, qui: this.heros, vx: v * S, vz: v * C });
     for (const o of this.autres) if (o.la && o.c.fondu.value > 0.3) { const r = o.c.foulee.racine, w = o.allure.vitesse; l.push({ x: r.position.x, z: r.position.z, r: 0.24, h: 1.7, qui: o, vx: w * Math.sin(o.cap), vz: w * Math.cos(o.cap) }); }
-    for (const u of this.fixes) if (Math.abs(u.x - h.x) < 45 && Math.abs(u.z - h.z) < 45) l.push({ x: u.x, z: u.z, r: u.geste === 'terre' || u.geste === 'assis' ? 0.4 : u.c.foulee.racine.scale.x < 0.8 ? 0.18 : 0.24, h: u.geste === 'terre' ? 0.5 : 1.6, qui: u });
+    for (const u of this.fixes) if (!u.contre && Math.abs(u.x - h.x) < 45 && Math.abs(u.z - h.z) < 45) l.push({ x: u.x, z: u.z, r: u.geste === 'terre' || u.geste === 'assis' ? 0.4 : u.c.foulee.racine.scale.x < 0.8 ? 0.18 : 0.24, h: u.geste === 'terre' ? 0.5 : 1.6, qui: u });
     for (const b of this.troupe) if (!b.vole && !b.appui) l.push({ x: b.x, z: b.z, r: b.large, L: Math.max(0, b.long - b.large), cap: b.cap, h: 0.6, qui: b, vx: b.vitesse * Math.sin(b.cap), vz: b.vitesse * Math.cos(b.cap) });
     for (const o of this.corps) if (o.g !== this.suivi?.g) for (const f of FORMES[o.nom] ?? []) l.push({ ...solide({ x: o.g.position.x, z: o.g.position.z, cap: o.g.rotation.y }, f, o.nom === 'rocher' ? o.g.scale.x : 1), qui: o.saut ? this.heros : undefined });
     this.solides.mobiles = l;
@@ -186,6 +188,8 @@ export class Monde {
   recentrer() { this.repos = 99; }
   /** Coup d'œil par-dessus l'épaule, tant que la touche est tenue. */
   regarderDerriere(oui: boolean) { this.derriere = oui; if (!oui) this.repos = 99; }
+  /** Le ruban passe autour du cou du héros. */
+  decorer() { this.medaille = true; this.equiperHeros(); } private medaille = false;
   get libre() { return Math.abs(this.vue.a) > 0.15 || Math.abs(this.vue.p) > 0.15; }
 
   /** Une image. `dt` : temps réel ; `ralenti` : part de ce temps que vit la scène (0 = figée). */
@@ -201,7 +205,7 @@ export class Monde {
     const h = p.point(e.s, this.ecart), sol = this.hauteur(h.x, h.z), solMoyen = e.geste ? sol : (this.hauteur(...xz(p.point(e.s - 0.4, this.ecart))) + sol + this.hauteur(...xz(p.point(e.s + 0.4, this.ecart)))) / 3;
     const cible = e.vers && v < 0.6 ? (() => { const w = p.point(...e.vers); return Math.atan2(w.x - h.x, w.z - h.z); })() : p.point(e.s + 0.6).cap + (v > 0.3 ? Math.atan2(this.ev, Math.max(0.8, v)) : 0), dc = tourne(cible - this.cap), tr = this.neuf ? dc : MathUtils.clamp(dc * (1 - Math.exp(-(v < 0.6 ? 4.5 : 9) * m)), -4 * m, 4 * m); this.cap += tr; a.virage = m > 0 && !this.neuf && v > 0.6 ? vers(a.virage ?? 0, tr / m, 6, m) : 0;
     { const w = e.siege && p.point(...e.siege), r = 1 - Math.exp(-3.4 * m); this.assise.x += ((w ? w.x - h.x : 0) - this.assise.x) * r; this.assise.z += ((w ? w.z - h.z : 0) - this.assise.z) * r; }
-    this.heros.placer(h.x + this.assise.x, solMoyen - this.bas, h.z + this.assise.z, this.cap); this.bras(e, m); if (e.geste) this.heros.gester(e.geste, m, e.duree, a); else if (e.statique) this.heros.debout(d, e.joie ?? 0, 0); else if (a.vitesse < 0.12) this.heros.debout(m, 0, e.regard ?? 0); else this.heros.avancer(m, a);
+    this.heros.placer(h.x + this.assise.x, solMoyen - this.bas, h.z + this.assise.z, this.cap); this.heros.foulee.nuque = vers(this.heros.foulee.nuque, e.tete ?? 0, 5, m); this.bras(e, m); if (e.geste) this.heros.gester(e.geste, m, e.duree, a); else if (e.statique) this.heros.debout(d, e.joie ?? 0, 0); else if (a.vitesse < 0.12) this.heros.debout(m, 0, e.regard ?? 0); else this.heros.avancer(m, a);
     { const pt = (p.lire(p.h, e.s + 3) - p.lire(p.h, e.s - 2)) / 5, pe = !e.statique && !vol && !e.geste && !!this.charge?.batons && (this.batons ? pt > 0.03 : pt > 0.09 && a.course < 0.4); if (pe !== this.batons && !e.main) { this.batons = pe; this.heros.sortirBatons(pe); this.equiperHeros(); } }
     if (this.suivi) { const q = this.suivi; q.t -= m; if (e.geste === 'luge') { q.g.position.set(h.x, solMoyen + 0.02, h.z); q.g.rotation.set(0, this.cap, 0); } if (q.t < 0) this.suivi = null; }
     if (!vol || vol.u > 0.88 || vol.u < 0.1) this.vivre(m); this.ranger();
@@ -209,8 +213,9 @@ export class Monde {
     this.fixes.forEach((u, i) => {
       const ex = h.x - u.x, ez = h.z - u.z, dist = Math.hypot(ex, ez), la = dist < 85 && (!vol || vol.u > 0.8 || vol.u < 0.15);
       u.c.fondu.value = MathUtils.clamp(u.c.fondu.value + (la ? 1 : -1) * d * 1.4, 0, 1); const vu = u.c.fondu.value > 0; u.c.racine.visible = vu; if (!vu) return; u.c.ombrer(dist < 26);
+      const va = u.va; if (va) { const w = p.point(va.s, va.d), dx = w.x - u.x, dz = w.z - u.z, D = Math.hypot(dx, dz); if (D < 0.06) { va.a.vitesse = 0; u.cap += tourne(w.cap + (va.cap ?? 0) - u.cap) * (1 - Math.exp(-6 * m)); } else { const vit = Math.min(va.v, Math.sqrt(5 * D) + 0.15); va.a.vitesse += (vit - va.a.vitesse) * (1 - Math.exp(-5 * m)); va.a.course = va.a.vitesse > 1.9 ? 1 : 0; const l = Math.min(D, va.a.vitesse * m) / D; u.x += dx * l; u.z += dz * l; u.cap += tourne(Math.atan2(dx, dz) - u.cap) * (1 - Math.exp(-8 * m)); } }
       u.c.placer(u.x, this.hauteur(u.x, u.z) + (u.y ?? 0), u.z, u.cap); const r = tourne(Math.atan2(ex, ez) - u.cap); if (u.jetable) this.mimer(u, i);
-      if (u.geste === 'plie') u.c.plie(d); else if (u.geste !== 'debout' && (u.geste in JOUES || u.geste in POSES || u.geste in ALLURES)) u.c.gester(u.geste as Geste, d); else u.c.debout(d, u.geste === 'photo' ? 0 : u.joie * doux(42, 20, dist), MathUtils.clamp(r, -1.1, 1.1));
+      if (va && va.a.vitesse > 0.12) u.c.avancer(m, va.a); else if (u.geste === 'plie') u.c.plie(d); else if (u.geste !== 'debout' && (u.geste in JOUES || u.geste in POSES || u.geste in ALLURES)) u.c.gester(u.geste as Geste, d); else u.c.debout(d, u.geste === 'photo' ? 0 : u.joie * doux(42, 20, dist), MathUtils.clamp(r, -1.1, 1.1));
     });
     this.filmer(e, h, solMoyen, d, dt === 0); const haut = vol ? this.survoler(vol, h, solMoyen, d) : 0; if (haut > 0.02) airs.uCible.value.set(0, 0, 0); if (!vol) this.repere.visible = false; this.grains.maj(m); if (this.pluie?.visible) { this.pluie.position.copy(this.camera.position); }
     // Lumière : la zone d'ombre suit le regard, calée sur ses propres pixels pour que rien ne tremble.
@@ -317,7 +322,7 @@ export class Monde {
   donnerVeste() { this.vestePortee = true; this.heros.veste.value = 0; this.equiperHeros(); }
   private vestePortee = false; private charge: Equipement | null = null;
   /** Ce que porte le coureur : flasques, gels, bâtons, veste roulée, montre. */
-  equiperHeros(e: Equipement | null = this.charge) { this.charge = e; if (e) this.heros.equiper({ ...e, veste: e.veste && !this.vestePortee, batons: e.batons && !this.batons }); }
+  equiperHeros(e: Equipement | null = this.charge) { this.charge = e; if (e) this.heros.equiper({ ...e, veste: e.veste && !this.vestePortee, batons: e.batons && !this.batons, medaille: this.medaille }); }
   private batons = false;
   arroser(t: number) { this.jets.push({ quoi: 'eau', t }); } poudrer(t: number) { this.jets.push({ quoi: 'neige', t }); } cendrer(t: number) { this.jets.push({ quoi: 'cendre', t }); }
   avalanche(s: number, d: number, n: number) { const q = this.parcours.point(s, d), y = this.parcours.poser(q.x, q.z) + 2.3; for (let i = 0; i < n; i++) this.grains.jeter(q.x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.8, q.z + (Math.random() - 0.5) * 1.5, 0, -0.5 * Math.random(), 0, { teinte: '#f7fafc', taille: 0.1 + 0.14 * Math.random(), opaque: 0.75, vie: 1.1 + Math.random() * 0.6, poids: 2.6, enfle: 0.8 }); }
@@ -350,6 +355,7 @@ export class Monde {
   private mimer(u: Fixe, i: number) {
     const T = airs.uTemps.value + i * 0.37, V = (a: [number, number, number]) => new Vector3(...a), g = u.agite; let l = u.mains?.l ? V(u.mains.l) : null, r = u.mains?.r ? V(u.mains.r) : null;
     let po: Vector3 | undefined; if (u.tendu) { r = new Vector3(-0.12, 1.42 + 0.03 * Math.sin(T * 5), 0.56); po = new Vector3(0.35, 0.35, 0.87); } if (g === 'cloche') { r = new Vector3(-0.3 + 0.08 * Math.sin(T * 11), 1.5 + 0.09 * Math.sin(T * 11), 0.32); } if (g === 'signe') r = new Vector3(-0.38 + 0.16 * Math.sin(T * 6), 1.78, 0.18); if (g === 'tambour') { const b = T * 8.6; l = new Vector3(0.13, 1.0 + 0.16 * Math.abs(Math.sin(b)), 0.42); r = new Vector3(-0.13, 1.0 + 0.16 * Math.abs(Math.cos(b)), 0.42); }
+    if (u.serre) { u.c.tendre('l', V(SERRER.l), { paume: V([0, 0, -1]) }); u.c.tendre('r', V(SERRER.r), { paume: V([0, 0, -1]) }); return; }
     u.c.tendre('l', l, g === 'tambour' ? { paume: new Vector3(0, -1, 0) } : {}); u.c.tendre('r', r, po ? { paume: po } : g === 'signe' ? { paume: new Vector3(0.25 * Math.sin(T * 6), 0, 1).normalize() } : g === 'tambour' ? { paume: new Vector3(0, -1, 0) } : {});
   }
   /** Bras du coureur : boire, saluer, taper dans les mains tendues. */
@@ -359,7 +365,7 @@ export class Monde {
       libre[c] = false; const x = c === 'l' ? 1 : -1;
       if (ou === 'bouche') { mange = true; this.tenu[c] = null; libre.l = libre.r = false; h.consommer(c, objet ?? 'gourde', e.tMain ?? T, e.dMain ?? 4, q => this.son(q === 'levres' ? e.bruit ?? 'gel' : q)); continue; }
       if (this.tenu[c] !== (objet ?? null)) h.tenir(c, (this.tenu[c] = objet ?? null));
-      if (ou === 'haut') h.tendre(c, new Vector3((0.36 + 0.13 * Math.sin(T * 7)) * x, 1.86, 0.2), { paume: new Vector3(-0.15 * x + 0.25 * Math.sin(T * 7) * x, 0.05, 1).normalize() }); else if (ou === 'pouce') h.tendre(c, new Vector3(0.2 * x, 1.32, 0.46), { axe: new Vector3(0, 1, 0), poing: 1.25 }); else h.tendre(c, new Vector3(...ou));
+      if (ou === 'haut') h.tendre(c, new Vector3((0.36 + 0.13 * Math.sin(T * 7)) * x, 1.86, 0.2), { paume: new Vector3(-0.15 * x + 0.25 * Math.sin(T * 7) * x, 0.05, 1).normalize() }); else if (ou === 'pouce') h.tendre(c, new Vector3(0.2 * x, 1.32, 0.46), { axe: new Vector3(0, 1, 0), poing: 1.25 }); else if (ou === 'serrer') h.tendre(c, new Vector3(...SERRER[c]), { paume: new Vector3(0, 0, -1) }); else h.tendre(c, new Vector3(...ou));
     }
     if (!mange) h.finirRepas();
     if (e.tape) {
@@ -368,6 +374,7 @@ export class Monde {
     }
     for (const c of ['l', 'r'] as const) if (libre[c]) { h.tendre(c, null); if (this.tenu[c]) h.tenir(c, (this.tenu[c] = null)); }
   }
+  private leve = 0;
   private filmer(e: Etat, h: { x: number; z: number; cap: number }, sol: number, d: number, fige: boolean) {
     const p = this.parcours, a = e.allure, vit = e.statique ? 0 : a.vitesse, rec = 4.1 + 0.22 * vit, de = this.ecart * (0.5 + 0.42 * doux(1, 2.6, Math.abs(this.ecart))), b = p.point(e.s - rec, -0.5 + de), v = p.point(e.s + 5.5, 0.1 + de * doux(1, 2.6, Math.abs(this.ecart))), lisse = (r: number) => (this.neuf ? 1 : 1 - Math.exp(-r * d));
     // Vue de base : derrière lui, dans la trace du sentier. Tout est exprimé autour du coureur, puis tourné selon la souris.
@@ -381,7 +388,7 @@ export class Monde {
     let mini = -1e9; for (const [q, w] of [[0, 1], [0.3, 0.75], [0.6, 0.45]]) { const x = pos.x + (this.pivot.x - pos.x) * q, z = pos.z + (this.pivot.z - pos.z) * q, g = p.poser(x, z) + 0.75 * w; mini = Math.max(mini, q ? this.pivot.y + (g - this.pivot.y) / (1 - q) : g); }
     const manque = Math.max(0, mini - pos.y); this.haut = manque > this.haut || this.neuve ? manque : this.haut + (manque - this.haut) * (1 - Math.exp(-3 * d)); pos.y += this.haut;
     // Respiration de l'image : à peine perceptible, calée sur la foulée.
-    const T = airs.uTemps.value, f = this.heros.foulee.phase * Math.PI * 2, r = e.statique ? 0 : a.course * 0.008, proche = doux(0.1, 0.9, Math.max(Math.abs(V.p), Math.abs(Math.sin(A / 2)) * 0.6)), cible = t(this.vise).multiplyScalar(1 - 0.75 * proche).add(this.pivot); this.mire = vers(this.mire, e.vers ? 1 : 0, 2.2, d); if (e.vers) { const w = p.point(...e.vers), l = Math.min(1, 2.2 / (Math.hypot(w.x - h.x, w.z - h.z) || 1)) * 0.42; this.duo.set((w.x - h.x) * l, -0.22, (w.z - h.z) * l); } cible.lerp(this.duo.clone().add(this.pivot), this.mire * lib);
+    const T = airs.uTemps.value, f = this.heros.foulee.phase * Math.PI * 2, r = e.statique ? 0 : a.course * 0.008, proche = doux(0.1, 0.9, Math.max(Math.abs(V.p), Math.abs(Math.sin(A / 2)) * 0.6)), cible = t(this.vise).multiplyScalar(1 - 0.75 * proche).add(this.pivot); this.mire = vers(this.mire, e.vers ? 1 : 0, 2.2, d); if (e.vers) { const w = p.point(...e.vers), l = Math.min(1, 2.2 / (Math.hypot(w.x - h.x, w.z - h.z) || 1)) * 0.42; this.duo.set((w.x - h.x) * l, -0.22 + (this.leve = vers(this.leve, e.leve ?? 0, 2.2, d)), (w.z - h.z) * l); } cible.lerp(this.duo.clone().add(this.pivot), this.mire * lib);
     this.decal += (this.marge * 0.42 - this.decal) * (1 - Math.exp(-3 * d)); if (this.decal > 0.002) { const W = this.rendu.domElement.width, H = this.rendu.domElement.height; this.camera.setViewOffset(W, H, 0, this.decal * H, W, H); } else if (this.camera.view?.enabled) this.camera.clearViewOffset();
     this.camera.position.set(pos.x + 0.02 * Math.sin(T * 0.7), pos.y + r * Math.sin(f * 2), pos.z + 0.02 * Math.cos(T * 0.53)); this.camera.lookAt(cible); airs.uCible.value.copy(this.heros.foulee.racine.position).setY(this.heros.foulee.racine.position.y + 1.05).sub(this.camera.position); if (this.secousse > 0) { const q = Math.min(1, this.secousse) * 0.011; this.camera.rotation.x += q * (Math.sin(T * 61) + Math.sin(T * 37)); this.camera.rotation.z += q * 0.7 * Math.sin(T * 53); this.camera.position.y += q * 1.4 * Math.sin(T * 47); }
   }

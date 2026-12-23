@@ -66,6 +66,8 @@ r('fin.ines.rate','ines',"Viens là. Hé… c’est rien. T’as été jusqu’a
 r('fin.tel','ines',"Tiens, c’est Noé. Il est au bout du fil depuis dix minutes.","Elle tend le téléphone, elle sourit")
 r('fin.noe','noé',"Dis rien, j’ai tout entendu. Le speaker, les gens, tout… T’as fini. Bon sang, t’as fini.","Au téléphone, il se retient de pleurer, fier")
 r('fin.noe.rate','noé',"J’ai entendu, pour la barrière… C’est pas grave. Tu y retournes, et on la reprépare ensemble.","Au téléphone, calme, il rassure, sincère")
+r('fin.moi.H','moiH',"On l’a fait… Tu m’entends ? On l’a fait.","À Noé, au téléphone, à bout de souffle, il rit et sa voix se casse")
+r('fin.moi.F','moiF',"On l’a fait… Tu m’entends ? On l’a fait.","À Noé, au téléphone, à bout de souffle, elle rit et sa voix se casse")
 # --- Au bord du chemin
 r('public.1','publicH',"Allez, allez, allez ! T’es bien, là, t’es bien !","Encouragements criés, sincères")
 r('public.2','publicF',"Ouais ! Lâche rien ! Relance, relance !","Encouragements criés, très énergique")
