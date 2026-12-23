@@ -144,162 +144,362 @@
   "voix": "béné",
   "texte": "Houlà, non, non… Tu t’assois, tu te relèves plus, hein ! Bon. Deux minutes."
  },
- "moi.doux.H": {
+ "moi.doux.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Tranquille… On déroule, on se crame pas."
  },
- "moi.doux.F": {
+ "moi.doux.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Tranquille… On déroule, on se crame pas."
  },
- "moi.moyen.H": {
+ "moi.doux.f2.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Là, je pourrais tenir des heures, moi."
+ },
+ "moi.doux.f2.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Là, je pourrais tenir des heures, moi."
+ },
+ "moi.doux.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Doucement… doucement. Souffle un peu."
+ },
+ "moi.doux.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Doucement… doucement. Souffle un peu."
+ },
+ "moi.doux.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Un pas… encore un pas…"
+ },
+ "moi.doux.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Un pas… encore un pas…"
+ },
+ "moi.moyen.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Voilà. Ça, c’est mon rythme."
  },
- "moi.moyen.F": {
+ "moi.moyen.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Voilà. Ça, c’est mon rythme."
  },
- "moi.fort.H": {
+ "moi.moyen.f2.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, ça roule, là. Ça roule bien."
+ },
+ "moi.moyen.f2.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, ça roule, là. Ça roule bien."
+ },
+ "moi.moyen.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ça tient… Allez… ça tient."
+ },
+ "moi.moyen.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ça tient… Allez… ça tient."
+ },
+ "moi.moyen.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Avance. Avance… c’est tout."
+ },
+ "moi.moyen.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Avance. Avance… c’est tout."
+ },
+ "moi.fort.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Allez, là, on envoie !"
  },
- "moi.fort.F": {
+ "moi.fort.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Allez, là, on envoie !"
  },
- "moi.montee.H": {
+ "moi.fort.p.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Petits pas… Petits pas… Regarde pas en haut."
+  "texte": "Allez… Allez ! Lâche rien !"
  },
- "moi.montee.F": {
+ "moi.fort.p.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Petits pas… Petits pas… Regarde pas en haut."
+  "texte": "Allez… Allez ! Lâche rien !"
  },
- "moi.descente.H": {
+ "moi.fort.b.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Souple… Souple… Regarde loin."
+  "texte": "Encore un peu… Allez… encore un peu…"
  },
- "moi.descente.F": {
+ "moi.fort.b.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Souple… Souple… Regarde loin."
+  "texte": "Encore un peu… Allez… encore un peu…"
  },
- "moi.creux.H": {
+ "moi.montee.f.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Oh là… Non, là, j’ai plus de jus. Plus rien."
+  "texte": "Petits pas… et on regarde pas en haut."
  },
- "moi.creux.F": {
+ "moi.montee.f.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Oh là… Non, là, j’ai plus de jus. Plus rien."
+  "texte": "Petits pas… et on regarde pas en haut."
  },
- "moi.creux2.H": {
+ "moi.montee.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Pff… Petits pas… petits pas…"
+ },
+ "moi.montee.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Pff… Petits pas… petits pas…"
+ },
+ "moi.montee.p2.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh, elle est raide… elle est raide, celle-là."
+ },
+ "moi.montee.p2.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh, elle est raide… elle est raide, celle-là."
+ },
+ "moi.montee.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Mais ça finit jamais… Ça finit jamais, cette montée…"
+ },
+ "moi.montee.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Mais ça finit jamais… Ça finit jamais, cette montée…"
+ },
+ "moi.descente.f.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ouh, ça descend ! Souple, souple…"
+ },
+ "moi.descente.f.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ouh, ça descend ! Souple, souple…"
+ },
+ "moi.descente.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Les pieds… Regarde tes pieds…"
+ },
+ "moi.descente.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Les pieds… Regarde tes pieds…"
+ },
+ "moi.descente.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Oh, mes cuisses… Doucement… doucement…"
+ },
+ "moi.descente.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Oh, mes cuisses… Doucement… doucement…"
+ },
+ "moi.creux.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Non… Non, là… j’ai plus rien. Plus rien du tout."
+ },
+ "moi.creux.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Non… Non, là… j’ai plus rien. Plus rien du tout."
+ },
+ "moi.creux2.b.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Mais qu’est-ce que je fous là, moi…"
  },
- "moi.creux2.F": {
+ "moi.creux2.b.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Mais qu’est-ce que je fous là, moi…"
  },
- "moi.remonte.H": {
+ "moi.remonte.p.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Ah… Ça revient, ça. Ouais, ça revient !"
+  "texte": "Attends… Ça revient, ça. Mais ouais… ça revient !"
  },
- "moi.remonte.F": {
+ "moi.remonte.p.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Ah… Ça revient, ça. Ouais, ça revient !"
+  "texte": "Attends… Ça revient, ça. Mais ouais… ça revient !"
  },
- "moi.fin.H": {
+ "moi.fin.f.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "L’arche… C’est l’arche ! Allez, allez, allez !"
+  "texte": "L’arche… C’est l’arche ! Allez !"
  },
- "moi.fin.F": {
+ "moi.fin.f.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "L’arche… C’est l’arche ! Allez, allez, allez !"
+  "texte": "L’arche… C’est l’arche ! Allez !"
  },
- "moi.bien.H": {
+ "moi.fin.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "C’est l’arche… Oh, c’est l’arche ! Allez, allez, allez !"
+ },
+ "moi.fin.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "C’est l’arche… Oh, c’est l’arche ! Allez, allez, allez !"
+ },
+ "moi.fin.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Elle est là… Elle est là, l’arche… Oh là là…"
+ },
+ "moi.fin.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Elle est là… Elle est là, l’arche… Oh là là…"
+ },
+ "moi.bien.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Oh, j’ai des bonnes jambes, aujourd’hui."
  },
- "moi.bien.F": {
+ "moi.bien.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Oh, j’ai des bonnes jambes, aujourd’hui."
  },
- "moi.mal.H": {
+ "moi.bien.f2.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Aïe, aïe, aïe… les quadris…"
+  "texte": "Franchement… qu’est-ce qu’on est bien, là."
  },
- "moi.mal.F": {
+ "moi.bien.f2.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Aïe, aïe, aïe… les quadris…"
+  "texte": "Franchement… qu’est-ce qu’on est bien, là."
  },
- "moi.manger.H": {
+ "moi.mal.p.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Allez, un petit truc avant d’avoir faim."
+  "texte": "Aïe… Oh, les cuisses… Aïe, aïe, aïe…"
  },
- "moi.manger.F": {
+ "moi.mal.p.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Allez, un petit truc avant d’avoir faim."
+  "texte": "Aïe… Oh, les cuisses… Aïe, aïe, aïe…"
  },
- "moi.merci.H": {
+ "moi.mal.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "J’ai mal partout… Partout, partout…"
+ },
+ "moi.mal.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "J’ai mal partout… Partout, partout…"
+ },
+ "moi.manger.f.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Allez, un petit truc, avant d’avoir faim."
+ },
+ "moi.manger.f.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Allez, un petit truc, avant d’avoir faim."
+ },
+ "moi.manger.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Faut manger… Même si ça passe pas… faut manger."
+ },
+ "moi.manger.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Faut manger… Même si ça passe pas… faut manger."
+ },
+ "moi.merci.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Merci ! Merci beaucoup !"
  },
- "moi.merci.F": {
+ "moi.merci.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Merci ! Merci beaucoup !"
  },
- "moi.chute.H": {
+ "moi.merci.p.H": {
   "qui": "Toi",
   "voix": "moiH",
-  "texte": "Ouh la vache ! … Ça va, ça va. Rien de cassé."
+  "texte": "Merci… Oh, merci… vous êtes gentils."
  },
- "moi.chute.F": {
+ "moi.merci.p.F": {
   "qui": "Toi",
   "voix": "moiF",
-  "texte": "Ouh la vache ! … Ça va, ça va. Rien de cassé."
+  "texte": "Merci… Oh, merci… vous êtes gentils."
  },
- "moi.soif.H": {
+ "moi.chute.p.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "Ah ! … Oh, la vache… Ça va… Ça va, rien de cassé."
+ },
+ "moi.chute.p.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "Ah ! … Oh, la vache… Ça va… Ça va, rien de cassé."
+ },
+ "moi.soif.f.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Faut que je boive, là. J’ai la bouche en carton."
  },
- "moi.soif.F": {
+ "moi.soif.f.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Faut que je boive, là. J’ai la bouche en carton."
  },
- "moi.ouf.H": {
+ "moi.soif.b.H": {
+  "qui": "Toi",
+  "voix": "moiH",
+  "texte": "De l’eau… Il me faut de l’eau…"
+ },
+ "moi.soif.b.F": {
+  "qui": "Toi",
+  "voix": "moiF",
+  "texte": "De l’eau… Il me faut de l’eau…"
+ },
+ "moi.ouf.p.H": {
   "qui": "Toi",
   "voix": "moiH",
   "texte": "Ouf… Bon. C’est derrière."
  },
- "moi.ouf.F": {
+ "moi.ouf.p.F": {
   "qui": "Toi",
   "voix": "moiF",
   "texte": "Ouf… Bon. C’est derrière."

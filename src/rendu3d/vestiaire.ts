@@ -13,6 +13,8 @@ const LUMIERES: Record<string, { soleil: [number, number, number]; teinte: strin
   melezes: { soleil: [-3.2, 4.2, 3.4], teinte: '#ffdcae', force: 4.4, ciel: '#bcd2ea', sol: '#7a7a4a', doux: 2.1, exposition: 0.95 },
   calanques: { soleil: [-3, 5, 3], teinte: '#fff0d2', force: 4.6, ciel: '#bfdcf4', sol: '#b0a386', doux: 2.2, exposition: 0.92 },
   volcan: { soleil: [3.4, 3.2, 3], teinte: '#ffd3a8', force: 4.2, ciel: '#cfc6dc', sol: '#6a4a40', doux: 1.9, exposition: 0.95 },
+  bureau: { soleil: [-3, 4.4, 3.2], teinte: '#ffe6c0', force: 4, ciel: '#c4d6ea', sol: '#7a7a52', doux: 2.1, exposition: 0.95 },
+  soiree: { soleil: [-1.2, 2.2, 4.2], teinte: '#ffc58a', force: 3.1, ciel: '#8ba4d4', sol: '#4b5444', doux: 1.9, exposition: 0.98 },
   blanche: { soleil: [3, 2.8, 3.2], teinte: '#ffd2b4', force: 3.6, ciel: '#c9cdee', sol: '#cfd0e2', doux: 2.6, exposition: 0.92 },
 };
 /** Ce que la caméra regarde : hauteur visée, distance, place à l'écran (0 à gauche, 1 à droite), angle du coureur. */
@@ -38,6 +40,8 @@ export class Vestiaire {
   /** Le joueur fait tourner son coureur à la souris. */
   tourner(dx: number) { this.tourneBut += dx * 0.011; this.repos = 5; }
   regarder(x: number) { this.regardBut = Math.max(-0.7, Math.min(0.7, x)); }
+  /** En tenue de ville, c'est quelqu'un qui nous parle : il nous regarde, pas la souris. */ private civil = false;
+  /** Bouche ouverte de 0 à 1, pour celui qui parle. */ bouche: () => number = () => 0;
   jouer(nom: Geste | 'joie' | 'court', duree = 2.2) { this.geste = { nom, reste: duree }; this.c?.refaire(); this.repos = 5 + Math.random() * 4; }
   async habiller(look: Allures, eq: Equipement | null) {
     const cle = JSON.stringify(look), ce = JSON.stringify(eq); if (cle === this.look && ce === this.eq) return; const n = ++this.demande, g = look.femme ? 'female' : 'male';
@@ -45,19 +49,19 @@ export class Vestiaire {
       const tl = new TextureLoader(), noms = [...COMMUNES, ...CORPS[look.femme ? 'femme' : 'homme'], `cheveux_${look.coiffure}`];
       // Le modèle contient toutes les coiffures : une image absente ne sert qu'aux coiffures cachées.
       await Promise.all([chargerMouvements(), ...noms.filter(k => !this.t[k]).map(async k => { this.t[k] = repeter(await tl.loadAsync(`./3d/${k}.webp`), k !== 'chaussure', 8); }), this.modeles[g] ? null : new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`./3d/${g}.glb`).then(m => { this.modeles[g] = m.scene; })]);
-      if (this.clos || n !== this.demande) return; const vieux = this.c, c = new Coureur(this.modeles[g], this.t, look); c.pres.value = 0.01; this.scene.add(c.racine); c.debout(0.016, 0, 0); this.c = c; this.look = cle; this.eq = ''; if (vieux) this.scene.remove(vieux.racine); else c.fondu.value = 0;
+      if (this.clos || n !== this.demande) return; const vieux = this.c, c = new Coureur(this.modeles[g], this.t, look); c.pres.value = 0.01; this.scene.add(c.racine); c.debout(0.016, 0, 0); this.c = c; this.look = cle; this.eq = ''; this.civil = !!look.pantalon; if (vieux) this.scene.remove(vieux.racine); else c.fondu.value = 0;
     }
-    if (ce !== this.eq && this.c) { this.eq = ce; this.c.equiper(eq ?? { eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: !!look.gilet }); }
+    if (ce !== this.eq && this.c) { this.eq = ce; if (!look.pantalon) this.c.equiper(eq ?? { dossard: look.dossard, eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: !!look.gilet }); }
     if (!this.pret) { this.pret = true; this.surPret(); }
   }
   private boucle = (t: number) => {
     if (this.clos) return; this.image = requestAnimationFrame(this.boucle); if (document.hidden || !this.c) { this.avant = t; return; }
     const d = Math.min(0.05, (t - this.avant) / 1000); this.avant = t; const c = this.c, B = VUES[this.but], v = this.v, k = 1 - Math.exp(-3.6 * d); v.y += (B.y - v.y) * k; v.dist += (B.dist - v.dist) * k; v.ou += (B.ou - v.ou) * k; v.tour += (B.tour - v.tour) * k; this.tourne += (this.tourneBut - this.tourne) * (1 - Math.exp(-7 * d)); this.regard += (this.regardBut - this.regard) * (1 - Math.exp(-3 * d));
-    c.fondu.value = Math.min(1, c.fondu.value + d * 2.2); airs.uTemps.value += d; airs.uBrume.value = 0; airs.uBas.value = -9999; airs.uCible.value.set(0, 0, 0); airs.uPluie.value = 0;
+    c.fondu.value = Math.min(1, c.fondu.value + d * 2.2); c.parler(this.bouche()); airs.uTemps.value += d; airs.uBrume.value = 0; airs.uBas.value = -9999; airs.uCible.value.set(0, 0, 0); airs.uPluie.value = 0;
     // Il ne reste jamais figé : de temps en temps, un petit geste.
     if ((this.repos -= d) < 0 && !this.geste) { const l: (Geste | 'joie')[] = this.but === 'visage' || this.but === 'buste' || this.but === 'dos' ? ['hanches'] : ['hanches', 'scruter', 'etirer', 'lacet']; this.jouer(l[Math.floor(Math.random() * (this.but === 'pieds' ? 2 : l.length))], 3.2); }
     const g = this.geste; if (g && (g.reste -= d) < 0) this.geste = null;
-    if (!g) c.debout(d, 0, this.regard); else if (g.nom === 'joie') c.debout(d, 1, 0); else if (g.nom === 'court') c.avancer(d, { course: 1, vitesse: 3.1, pente: 0, fatigue: 0, mains: 0 }); else c.gester(g.nom, d);
+    if (!g) c.debout(d, 0, this.civil ? this.regard * 0.2 : this.regard); else if (g.nom === 'joie') c.debout(d, 1, 0); else if (g.nom === 'court') c.avancer(d, { course: 1, vitesse: 3.1, pente: 0, fatigue: 0, mains: 0 }); else c.gester(g.nom, d);
     // L'œil est à 1,45 m, comme dans l'image du fond. Il s'approche ; le fond grossit d'autant (voir --zoom).
     const demi = Math.tan((17 * Math.PI) / 180) * v.dist, x = (v.ou - 0.5) * 2 * demi * this.camera.aspect, oeil = v.dist > 3.4 ? 1.45 : 1.45 + (v.y + 0.12 - 1.45) * Math.min(1, (3.4 - v.dist) / 1.2), S = this.soleil.userData.p as [number, number, number];
     c.placer(0, 0, 0, v.tour + this.tourne); this.camera.position.set(-x, oeil, v.dist); this.camera.lookAt(-x, v.y, 0);

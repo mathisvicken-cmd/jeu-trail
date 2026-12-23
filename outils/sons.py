@@ -67,5 +67,6 @@ def court(o):
 def long(o): n, (s, d, db, f) = o; x = regulier(s, d); x = grave(x, f) if f else x; ecrire('fond-' + n, niveau(x, db), '72k'); T['fond-' + n] = [0, round(len(x) / F, 2)]
 with ThreadPoolExecutor(4) as E:
     for f, t in ((pas, PAS), (court, COURTS), (long, LONGS)): list(E.map(f, t.items()))
+T['sifflote'] = [2, 5.2]  # fabriqué à part, par outils/sifflote.py
 T = dict(sorted(T.items()))
 open(os.path.join(RACINE, 'src/affichage/sonsTable.ts'), 'w').write('/** Écrit par outils/sons.py. Chaque son : nombre de variantes (0 : ambiance en boucle), durée d’une case en secondes. */\nexport const SONS: Record<string, [number, number]> = ' + json.dumps(T, ensure_ascii=False) + ';\n')

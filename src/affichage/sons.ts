@@ -59,7 +59,7 @@ const fonds = new Map<string, Fond>(); const FONDU = 2.5;
 export function ambiance(v: Record<string, number>, vite = 1.2): void {
   if (!ctx) return; const t = ctx.currentTime;
   for (const [n, x] of Object.entries(v)) if (x > 0.012 && !fonds.has(n) && SONS[`fond-${n}`]) { const g = ctx.createGain(); g.gain.value = 0; g.connect(monde); fonds.set(n, { g, but: 0, suite: 0, sources: [] }); void tampon(`fond-${n}`); }
-  for (const [n, f] of fonds) { const x = v[n] ?? 0; if (Math.abs(x - f.but) > 0.008 || (x === 0 && f.but)) { f.but = x; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(x, t, vite); } }
+  for (const [n, f] of fonds) { const x = v[n] ?? 0; if (Math.abs(x - f.but) > 0.008 || (x === 0 && f.but)) { f.but = x; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(x, t, n.startsWith('essouffle') ? (x < 0.02 ? 0.09 : 0.35) : vite); } }
 }
 let coeur = 0;
 function battre() {

@@ -16,9 +16,11 @@ function image(p: string, miroir: boolean) {
 }
 export function montrer(t: Tableau | null): void {
   voulu = t; boite.classList.toggle('cache', !t); if (!t) { fermer(); return; } image(t.pays, !!t.miroir); boite.dataset.vue = t.vue; if (rate || reglages.q === 'sans' || !t.look) { if (canvas) canvas.classList.remove('la'); return; }
-  if (!v) { charge ??= import('../rendu3d/vestiaire').then(({ Vestiaire }) => { charge = null; if (!voulu || v) return; canvas = document.createElement('canvas'); canvas.className = 'heros'; plan.append(canvas); const c = canvas; v = new Vestiaire(c, () => c.classList.add('la')); appliquer(); }).catch(e => { console.error(e); rate = true; charge = null; }); return; }
+  if (!v) { charge ??= import('../rendu3d/vestiaire').then(({ Vestiaire }) => { charge = null; if (!voulu || v) return; canvas = document.createElement('canvas'); canvas.className = 'heros'; plan.append(canvas); const c = canvas; v = new Vestiaire(c, () => c.classList.add('la')); v.bouche = () => levres(); appliquer(); }).catch(e => { console.error(e); rate = true; charge = null; }); return; }
   appliquer();
 }
 function appliquer() { const t = voulu; if (!t || !v || !t.look) return; canvas?.classList.toggle('la', v.pret); v.eclairer(t.pays, !!t.miroir); v.cadrer(t.vue); plan.style.setProperty('--zoom', v.zoom.toFixed(3)); void v.habiller(t.look, t.eq ?? null).catch(e => { console.error(e); rate = true; canvas?.classList.remove('la'); }); }
 function fermer() { v?.fermer(); v = null; canvas?.remove(); canvas = null; }
+/** Fait remuer les lèvres de celui qu'on voit. */
+let levres: () => number = () => 0; export const parlant = (f: () => number): void => { levres = f; };
 export const gestuelle = (nom: Parameters<Vestiaire['jouer']>[0], duree?: number): void => v?.jouer(nom, duree);

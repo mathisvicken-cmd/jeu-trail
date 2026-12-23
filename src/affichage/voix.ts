@@ -28,15 +28,21 @@ export function compter(): number { const id = auHasard('parti'); return TOP[id]
 
 /** L'échange qui suit une réponse : la première phrase, puis `.b`, puis `.c`. Quand c'est le coureur qui parle, l'identifiant finit par `.H` ou `.F`. */
 export function echangeDe(base: string, femme: boolean): string[] { const S = femme ? '.F' : '.H', un = (k: string) => (REPLIQUES[k] ? k : REPLIQUES[k + S] ? k + S : ''); return ['', '.b', '.c'].map(x => un(base + x)).filter(Boolean); }
+/** Vrai pendant que le coureur parle : on ne halète pas en même temps qu'on parle. */
+export const jeParle = (): boolean => !!parole && deSoi(parole.id);
 const deSoi = (id: string) => REPLIQUES[id]?.qui === 'Toi';
 
 /** Qui parle, et quand, pendant une course. */
 export class Dialogues {
   private cle = ''; private lus: number; private files: { id: string; dans: number; priorite: number }[] = []; private repit = 13; private chutes: number; private creux = false; private dits = new Set<string>(); private depart = 0; private lieu = '';
   /** Phrases de l'échange en cours, dans l'ordre. */ private suite: string[] = []; private lance = false; private silence = 0; private attente = 0; private enCours = false;
+  /** Personne ne bavarde entre deux rencontres : les scènes écrites d'avance. */ seul = false;
   constructor(private D: Direct, private m: MoteurCourse) { this.lus = m.journal.length; this.chutes = m.etat.chutes; if (m.etat.d > 0) this.dits.add('depart'); D.echange = () => this.suite.length > 0 || this.enCours; }
   private get genre() { return this.m.e.coureur.femme ? 'F' : 'H'; }
-  private moi(k: string) { return `moi.${k}.${this.genre}`; }
+  /** Dans quel état il parle : frais, à la peine, ou à bout. L'effort du moment, la pente et ce qu'il lui reste décident. */
+  private etatVoix(): 'f' | 'p' | 'b' { const e = this.m.etat, s = this.m.e.course.sections[e.section], pe = s ? s.denivele / s.longueur : 0, fatigue = 1 - e.reserve, dur = e.part + Math.max(0, pe) * 0.7 + fatigue * 0.16; return e.creux || e.reserve < 0.2 ? 'b' : dur > 0.93 || e.reserve < 0.38 ? 'p' : 'f'; }
+  /** Une chose qu'il se dit, avec la voix de son état ; s'il n'a rien à dire dans cet état, la voix la plus proche. */
+  private moi(k: string) { const g = `.${this.genre}`, l = Object.keys(REPLIQUES).filter(x => x.startsWith(`moi.${k}.`) && x.endsWith(g)), e = this.etatVoix(), de = (c: string) => l.filter(x => x.split('.')[2][0] === c); for (const c of { f: 'fpb', p: 'pfb', b: 'bpf' }[e]) { const q = de(c), n = q.filter(x => !this.dits.has(x)), m = n.length ? n : q; if (m.length) return m[Math.floor(Math.random() * m.length)]; } return ''; }
   private file(id: string, dans: number, priorite = 1) { if (REPLIQUES[id]) this.files.push({ id, dans, priorite }); }
   private unefois(k: string, f: () => void) { if (!this.dits.has(k)) { this.dits.add(k); f(); } }
   /** Volume et côté de la voix, d'après la place de la personne dans l'image. */
@@ -46,7 +52,8 @@ export class Dialogues {
     const L = this.levres, id = parole?.id ?? ''; if (id !== L.id) { L.c?.parler(0); L.id = id; L.v = 0; L.c = !id ? null : deSoi(id) ? this.D.monde.heros : id === this.bavard?.id ? this.bavard.c : id.startsWith('ev.') ? this.D.monde.plateaux[this.lieu]?.bouche(id) ?? null : null; }
     if (!L.c) return; const b = ouverture() * 0.72; L.v += (b - L.v) * (1 - Math.exp(-(b > L.v ? 34 : 20) * dt)); L.c.parler(L.v);
   }
-  private repliquer(l: string[], prefixe: string) { this.suite = reglages.voix && audible() ? l : []; this.lance = false; this.silence = 0; this.attente = 0; this.lieu = prefixe; apprendre(...this.suite); }
+  /** Un échange à dire maintenant, par les gens de cette rencontre. */
+  repliquer(l: string[], prefixe: string) { this.suite = reglages.voix && audible() ? l : []; this.lance = false; this.silence = 0; this.attente = 0; this.lieu = prefixe; apprendre(...this.suite); }
   /** Chacun son tour, avec le petit silence de quelqu'un qui réfléchit. */
   private converser(dt: number) {
     if (!this.suite.length || this.enCours) return; if (!this.lance) { this.attente += dt; if (!this.D.dit && this.D.enAction && this.attente < 25) return; this.lance = true; }
@@ -75,7 +82,7 @@ export class Dialogues {
     if (e.chutes > this.chutes) { this.chutes = e.chutes; this.file(this.moi('chute'), 0.9); }
     for (const f of [...this.files]) if ((f.dans -= dt) <= 0) { if ((!this.enCours && dire(f.id, { priorite: f.priorite, ...this.oreille(f.id) })) || f.dans < -3) this.files.splice(this.files.indexOf(f), 1); }
     if (D.arrive) { this.unefois('arrivee', () => this.file(e.t >= m.e.course.qualification ? 'arrivee.rate' : e.t < m.e.course.qualification * 0.93 ? 'arrivee.record' : auHasard('arrivee'), 1.3, 2)); return; }
-    if (q || m.demande || D.enVol || D.enAction || this.files.length || D.echange?.()) return; const reste = total - D.d;
+    if (this.seul || q || m.demande || D.enVol || D.enAction || this.files.length || D.echange?.()) return; const reste = total - D.d;
     if (reste < 190) this.unefois('fin', () => this.file(this.moi('fin'), 0.2)); if (reste < 105) this.unefois('dernier', () => this.file('dernier', 0.2, 2)); if (reste < 260) return;
     if (this.creux && !e.creux) this.unefois('remonte', () => this.file(this.moi('remonte'), 1.5));
     // Entre deux rencontres : le public près des villages, les autres coureurs ailleurs, et soi-même. Personne ne bavarde juste avant qu'on vous interpelle.
@@ -83,7 +90,7 @@ export class Dialogues {
     if (pres) { const b = D.monde.badaud(); if (!b) { this.repit = 2; return; } const x = auHasard('public', (r, k) => r.voix === b.qui && !this.dits.has(k)), o = D.monde.voixDe(b.x, b.z); if (dire(x, { priorite: 0, volume: Math.max(0.55, o.v), place: o.place })) { this.bavard = { id: x, c: b.c }; this.dits.add(x); } else this.repit = 2; return; }
     if (voisin && Math.random() < 0.55) { const x = auHasard('peloton', (r, k) => r.qui.startsWith('Une') === voisin.femme && !this.dits.has(k)); if (dire(x, { priorite: 0, volume: voisin.v, place: voisin.place })) { this.bavard = { id: x, c: voisin.c }; this.dits.add(x); } return; }
     const s = m.e.course.sections[e.section], pe = s.denivele / s.longueur, ef = m.decisions[`effort:${e.section}`];
-    const mot = this.moi(e.perteEau > 1.9 && Math.random() < 0.5 ? 'soif' : e.reserve < 0.3 ? 'mal' : Math.random() < 0.3 && e.reserve > 0.6 ? 'bien' : pe > 0.07 ? 'montee' : pe < -0.06 ? 'descente' : ef === 'facile' ? 'doux' : 'moyen'); if (this.dits.has(mot)) { this.repit = 5; return; } if (dire(mot, { priorite: 0, volume: 0.75 })) this.dits.add(mot);
+    const mot = this.moi(e.perteEau > 1.9 && Math.random() < 0.5 ? 'soif' : e.reserve < 0.34 ? 'mal' : Math.random() < 0.3 && e.reserve > 0.6 ? 'bien' : pe > 0.07 ? 'montee' : pe < -0.06 ? 'descente' : ef === 'facile' ? 'doux' : ef === 'dur' || ef === 'bloc' ? 'fort' : 'moyen'); if (this.dits.has(mot)) { this.repit = 5; return; } if (dire(mot, { priorite: 0, volume: 0.75 })) this.dits.add(mot);
   }
   /** Ce qu'on se dit en repartant d'une étape. */
   etape(effort: string, mange: boolean): void { const mot = this.moi(({ facile: 'doux', dur: 'fort', bloc: 'fort' } as Record<string, string>)[effort] ?? 'moyen'); if (this.m.etat.d > 0 && !mange && !this.dits.has(mot) && Math.random() < 0.6) { this.dits.add(mot); this.file(mot, 0.9, 1); } }

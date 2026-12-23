@@ -18,7 +18,7 @@ const suite = (l: [number, Posture][]) => (u: number): Posture => { let i = 0; w
 const ASSIS: Cle = { y: 0.5, z: -0.04, incl: -0.08, dos: 0.2, tete: 0.12, pg: [0.15, 0, 0.4, 0], pd: [-0.14, 0, 0.44, 0], mg: [0.17, 0.62, 0.34], md: [-0.16, 0.62, 0.36] };
 const osc = (t: number, f: number, a: number) => Math.sin(t * f) * a;
 
-export type Geste = 'debout' | 'lacet' | 'caillou' | 'aider' | 'assis' | 'terre' | 'etirer' | 'ramper' | 'sauter' | 'franchir' | 'chuter' | 'veste' | 'plaquer' | 'hanches' | 'scruter' | 'caresser' | 'bras' | 'glisser' | 'boule' | 'danse' | 'souffler' | 'arroser' | 'tremper' | 'grelotte' | 'boite' | 'bond' | 'patin' | 'accroupi' | 'frisson' | 'luge';
+export type Geste = 'debout' | 'lacet' | 'caillou' | 'aider' | 'assis' | 'terre' | 'etirer' | 'ramper' | 'sauter' | 'franchir' | 'chuter' | 'veste' | 'plaquer' | 'hanches' | 'scruter' | 'caresser' | 'bras' | 'glisser' | 'boule' | 'danse' | 'souffler' | 'arroser' | 'tremper' | 'grelotte' | 'boite' | 'bond' | 'patin' | 'accroupi' | 'frisson' | 'luge' | 'joie';
 /** Durée naturelle des gestes qui ont une fin, en secondes. */
 export const DUREES: Partial<Record<Geste, number>> = { sauter: 0.62, franchir: 1.15, chuter: 3.4, veste: 4.4, bond: 1.25, boule: 2.8 };
 /** Avancer autrement : courbé sous un obstacle, en boitant. */
@@ -44,7 +44,7 @@ export const JOUES: Partial<Record<Geste, Joue>> = {
   scruter: { prise: 'debout', jeu: t => ({ visiere: vite(t, 0.7), tour: osc(t, 1.1, 0.2), regard: osc(t, 1.1, 0.5) }) },
   caresser: { prise: 'caresse', entree: 1.3, jeu: t => ({ poids: lisse((t - 0.7) / 0.6), mains: p => ({ r: new Vector3(-0.05 + osc(t, 5, 0.06), 0.62, 0.58 + osc(t, 5, 0.05)).multiplyScalar(p.e) }) }) },
   bras: { prise: 'debout', jeu: () => ({ buste: 'equilibre' }) },
-  danse: { prise: 'danse' },
+  danse: { prise: 'danse' }, joie: { prise: 'joie' },
   // Mains sur les genoux, le temps de retrouver de l'air.
   souffler: { prise: 'souffler', jeu: t => ({ genoux: vite(t, 0.6), dos: osc(t, 4.6, 0.035) }) },
   // La vasque est à hauteur de cuisse, la mer aux pieds.

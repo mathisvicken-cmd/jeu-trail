@@ -2,6 +2,7 @@ import type { Direct } from '../rendu3d/direct';
 import type { MoteurCourse } from '../simulation/course';
 import { reglages } from './reglages';
 import { ambiance, charger, jouer, silence } from './sons';
+import { jeParle } from './voix';
 /** Le paysage sonore d'une course : ce qu'on foule, ce qui nous entoure, ce qui passe au loin. */
 type P = 'village' | 'foret' | 'alpage' | 'crete' | 'pierrier';
 interface Pays { sol: Record<P, string>; fond: Record<P, Record<string, number>>; loin: [string, P[], number, number][] }
@@ -38,7 +39,7 @@ export class Oreilles {
     mettre(l[i].paysage, 1 - a - b); if (a) mettre(l[i + 1].paysage, a); if (b) mettre(l[i - 1].paysage, b);
     F.vent = (F.vent ?? 0) * (0.5 + w.vent / 40) + haut * 0.7 + (l[i].exposition * Math.max(0, w.vent - 20)) / 60; if (F.crete) F.crete *= 0.5 + w.vent / 40;
     if (w.pluie) F[w.temperature < 2 ? 'neigeTombe' : 'pluie'] = 0.9; F.public = 0.9 * Math.max(1 - enfonce(30, 170, D.d), enfonce(220, 20, total - D.d)) * (1 - haut * 0.6);
-    const essouffle = !v && !question && !D.arrive && this.parti ? enfonce(0.76, 0.95, e.part) * 0.75 + (e.creux ? 0.3 : 0) : 0; F[m.e.coureur.femme ? 'essouffleF' : 'essouffle'] = essouffle; if (e.creux) { for (const n of Object.keys(F)) if (n !== 'public' && !n.startsWith('ess')) F[n] *= 0.45; F.coeur = 0.9; }
+    const essouffle = !v && !question && !D.arrive && this.parti ? enfonce(0.76, 0.95, e.part) * 0.75 + (e.creux ? 0.3 : 0) : 0; F[m.e.coureur.femme ? 'essouffleF' : 'essouffle'] = jeParle() ? 0 : essouffle; if (e.creux) { for (const n of Object.keys(F)) if (n !== 'public' && !n.startsWith('ess')) F[n] *= 0.45; F.coeur = 0.9; }
     if (question && !this.fini) for (const n of Object.keys(F)) F[n] *= 0.75; if (pause) for (const n of Object.keys(F)) F[n] *= 0.25;
     for (const n of Object.keys(F)) F[n] *= 0.8; ambiance(F, pause ? 0.4 : 0.9);
   }

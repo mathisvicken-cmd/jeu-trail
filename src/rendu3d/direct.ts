@@ -54,9 +54,9 @@ interface Cible { pos: number; deb: number }
 export class Direct {
   /** Marge avant et après un moment, en mètres : quelques secondes d'effort, donc plus court quand on marche. */
   private get marge() { const v = Math.min(5, Math.max(1, this.m.etat.vitesse || 2.5)); return { section: Math.min(15, 5 + v * 3), rencontre: Math.min(24, 12 + v * 3.5), fin: 95, apres: Math.min(30, 6 + v * 7) }; }
-  monde: Monde; s = ELAN; /** Mètres courus à l'écran, entre deux pas de la simulation. */ d = 0; t = 0; pret = false; action: Action | null = null; private cote: number | undefined; private porte = '';
+  monde: Monde; s = ELAN; /** Mètres courus à l'écran, entre deux pas de la simulation. */ d = 0; t = 0; private apres = 0; pret = false; action: Action | null = null; private cote: number | undefined; private porte = '';
   private a: Allure = { course: 0, vitesse: 0.4, pente: 0, fatigue: 0, mains: 0 }; private temps = 1; private joues = new Set<string>(); private places: number[] = []; private elan = 0; private tic = 0; private finS = 0;
-  /** Le moment en cours se termine ici. */ private jusque = 50; private vol: { t: number; duree: number; d0: number; t0: number; d1: number; t1: number } | null = null;
+  /** Le moment en cours se termine ici. */ jusque = 50; private vol: { t: number; duree: number; d0: number; t0: number; d1: number; t1: number } | null = null;
   private suivante: { s: number; f: Fenetre | null; rendre: ReturnType<typeof tranche>; promesse: Promise<void> } | null = null; private clos = false; private joue = 0; /** Secondes de course avant la prochaine gorgée. */ private soif = 9;
   constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
   async charger(avance: (p: number, q: string) => void) {
@@ -70,7 +70,7 @@ export class Direct {
   }
   /** Se replace là où en est la simulation (reprise d'une partie). */
   private placer() {
-    const e = this.m.etat; this.d = e.d; this.t = e.t; this.s = ELAN + e.d; this.jusque = e.d + this.marge.apres + 20; this.places = []; this.action = null; this.cote = undefined; this.joue = 0; this.monde.couper(e.d ? this.s : undefined); const q = this.m.demande, tout = new Set(q?.genre === 'evenement' ? [q.cle.slice(3)] : []);
+    const e = this.m.etat; this.d = e.d; this.t = e.t; this.s = ELAN + e.d; this.jusque = e.d + this.marge.apres + 20; this.places = []; this.apres = 0; this.action = null; this.cote = undefined; this.joue = 0; this.monde.couper(e.d ? this.s : undefined); const q = this.m.demande, tout = new Set(q?.genre === 'evenement' ? [q.cle.slice(3)] : []);
     if (!q) for (const r of this.m.prochaines()) if (this.ou(r) - this.s < 4) tout.add(r.id);
     for (const id of tout) if (!this.joues.has(id)) { this.joues.add(id); this.monde.jouer(id, this.s, this.s); }
   }
@@ -145,7 +145,8 @@ export class Direct {
     else { const id = d.cle.slice(3), c = EVENEMENTS[id].choix.find(x => x.id === choix), rate = !!c?.rate && m.messages.at(-1)?.texte === c.rate.effet.texte; P = this.monde.plateaux[id] ?? P; pas = ACTIONS[id]?.[choix]?.(P, rate) ?? []; }
     this.agir(pas, sR, P);
   }
-  private agir(pas: Pas[], ancre: number, plateau: Plateau) { this.cote = undefined; this.action = pas.length ? { pas, i: 0, t: 0, ancre, neuf: true, plateau, quand: moment(pas, q => this.immobile(q)), dit: false, mot: false } : null; }
+  /** Joue une suite de gestes, sans question. */
+  agir(pas: Pas[], ancre: number, plateau: Plateau) { this.cote = undefined; this.action = pas.length ? { pas, i: 0, t: 0, ancre, neuf: true, plateau, quand: moment(pas, q => this.immobile(q)), dit: false, mot: false } : null; }
   private immobile(q: Pas | undefined) { return !!q && q.a === undefined && (q.allure === 0 || (!!q.geste && !EN_MARCHE.has(q.geste) && q.allure === undefined)); }
   /** Déroule l'action en cours : vitesse, écart et geste du moment. */
   private derouler(w: number, base: number): { v: number; marche?: boolean; etat: Partial<Etat> } | null {
@@ -170,7 +171,7 @@ export class Direct {
     let etat: Partial<Etat> = {};
     if (!ligne && !e.abandon) {
       if (arrive && !this.finS) this.finS = this.s;
-      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = arrive ? null : this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? Math.max(0, 1.9 - 0.17 * (this.s - this.finS)) : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
+      const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = arrive ? null : this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? ((x: number) => (x < 0.55 ? 0 : x))(2.7 - 0.5 * (this.s - this.finS)) : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
       a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v, this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if ((act || tenu) && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
       a.fatigue = vers(a.fatigue, Math.min(1, 0.05 + 0.72 * (1 - e.reserve) ** 1.4 + (e.creux ? 0.38 : 0) + e.casse * 0.25), 0.8);
       const avant = this.s; this.s += a.vitesse * w * o.rythme; if (m.demande && !this.action) this.s = Math.min(this.s, Math.max(avant, ELAN + e.d + 3));
@@ -187,6 +188,8 @@ export class Direct {
     if (!ligne && !arrive) this.annoncer();
     this.tic += dt; if (this.tic > 1) { this.tic = 0; this.charger_(); this.places.push(m.place()); if (this.places.length > 12) this.places.shift(); this.elan = Math.max(-1, Math.min(1, (this.places[0] - this.places.at(-1)!) / 8)); }
     const debout = ligne || !!e.abandon || (arrive && a.vitesse < 0.35);
+    // Une fois la ligne passée : la joie si c'est gagné, puis les mains sur les genoux, puis il marche des yeux dans la foule. Vidé, il n'a même plus la force de fêter.
+    if (arrive && debout && !e.abandon) { const u = (this.apres += w), gagne = e.t < m.e.course.qualification, fete = !gagne ? 0 : e.t < m.e.course.qualification * 0.93 ? 6 : e.reserve < 0.22 ? 0 : 3.6, souffle = e.reserve < 0.22 || !gagne ? 7 : 4; etat = { geste: u < fete ? 'joie' : u < fete + souffle ? 'souffler' : 'hanches' }; }
     this.monde.image({ s: Math.min(this.s, p.longueur - 6), allure: a, statique: debout, joie: arrive ? 1 : 0, elan: this.elan, ...etat }, dt, this.temps * o.rythme);
   }
   fermer() { this.clos = true; this.monde.fermer(); }

@@ -15,6 +15,7 @@ import { arreter, ecranCourse, enCours, lancer, touche } from './course';
 import { profil } from './dessins';
 import { icone } from './icones';
 import { aller, garder, jeu, maj } from './jeu';
+import { cleOuverture, ecranOuverture, ouvrir, tableauOuverture, toucheOuverture } from './ouverture';
 import { eclats, passer } from './passages';
 import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine, vueDuSac } from './preparation';
 import { QUALITES, reglages, retenir } from './reglages';
@@ -92,7 +93,7 @@ const ecranJeu = () => {
 };
 /** L'image derrière l'écran, et le coureur qu'on y voit. */
 function tableau(): Tableau | null {
-  const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'jeu' && k) {
+  const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'ouverture') return tableauOuverture(); if (e === 'jeu' && k) {
     const pays = k.courseId, nu = { ...k.sac, objets: [] as string[] }; if (k.phase === 'course') return document.body.classList.contains('en3d') ? null : { pays, vue: 'entier', look: null };
     if (k.phase === 'materiel') return { pays, vue: vueDuSac(), look: habiller(k.coureur, k.sac), eq: equipementDe(k.coureur.objets, k.sac) };
     if (k.phase === 'bilan' || k.phase === 'reussite') return { pays, vue: 'entier', look: null }; return { pays, vue: k.phase === 'orientation' ? 'entier' : 'loin', look: habiller(k.coureur, nu) };
@@ -100,14 +101,16 @@ function tableau(): Tableau | null {
   if (e === 'creation') return { pays: 'melezes', vue: etape === 0 ? 'entier' : etape === 1 ? 'entier' : 'buste', look: habiller(neuf) }; const c = k?.coureur ?? neuf;
   return { pays: e === 'libre' ? choisie : k?.courseId ?? 'melezes', vue: e === 'menu' ? 'menu' : 'entier', miroir: e === 'menu', look: habiller(c) };
 }
-const RANGS = { menu: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
+const RANGS = { menu: 0, ouverture: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
 const app = document.getElementById('app')!;
 jeu.dessiner = () => {
   if (jeu.ecran !== 'jeu' && enCours()) { arreter(); garder(); } const k = jeu.partie?.carriere, e = jeu.ecran, ph = e === 'jeu' && k ? PHASES.indexOf(k.phase) : 0;
-  const peindre = () => { montrer(tableau()); render({ menu, creation, libre, options, credits, jeu: ecranJeu }[jeu.ecran](), app); };
-  if (enCours()) return peindre(); ambianceEcran(e, k?.phase);
+  const peindre = () => { montrer(tableau()); render({ menu, ouverture: ecranOuverture, creation, libre, options, credits, jeu: ecranJeu }[jeu.ecran](), app); };
+  if (enCours()) return peindre(); if (e === 'ouverture') return passer(...cleOuverture(), peindre); ambianceEcran(e, k?.phase);
   passer(e === 'creation' ? `creation${etape}` : e === 'jeu' && k ? `jeu:${k.phase}:${k.semaine}:${k.tentative}` : e, RANGS[e] + (e === 'creation' ? etape * 0.1 : e === 'jeu' && k ? (k.tentative * 100 + k.semaine * 2 + ph) * 0.01 + (ph > 2 ? 1 : 0) : 0), peindre);
 };
 installer(); eclats(); brancher();
-addEventListener('keydown', touche);
-jeu.dessiner();
+addEventListener('keydown', e => { if (jeu.ecran === 'ouverture') toucheOuverture(e); else touche(e); });
+// Deux débuts à comparer : ?debut=a et ?debut=b. Sans paramètre, le jeu s'ouvre sur son menu.
+const debut = new URLSearchParams(location.search).get('debut')?.toLowerCase();
+if (debut === 'a' || debut === 'b') ouvrir(debut, neuf, () => { etape = 0; aller('creation'); }); else jeu.dessiner();

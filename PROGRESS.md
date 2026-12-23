@@ -2,7 +2,29 @@
 
 Pour reprendre : lire ce fichier, puis `prompt-jeu-trail.md` (la demande) et `docs/PLAN.md` (la conception).
 
-**Étapes 1 et 2 validées. Étape 3 : cinquième version en ligne (gestes, objets, voix, rendu refaits), à tester avec Mathis. Ne pas commencer la carrière de 15 courses avant.**
+## Feuille de route de Mathis (23 décembre 2026) — elle prime sur tout le reste
+
+La conception et les priorités se décident dans une autre conversation. Ici : coder, assembler, tester, publier. Un choix qui change beaucoup le jeu et n'est pas tranché ici va dans « Questions à trancher » du compte rendu.
+
+**Cap.** Jeu pour tous avec l'âme trail, compréhensible sans courir et juste pour un traileur. Ordinateur seulement. Carrière d'environ 3 heures : 6 à 8 courses jusqu'à un grand ultra au nom inventé (remplace les 15 courses). Deux personnages qui reviennent : un rival, le dossard 118 aux chaussettes ananas, et une proche, Inès. Une course ratée ne bloque plus : la saison continue, avec moins de points.
+
+**Une étape à la fois, puis s'arrêter et attendre son retour.**
+
+- [x] **Étape 1 : deux ouvertures à comparer.** *(Publiée le 23 décembre ; en attente du choix de Mathis entre A et B.)* Seul le début change ; après la création, tout reste identique. Liens `?debut=a` et `?debut=b` ; sans paramètre, jeu inchangé. Décors, personnages et écrans existants ; pas de nouvelles voix, texte seul là où la réplique n'existe pas.
+  - A, en pleine montée (environ 60 s) : côte des Mélèzes, coureur déjà à bout (coureur et prénom par défaut), le 118 double en sifflotant, une décision (le suivre ou garder son allure), la conséquence, Inès crie le prénom plus haut, « Quatre semaines plus tôt… », création.
+  - B, la petite histoire (environ 90 s) : au bureau, Bruno parie que je ne finirai pas ; relever le pari fièrement ou avec prudence ; le soir, Inès promet de venir ; le dossard 118 sur la liste des inscrits ; création.
+- [ ] **Étape 2 : les 10 premières minutes.** L'ouverture gagnante devient le début normal. Tutoriel dans la première course, une notion à la fois, sans page de règles. Chaque choix dit ce qu'on risque avant et montre ce qu'il a fait après. Mesurer et réduire ce qui est téléchargé avant de jouer. Au moins 30 images par seconde sur son Mac. Sur téléphone, un message clair : le jeu se joue sur ordinateur.
+- [ ] **Étape 3 : on s'attache.** Le 118 et Inès se souviennent des courses précédentes. Un visage qui joue : clignements, grimace dans l'effort, sourire aux encouragements. Inès au bord du chemin seulement si on a pris soin d'elle pendant la préparation.
+- [ ] **Étape 4 : la saison.** Calendrier, classement, 6 à 8 courses, fin sur le grand ultra. Avant de coder : proposer le calendrier, la durée de chaque course et la forme de l'ultra, et attendre son accord.
+- [ ] **Étape 5 : finitions.** Arrivée à l'image de la course vécue, public plus varié, musique discrète, film des moments forts, équilibrage.
+
+**Règles.** Travailler sur `main` et publier à la fin de chaque étape. Ne pas casser les sauvegardes, ou prévenir avant. Tenir ce fichier à jour. Une étape est finie quand les tests passent, qu'elle a été jouée dans un navigateur et que les captures ont été regardées d'un œil critique.
+
+**Compte rendu de fin d'étape**, en français simple, prêt à copier : 1. ce qui est fait, avec les liens ; 2. ce qui est vérifié et ce qui ne l'est pas ; 3. ce qui reste faible ; 4. ce que Mathis doit tester, pas à pas ; 5. questions à trancher.
+
+## Avant cette feuille de route
+
+**Étapes 1 et 2 validées. Étape 3 : sixième version (vrais mouvements enregistrés, voix du coureur selon son état, départ derrière la ligne), à tester avec Mathis.**
 
 Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
@@ -17,17 +39,15 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - [x] Étape 3, deuxième retour : interface, sons, rencontres liées au décor, actions visibles, équipement visible, survol sans nuage, allure au kilomètre, préparations variées
 - [x] Étape 3, troisième retour : boire, collisions, chiens, bruits des boutons, premières voix
 - [x] Étape 3, quatrième retour : gestes et objets refaits, oiseaux, dialogues réécrits et calés sur l'action, voix expressives, lèvres qui bougent, crique, blague, rendu (occlusion, conifères, maisons, ruisseaux)
+- [x] Étape 3, cinquième retour : mouvements capturés sur de vraies personnes, tous les gestes revus, voix du coureur en trois états, tout le monde derrière la ligne, point complet et idées remis à Mathis dans un document
 - [ ] Tester cette version avec Mathis ; lui demander les sons qui agacent et le nombre d'images par seconde sur son Mac
-- [ ] Demandé par Mathis pour la version 1 : carrière d'une quinzaine de courses jusqu'à un grand ultra (nom inventé), gagner la saison
-- [ ] Étape 4 : mental, rencontres, carrière, histoire (d'abord `docs/recits.md`)
-- [ ] Étape 5 : 40 km et 100 km
-- [ ] Étape 6 : finitions (son, tutoriel, équilibrage, performance)
+- La suite est dans la feuille de route, en haut.
 
 ## Décisions prises
 - Three.js, TypeScript, Vite ; `simulation` (calcul), `donnees` (contenu), `affichage` (écrans, avec lit-html).
 - Le joueur ne dirige pas le coureur, il décide ; chaque décision vaut pour une partie entière du parcours.
 - Le corps fixe le plafond, le mental décide de ce qu'on en tire.
-- Une course ratée bloque la carrière et se recommence : 4 semaines de préparation, acquis et fatigue conservés, autre météo.
+- Une course ratée bloque la carrière et se recommence : 4 semaines de préparation, acquis et fatigue conservés, autre météo. *(Remplacé par la feuille de route : à changer à l'étape 4.)*
 - « Valider » = passer sous le temps de qualification (1 h 21 sur les Mélèzes). L'objectif personnel, plus ambitieux, ne bloque pas.
 - Le bilan rejoue la même course en changeant une seule décision. Chaque aléa a sa propre clé de tirage (`alea.ts`), sinon ces comparaisons seraient fausses.
 - Orienter tout le jeu sur la décision : dépenser ou non une chose rare (argent, congés, temps, sommeil). Uniquement des décisions de la vraie vie, **pas de kit de soins**.
@@ -72,6 +92,7 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Sons** : `sons.ts` (moteur, bruits des boutons), `ambiance.ts` (paysage sonore de chaque pays), `sonsTable.ts` (écrit par `outils/sons.py`). 124 fichiers, 9 Mo, chargés à la demande. **Jamais écoutés depuis la session : aucun haut-parleur.** Seuls le chargement et la lecture sans erreur sont vérifiés.
 - **Préparation** : onze orientations, cinq proposées par tentative ; une cinquantaine de scènes de vie, certaines réservées à une orientation ou à un passé (`pour`).
 - **Corps et chocs** : `solides.ts`. Troncs, rochers, tables, gens, coureurs et animaux ont un corps. `voie` choisit un écart libre à l'avance, `pousser` sépare ce qui se touche quand même, `pierre` pose le pied sur les cailloux. Mesuré sur des courses entières dans les quatre pays : le coureur ne traverse rien et ne reste jamais bloqué.
+- **Mouvements enregistrés** : `outils/captures/` découpe des captures CMU et 100STYLE et écrit `public/3d/mouvements.bin` (950 Ko) et `mouvementsTable.ts` ; les captures d'origine ne sont pas dans le dépôt. `mouvements.ts` les lit et mélange les foulées selon vitesse, pente et fatigue. `foulee.ts` recale les pieds au sol et raccorde deux gestes en faisant fondre l'écart entre les poses. `JOUES` (dans `gestes.ts`) : gestes enregistrés ; `POSES` : ceux encore dessinés à la main. `coureur.occupe` : il se relève, la course attend.
 - **Gestes** : `foulee.ts` (course, marche, bras par cinématique inverse), `volume.ts` (volume du corps : aucun bras ne le traverse), `batons.ts` (plantés au sol, main sur la poignée), `gestes.ts` (poses). `siege` dans un pas de `scenes.ts` assoit le coureur sur un vrai siège.
 - **Oiseaux** : `oiseau.ts`, plume par plume, taille réelle ; un test vérifie qu'ils volent bec en avant.
 - **Rendu** : `finition.ts` (occlusion ambiante, tons, vignettage), actif en « Normale » et « Belle » ; l'occlusion est la première chose coupée si l'image ralentit. `vegetation.ts` : conifères en spirale. `batiments.ts` : façades en relief. `parcours.ts` (`ravin`) : lits de ruisseau creusés.
@@ -81,6 +102,8 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Neige** : `hiver` (dans `coureur.ts`) habille tout le monde d'une sous-couche, d'un collant et de gants.
 - **Voix** : textes dans `outils/repliques.py`, qui écrit `donnees/repliques.json` (`ev.<rencontre>.0` à l'approche, `ev.<rencontre>.<choix>` après la réponse, puis `.b` et `.c` pour l'échange, `.rate` si ça tourne mal, `.H` ou `.F` quand c'est le coureur). `affichage/voix.ts` décide qui parle et quand ; la première phrase part assez tôt pour finir quand la question se pose, et l'action attend la fin de l'échange.
 - **Fabriquer une voix** : `outils/voix-fabriquer.py` (Qwen3-TTS), puis `outils/voix.py`. Trois pièges : les consignes de jeu se donnent en anglais (en français le moteur les ignore, un homme sort avec une voix de femme) ; demander une voix décrite à chaque phrase change de personne à chaque fois, il faut une voix de référence par personnage et la faire continuer ; toujours mesurer hauteur, ressemblance et transcription. Jamais écoutées depuis la session.
+- **Voix du coureur** : `moi.<mot>.<état>` avec `f` frais, `p` à la peine, `b` à bout ; `etatVoix` (dans `voix.ts`) choisit d'après l'effort, la pente et la réserve. Chaque état a son enregistrement de référence, troisième colonne de `outils/voix-consignes.txt` : c'est la référence qui donne l'émotion, bien plus que la consigne. Son halètement se tait quand il parle.
+- **Deux ouvertures à comparer** : `affichage/ouverture.ts`, appelé par `main.ts` seulement si l'adresse porte `?debut=a` ou `?debut=b`. Rien n'est enregistré, la création suit telle quelle. A : une vraie course (`Direct`) posée dans le mur du Bélier avec une seule rencontre, le 118 ; sans 3D, la même scène en cartes. B : des cartes (`CARTES`), avec Bruno, Inès et le 118 debout dans le décor. Images `fonds/bureau.webp` et `fonds/soiree.webp` : captures du village des Mélèzes. Le sifflotement est calculé (`outils/sifflote.py`). « Quatre semaines plus tôt… » est la phrase demandée ; la préparation, elle, dure huit semaines (`SEMAINES_INITIALES`) : à trancher avec Mathis.
 - **Lèvres** : `rendu3d/machoire.ts` ouvre la mâchoire dans le nuanceur de la peau, d'après la force du son joué (`ouverture` dans `sons.ts`).
 - **Boutons** : `outils/boutons.py`, coups de bois synthétisés, tous de la même famille.
 - **Choix** : cinq au plus, toujours en rangées pleines (`rangee`). « Serrer les dents » a été retiré des coups de mou.

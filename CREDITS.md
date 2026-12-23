@@ -10,6 +10,7 @@
 | Images de fond (`public/fonds/`) | Photographiées dans le jeu | Projet |
 | Sons (`public/sons/`) | Joseph Sardin, BigSoundBank.com (« Additional sounds: Joseph SARDIN - BigSoundBank.com »), découpés et mélangés par `outils/sons.py` | CC0 |
 | Bruits des boutons (`public/sons/ui-*`) | Synthèse, `outils/boutons.py` | Projet |
+| Sifflotement du dossard 118 (`public/sons/sifflote.mp3`) | Air et son calculés, `outils/sifflote.py` | Projet |
 | Voix (`public/voix/`) | Voix artificielles fabriquées avec Qwen3-TTS (Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), chaque personnage décrit en mots dans `outils/repliques.py`, sans copier la voix de personne ; coupées et égalisées par `outils/voix.py` | Apache 2.0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
 

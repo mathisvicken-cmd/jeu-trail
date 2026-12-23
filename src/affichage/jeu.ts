@@ -6,7 +6,7 @@ export const jeu = {
   libre: null as Partie | null,
   get partie(): Partie | null { return this.libre ?? this.carriere; },
   set partie(p: Partie | null) { this.carriere = p; this.libre = null; },
-  ecran: 'menu' as 'menu' | 'creation' | 'libre' | 'jeu' | 'options' | 'credits',
+  ecran: 'menu' as 'menu' | 'ouverture' | 'creation' | 'libre' | 'jeu' | 'options' | 'credits',
   avis: '',
   dessiner: () => {},
 };

@@ -47,6 +47,12 @@ describe('sons et images', () => {
   it('chaque réplique a sa voix, et aucune voix ne traîne', () => {
     const l = Object.keys(R); for (const k of l) expect(fichiers.has(`voix/${k}.mp3`), k).toBe(true); expect([...fichiers].filter(f => f.startsWith('voix/')).length).toBe(l.length); for (const k of l.filter(x => x.startsWith('parti.'))) expect(TOP[k]).toBeGreaterThan(1); for (const k of l) expect(DUREE[k], k).toBeGreaterThan(0.3);
   });
+  it('le coureur a une phrase pour chaque chose qu’il se dit, homme et femme, et plus d’un état', () => {
+    const l = Object.keys(R), code = sources.join('\n'), mots = [...new Set([...['doux', 'moyen', 'fort', 'montee', 'descente', 'creux', 'creux2', 'remonte', 'fin', 'bien', 'mal', 'chute', 'soif'], ...[...code.matchAll(/\bmot: '([^']+)'/g)].map(m => m[1])])];
+    for (const m of mots) for (const g of ['H', 'F']) expect(l.filter(k => k.startsWith(`moi.${m}.`) && k.endsWith(`.${g}`)).length, `${m} ${g}`).toBeGreaterThan(0);
+    for (const m of ['doux', 'moyen', 'fort', 'montee', 'descente', 'fin']) for (const e of 'fpb') expect(l.some(k => k.startsWith(`moi.${m}.${e}`)), `${m} ${e}`).toBe(true);
+    for (const k of l.filter(k => k.startsWith('moi.'))) expect(k).toMatch(/^moi\.[a-z0-9]+\.[fpb]\d?\.[HF]$/);
+  });
   it('tous les sons cités existent, tous les fichiers sont là', () => {
     for (const n of Object.keys(SONS)) expect(fichiers.has(`sons/${n}.mp3`), n).toBe(true);
     const code = sources.join('\n'), alias = ['cloche', 'goeland', 'eau', 'pas', 'ruisseau'];
