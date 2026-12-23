@@ -9,7 +9,7 @@ import type { Milieu, Troncon } from './parcours';
 import { paysDe, type Decor } from './decors';
 import { DUREES } from './gestes';
 import { Monde, tranche, type Etat, type Fenetre, type Lieu, type Qualite } from './scene';
-import { ACTIONS, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
+import { ACTIONS, gorgee, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
 
 /**
  * La course en direct, à taille réelle : un mètre affiché est un mètre couru, et le parcours est une vraie boucle dans la montagne.
@@ -38,6 +38,8 @@ export { habiller };
 const SAUT = 70;
 /** Une réponse en train de se voir : la suite des pas, et l'endroit d'où on compte les distances. */
 interface Action { pas: Pas[]; i: number; t: number; ancre: number; neuf: boolean; plateau: Plateau }
+/** Il boit ou il mange : le bruit attend que ça touche les lèvres. */
+const bouche = (q: Pas) => q.main?.[1] === 'bouche';
 /** Gestes pendant lesquels on avance. */
 const EN_MARCHE = new Set(['sauter', 'franchir', 'ramper', 'patin', 'accroupi', 'glisser', 'luge', 'boite']);
 interface Cible { pos: number; deb: number }
@@ -48,7 +50,7 @@ export class Direct {
   monde: Monde; s = ELAN; /** Mètres courus à l'écran, entre deux pas de la simulation. */ d = 0; t = 0; pret = false; action: Action | null = null; private cote: number | undefined; private porte = '';
   private a: Allure = { course: 0, vitesse: 0.4, pente: 0, fatigue: 0, mains: 0 }; private temps = 1; private joues = new Set<string>(); private places: number[] = []; private elan = 0; private tic = 0; private finS = 0;
   /** Le moment en cours se termine ici. */ private jusque = 50; private vol: { t: number; duree: number; d0: number; t0: number; d1: number; t1: number } | null = null;
-  private suivante: { s: number; f: Fenetre | null; rendre: ReturnType<typeof tranche>; promesse: Promise<void> } | null = null; private clos = false; private joue = 0;
+  private suivante: { s: number; f: Fenetre | null; rendre: ReturnType<typeof tranche>; promesse: Promise<void> } | null = null; private clos = false; private joue = 0; /** Secondes de course avant la prochaine gorgée. */ private soif = 9;
   constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
   async charger(avance: (p: number, q: string) => void) {
     const me = this.m.e.meteo, e = this.m.etat; this.monde.ambiance = lumiereDe(me, this.monde.decor); await this.monde.charger(habiller(this.m.e.coureur, this.m.e.sac), avance, e.d ? ELAN + e.d : undefined);
@@ -132,11 +134,11 @@ export class Direct {
   /** Déroule l'action en cours : vitesse, écart et geste du moment. */
   private derouler(w: number, base: number): { v: number; marche?: boolean; etat: Partial<Etat> } | null {
     const A = this.action; if (!A) return null; let q = A.pas[A.i];
-    if (A.neuf) { A.neuf = false; A.t = 0; q.fait?.(); if (q.son) this.monde.son(q.son); if (q.geste) this.monde.heros.refaire(); } A.t += w;
+    if (A.neuf) { A.neuf = false; A.t = 0; q.fait?.(); if (q.son && !bouche(q)) this.monde.son(q.son); if (q.geste) this.monde.heros.refaire(); } A.t += w;
     if (q.a !== undefined ? this.s >= A.ancre + q.a - 0.02 || A.t > 22 : A.t >= (q.dur ?? 0)) { A.i++; A.neuf = true; if (A.i >= A.pas.length) { this.action = null; this.cote = undefined; this.charger_(); this.jusque = Math.max(this.jusque, this.s - ELAN + this.marge.apres); return null; } if (q.d !== undefined) this.cote = q.d; q = A.pas[A.i]; if (A.pas[A.i - 1].geste !== q.geste) { /* le geste suivant s'enchaîne */ } return this.derouler(0, base); }
     if (q.d !== undefined) this.cote = q.d; const stop = this.immobile(q), suivant = A.pas[A.i + 1]; let v = stop ? 0 : (q.allure ?? base * (q.v ?? 1)); if (q.a !== undefined && this.immobile(suivant)) v = Math.min(v, Math.sqrt(4.4 * Math.max(0, A.ancre + q.a - this.s)) + 0.25);
     const avant = q.a !== undefined ? A.ancre + q.a - this.s + this.a.vitesse * A.t : 0, duree = q.geste ? (q.a !== undefined ? (['sauter', 'franchir'].includes(q.geste) ? Math.max(0.35, avant / Math.max(0.8, q.allure ?? base)) : undefined) : DUREES[q.geste] ? Math.min(DUREES[q.geste]!, q.dur ?? 9) : undefined) : undefined;
-    return { v, marche: q.marche, etat: { d: this.cote, geste: q.geste && (!stop || this.a.vitesse < 0.45) ? q.geste : undefined, duree, vers: q.vers ? [A.ancre + q.vers[0], q.vers[1]] : q.avec && A.plateau.court[q.avec] ? [A.plateau.court[q.avec].s, A.plateau.court[q.avec].d] : undefined, cadre: q.cadre, main: q.main, tape: q.tape, regard: q.regard, angle: q.angle, zoom: q.zoom, bas: q.bas } };
+    return { v, marche: q.marche, etat: { d: this.cote, geste: q.geste && (!stop || this.a.vitesse < 0.45) ? q.geste : undefined, duree, vers: q.vers ? [A.ancre + q.vers[0], q.vers[1]] : q.avec && A.plateau.court[q.avec] ? [A.plateau.court[q.avec].s, A.plateau.court[q.avec].d] : undefined, cadre: q.cadre, main: q.main, tMain: A.t, dMain: q.dur, bruit: q.son, tape: q.tape, regard: q.regard, angle: q.angle, zoom: q.zoom, bas: q.bas } };
   }
 
   /** Une image. Fait avancer la simulation au rythme des mètres courus à l'écran. */
@@ -150,7 +152,7 @@ export class Direct {
     if (!ligne && !e.abandon) {
       if (arrive && !this.finS) this.finS = this.s;
       const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = arrive ? null : this.derouler(w, Math.max(2.15, base)), v = act ? act.v : arrive ? Math.max(0, 1.9 - 0.17 * (this.s - this.finS)) : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base };
-      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, v, act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if (act && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
+      a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v, this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if (act && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
       a.fatigue = vers(a.fatigue, Math.min(1, 0.05 + 0.72 * (1 - e.reserve) ** 1.4 + (e.creux ? 0.38 : 0) + e.casse * 0.25), 0.8);
       const avant = this.s; this.s += a.vitesse * w * o.rythme; if (m.demande && !this.action) this.s = Math.min(this.s, Math.max(avant, ELAN + e.d + 3));
       if (!arrive) { this.d = Math.min(m.total, Math.max(this.d, this.s - ELAN)); const ch = e.chutes; while (e.d < this.d && !m.demande && !e.fini && !e.abandon) m.avancer(0.01); if (e.chutes > ch && !this.action && !m.demande) this.agir([{ dur: 3.4, geste: 'chuter', allure: 0, son: 'chute', angle: 0.7 }, { dur: 0.6 }], this.s, new Plateau(this.monde, 'chute', this.s, this.s)); }
@@ -158,6 +160,7 @@ export class Direct {
       const retard = Math.max(0, e.d - this.d), but = arrive ? e.t : e.t - retard / Math.max(0.5, e.vitesse || 2); if (but > this.t) this.t = Math.min(but, this.t + w * o.rythme + (but - this.t) * (1 - Math.exp(-1.1 * w)));
       if (!e.fini && !m.demande && !this.action) {
         const c = this.cible(), bord = this.monde.fenetre?.zone ? this.monde.fenetre.s - ELAN + 105 : 1e9; if (c.deb - this.jusque < SAUT && c.pos + this.marge.apres < bord) this.jusque = Math.max(this.jusque, c.pos + this.marge.apres);
+        this.soif -= w; if (this.soif < 0 && e.eau > 120 && e.d > 60 && a.mains < 0.05 && pe < 0.12 && c.pos - this.d > 8 * a.vitesse + 8) { this.soif = 28 + 25 * Math.random(); this.agir(gorgee, this.s, new Plateau(this.monde, 'gorgee', this.s, this.s)); }
         this.joue += dt; if (this.joue > 0.6) this.preparer(ELAN + c.deb, false);
         if (this.d >= this.jusque || this.d >= bord) { if (!this.partir() && this.d >= bord) this.jusque = this.d + this.marge.apres; }
       }

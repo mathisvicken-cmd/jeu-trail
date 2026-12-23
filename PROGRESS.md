@@ -69,4 +69,10 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Écrans** : `toile.ts` (fond et coureur en 3D, `rendu3d/vestiaire.ts`), `passages.ts` (glissement entre écrans, poussière au clic), `icones.ts`. Boutons façon panneaux de sentier, choix façon dossards.
 - **Sons** : `sons.ts` (moteur, bruits des boutons), `ambiance.ts` (paysage sonore de chaque pays), `sonsTable.ts` (écrit par `outils/sons.py`). 124 fichiers, 9 Mo, chargés à la demande. **Jamais écoutés depuis la session : aucun haut-parleur.** Seuls le chargement et la lecture sans erreur sont vérifiés.
 - **Préparation** : onze orientations, cinq proposées par tentative ; une cinquantaine de scènes de vie, certaines réservées à une orientation ou à un passé (`pour`).
-- Défauts connus : skis peu visibles, traces de neige un peu trop claires sous les pas, coureurs en tenue d'été dans la neige.
+- **Corps et chocs** : `solides.ts`. Troncs, rochers, tables, gens, coureurs et animaux ont un corps. `voie` choisit un écart libre à l'avance, `pousser` sépare ce qui se touche quand même, `pierre` pose le pied sur les cailloux. Mesuré sur des courses entières dans les quatre pays : le coureur ne traverse rien et ne reste jamais bloqué.
+- **Boire et manger** : `prises.ts`. Sortir l'objet de la poche, l'ouvrir, le porter aux lèvres avec la bonne inclinaison, le ranger. Une gorgée part toute seule de temps en temps (`gorgee`).
+- **Animaux** : `quadrupede.ts`, pas, trot et galop calculés, pattes posées au sol. Les modèles de chiens étaient tournés d'un quart de tour : c'était la cause des chiens qui couraient de travers.
+- **Neige** : `hiver` (dans `coureur.ts`) habille tout le monde d'une sous-couche, d'un collant et de gants.
+- **Voix** : textes dans `donnees/repliques.json` (`ev.<rencontre>.0` à la question, `ev.<rencontre>.<choix>` après la réponse, `.rate` si ça tourne mal). `affichage/voix.ts` décide qui parle et quand, un seul à la fois, avec sous-titre. Pour en ajouter : écrire la réplique, fabriquer le wav avec Kyutai TTS, lancer `outils/voix.py`. Jamais écoutées depuis la session : vérifiées par transcription automatique.
+- **Boutons** : `outils/boutons.py`, coups de bois synthétisés, tous de la même famille.
+- **Choix** : cinq au plus, toujours en rangées pleines (`rangee`). « Serrer les dents » a été retiré des coups de mou.

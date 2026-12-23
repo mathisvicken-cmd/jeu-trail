@@ -51,7 +51,7 @@ export const DECORS_PAYS: Record<string, Decor> = {
     monts: { haut: 1.05, roche: [[0.15, 0.16, 0.19], [0.42, 0.42, 0.44]], pre: [0.74, 0.79, 0.87], bois: [0.2, 0.26, 0.29], neige: 260 },
     arbre: 'conifere', bardage: 0.6, dore: [0.32, 0.4, 0.2, 0.13], vert: [0.3, 0.38, 0.24, 0.11], familles: 0.3, taille: 1, dense: 1, neige: 1, tronc: '#8f8478',
     herbe: { a: [0.95, 0.9, 0.7], b: [1.2, 1.1, 0.85], ombre: [0.7, 0.68, 0.6], haut: 0.75, dense: 0.02, fleurs: 0 }, fougere: 0, buissons: 0, rocher: [1.3, 1.35, 1.45], roches: 0.5,
-    pierre: '#a9adb3', poussiere: '#f2f6fa', toit: '#ffffff', crepi: ['#f4e4c8', '#e8c49a', '#ffffff', '#ead9c4', '#f1d3b4'],
+    pierre: '#a9adb3', poussiere: '#aebccb', toit: '#ffffff', crepi: ['#f4e4c8', '#e8c49a', '#ffffff', '#ead9c4', '#f1d3b4'],
     ambiances: { beau: { hauteur: 13, azimut: 52, soleil: '#ffc79a', force: 5, zenith: '#3f78be', horizon: '#f3d6cc', lueur: '#ffc4a0', ombreNuage: '#a99cc0', couvert: 0.53, ciel: 1.0, brume: 0.9, exposition: 0.8 }, frais: { hauteur: 11, azimut: 48, soleil: '#ffbf9c', force: 4.6, zenith: '#3f78be', horizon: '#f0d5d2', lueur: '#ffbfa4', ombreNuage: '#a99cc0', couvert: 0.52, ciel: 1.0, brume: 1.0, exposition: 0.8 }, mauvais: { zenith: '#8d9bab', horizon: '#ccd4db', nuage: '#cdd4da', ombreNuage: '#96a2ae', soleil: '#eef2f6', ciel: 1.25, brume: 6, exposition: 0.8 } }, flocons: true,
     betes: ['husky', 'renard'], libres: [],
   },

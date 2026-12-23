@@ -9,6 +9,9 @@
 | Pictogrammes, icône | Dessinés par le code du jeu | Projet |
 | Images de fond (`public/fonds/`) | Photographiées dans le jeu | Projet |
 | Sons (`public/sons/`) | Joseph Sardin, BigSoundBank.com (« Additional sounds: Joseph SARDIN - BigSoundBank.com »), découpés et mélangés par `outils/sons.py` | CC0 |
+| Bruits des boutons (`public/sons/ui-*`) | Synthèse, `outils/boutons.py` | Projet |
+| Voix (`public/voix/`) | Voix artificielles fabriquées avec Kyutai TTS 1.6B (kyutai.org), puis coupées et égalisées par `outils/voix.py` | CC BY 4.0 |
+| Timbres de ces voix | CML-TTS Dataset, lectures en français du domaine public (LibriVox), Oliveira et coll., 2023 ; rassemblés par Kyutai (`kyutai/tts-voices`) | CC BY 4.0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
 
 ### Fichiers 3D (`public/3d/`)

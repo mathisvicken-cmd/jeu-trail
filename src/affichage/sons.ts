@@ -1,19 +1,24 @@
 import { reglages } from './reglages';
-import { SONS } from './sonsTable';
+import { BOUTONS } from './boutonsTable';
+import { SONS as BRUITS } from './sonsTable';
 /** Tout ce qui s'entend. Les fichiers arrivent à la demande ; sans son autorisé ou sans WebAudio, le jeu continue en silence. */
-let ctx: AudioContext | null = null, sortie: GainNode, monde: GainNode, ui: GainNode, echo: DelayNode;
+let ctx: AudioContext | null = null, sortie: GainNode, monde: GainNode, bouche: GainNode, porteVoix: BiquadFilterNode, ui: GainNode, echo: DelayNode;
 const tampons = new Map<string, AudioBuffer | null>(), attente = new Map<string, Promise<void>>(), derniere = new Map<string, number>();
+const SONS: Record<string, [number, number]> = { ...BRUITS, ...BOUTONS };
 const AUTRES: Record<string, string> = { cloche: 'clarine', goeland: 'goelands', eau: 'verser', pas: 'pas-pierre', ruisseau: 'fond-ruisseau' };
 function ouvrir() {
   if (ctx) { if (ctx.state === 'suspended' && !document.hidden) void ctx.resume(); return; } if (typeof AudioContext === 'undefined') return;
   ctx = new AudioContext({ latencyHint: 'interactive' }); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 6; lim.connect(ctx.destination);
   sortie = ctx.createGain(); sortie.gain.value = reglages.son; sortie.connect(lim); monde = ctx.createGain(); monde.connect(sortie); ui = ctx.createGain(); ui.connect(sortie);
-  echo = ctx.createDelay(1); echo.delayTime.value = 0.42; const r = ctx.createGain(); r.gain.value = 0.45; echo.connect(r); r.connect(echo); r.connect(monde); charger('clic', 'touche', 'page', 'glisseUI', 'survol'); battre();
+  bouche = ctx.createGain(); bouche.gain.value = 1.15; bouche.connect(sortie);
+  // Le micro du speaker : un haut-parleur de village, un peu nasillard, qui rebondit sur les façades.
+  porteVoix = ctx.createBiquadFilter(); porteVoix.type = 'highpass'; porteVoix.frequency.value = 330; const pic = ctx.createBiquadFilter(), loin = ctx.createDelay(1), lg = ctx.createGain(); pic.type = 'peaking'; pic.frequency.value = 1700; pic.gain.value = 5; loin.delayTime.value = 0.17; lg.gain.value = 0.2; porteVoix.connect(pic); pic.connect(bouche); pic.connect(loin); loin.connect(lg); lg.connect(bouche); lg.connect(loin);
+  echo = ctx.createDelay(1); echo.delayTime.value = 0.42; const r = ctx.createGain(); r.gain.value = 0.45; echo.connect(r); r.connect(echo); r.connect(monde); charger('ui-touche', 'ui-carte', 'ui-valide', 'ui-lien', 'ui-survol', 'page'); battre();
 }
 export function charger(...noms: string[]): void { for (const n of noms) void tampon(n); }
 function tampon(n: string): Promise<void> {
-  if (!ctx || tampons.has(n) || !SONS[n]) return Promise.resolve(); let p = attente.get(n);
-  if (!p) { p = fetch(`${import.meta.env.BASE_URL}sons/${n}.mp3`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => ctx!.decodeAudioData(b)).then(b => { tampons.set(n, b); }).catch(() => { tampons.set(n, null); }).finally(() => attente.delete(n)); attente.set(n, p); }
+  const v = n.startsWith('voix:'); if (!ctx || tampons.has(n) || (!v && !SONS[n])) return Promise.resolve(); let p = attente.get(n);
+  if (!p) { p = fetch(`${import.meta.env.BASE_URL}${v ? `voix/${n.slice(5)}` : `sons/${n}`}.mp3`).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(b => ctx!.decodeAudioData(b)).then(b => { tampons.set(n, b); }).catch(() => { tampons.set(n, null); }).finally(() => attente.delete(n)); attente.set(n, p); }
   return p;
 }
 /** Joue un bruit. S'il n'est pas encore arrivé, il se joue dès qu'il est là, à condition que ce ne soit pas trop tard. */
@@ -25,6 +30,22 @@ export function jouer(nom: string, volume = 1, place = 0, o: { ui?: boolean; ton
   // Jamais deux fois de suite la même variante.
   let i = Math.floor(Math.random() * T[0]); if (T[0] > 1 && i === derniere.get(n)) i = (i + 1) % T[0]; derniere.set(n, i); g.gain.value = volume; s.start(t, i * T[1], T[1] - 0.02);
 }
+/* ---------- Voix : une à la fois ; le reste baisse un peu pour qu'on comprenne. ---------- */
+let source: AudioBufferSourceNode | null = null, demande = 0;
+export function apprendre(...ids: string[]): void { charger(...ids.map(x => `voix:${x}`)); }
+/** `debut` au premier mot, `fin` quand c'est dit, ou tout de suite si la voix n'a pas pu arriver. */
+export function parler(id: string, o: { volume: number; place: number; micro: boolean; debut: () => void; fin: () => void }): void {
+  const n = ++demande; if (!ctx || ctx.state !== 'running') { o.fin(); return; } const t0 = performance.now();
+  void tampon(`voix:${id}`).then(() => {
+    if (n !== demande) return; const b = tampons.get(`voix:${id}`); if (!b || !ctx || performance.now() - t0 > 2500) { o.fin(); return; }
+    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(); s.buffer = b; g.gain.value = o.volume; p.pan.value = o.place; s.connect(g).connect(p).connect(o.micro ? porteVoix : bouche); source = s; baisser(0.5); o.debut();
+    s.onended = () => { if (source === s) { source = null; baisser(1); } if (n === demande) o.fin(); }; s.start();
+  });
+}
+const baisser = (v: number) => { if (ctx) monde.gain.setTargetAtTime(v, ctx.currentTime, v < 1 ? 0.08 : 0.4); };
+export function taire(): void { demande++; if (source) { try { source.stop(); } catch { /* déjà finie */ } source = null; baisser(1); } }
+/** Vrai dès que le navigateur laisse sortir du son. */
+export const audible = (): boolean => ctx?.state === 'running' && reglages.son > 0;
 /* ---------- Ambiances : des boucles qui se fondent l'une dans l'autre, et dans elles-mêmes. ---------- */
 interface Fond { g: GainNode; but: number; suite: number; sources: AudioBufferSourceNode[] }
 const fonds = new Map<string, Fond>(); const FONDU = 2.5;
@@ -52,6 +73,6 @@ export function brancher(): void {
   const debut = () => ouvrir(); addEventListener('pointerdown', debut, true); addEventListener('keydown', debut, true);
   document.addEventListener('visibilitychange', () => { if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume()); });
   let vu: Element | null = null; const bouton = (e: Event) => (e.target as Element | null)?.closest?.('button, summary, label.case') ?? null;
-  addEventListener('pointerover', e => { const b = bouton(e); if (b && b !== vu && !(b as HTMLButtonElement).disabled) jouer('survol', 0.7, 0, { ui: true, tard: 60 }); vu = b; });
-  addEventListener('click', e => { const b = bouton(e); if (!b || (b as HTMLButtonElement).disabled) return; const s = (b as HTMLElement).dataset.son ?? (b.classList.contains('or') ? 'glisseUI' : b.classList.contains('carte') ? 'page' : b.classList.contains('lien') ? 'clic' : 'touche'); jouer(s, 1, 0, { ui: true }); }, true);
+  addEventListener('pointerover', e => { const b = bouton(e); if (b && b !== vu && !(b as HTMLButtonElement).disabled) jouer('ui-survol', 1, 0, { ui: true, tard: 60 }); vu = b; });
+  addEventListener('click', e => { const b = bouton(e); if (!b || (b as HTMLButtonElement).disabled) return; const s = (b as HTMLElement).dataset.son ?? (b.classList.contains('or') ? 'ui-valide' : b.classList.contains('carte') || b.classList.contains('bib') ? 'ui-carte' : b.classList.contains('lien') ? 'ui-lien' : 'ui-touche'); jouer(s, 1, 0, { ui: true }); }, true);
 }

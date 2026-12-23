@@ -1,7 +1,8 @@
 import { ACESFilmicToneMapping, BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SpotLight, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type Object3D, type Texture, type WebGLRenderTarget } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { constructions, objet, type Place } from './batiments';
+import { constructions, FORMES, objet, solide, type Place } from './batiments';
+import { Solides, type Pierre, type Solide } from './solides';
 import { Bete, ROBES, type Espece, type Modele } from './betes';
 import { paysDe, type Decor } from './decors';
 import { averse, escalier, etendue, Grains, neige, repere, ruisseau, trace } from './effets';
@@ -10,7 +11,7 @@ import { GESTES, type Geste } from './gestes';
 import { accessoire, OBJETS } from './objets';
 import { doux, hasard, melanger } from './bruit';
 import { airs, AMBIANCES, avecBrume, Ciel, type Ambiance } from './ciel';
-import { Coureur, type Allures } from './coureur';
+import { Coureur, hiver, type Allures } from './coureur';
 import type { Allure } from './foulee';
 import { Parcours, type Troncon } from './parcours';
 import { DECORS, Plateau, type Attelage, type Main } from './scenes';
@@ -41,9 +42,9 @@ export interface Vol { u: number; s0: number; s1: number; dist: number; pose: bo
 export interface Etat {
   s: number; allure: Allure; statique?: boolean; joie?: number; /** -1 : on se fait doubler. 1 : on remonte. */ elan?: number;
   /** Allure du peloton, quand elle n'est pas celle du coureur (il s'est arrêté, eux non). */ base?: number;
-  /** Écart voulu au milieu du sentier ; sans valeur, il court à sa guise. */ d?: number; geste?: Geste; duree?: number; /** Point regardé : distance et écart. */ vers?: [number, number]; main?: Main | Main[]; tape?: boolean; regard?: number; angle?: number; zoom?: number; bas?: number; cadre?: boolean;
+  /** Écart voulu au milieu du sentier ; sans valeur, il court à sa guise. */ d?: number; geste?: Geste; duree?: number; /** Point regardé : distance et écart. */ vers?: [number, number]; main?: Main | Main[]; /** Temps écoulé et durée, quand il boit ou mange, et le bruit au moment où ça touche les lèvres. */ tMain?: number; dMain?: number; bruit?: string; tape?: boolean; regard?: number; angle?: number; zoom?: number; bas?: number; cadre?: boolean;
 }
-export interface Autre { c: Coureur; s: number; v: number; d: number; dVise: number; ev: number; cap: number; allure: Allure; la: boolean; attente: number; jetable?: boolean; /** Rejoint l'écart k1 quand le héros arrive en sR, puis suit son allure. */ role?: { sR: number; k0: number; k1: number; s0: number; apres: number; marche: boolean; d: number; fin: number; /** Reste à cette distance du héros. */ colle?: number; derive?: { des: number; d: number } } }
+export interface Autre { c: Coureur; s: number; v: number; d: number; dVise: number; ev: number; cap: number; allure: Allure; la: boolean; attente: number; jetable?: boolean; /** Depuis combien de temps il piétine alors qu'il voudrait avancer. */ fige?: number; /** Rejoint l'écart k1 quand le héros arrive en sR, puis suit son allure. */ role?: { sR: number; k0: number; k1: number; s0: number; apres: number; marche: boolean; d: number; fin: number; /** Reste à cette distance du héros. */ colle?: number; derive?: { des: number; d: number } } }
 export interface Fixe { c: Coureur; x: number; z: number; cap: number; s: number; joie: number; geste: 'debout' | 'plie' | 'photo' | Geste; jetable: boolean; tendu?: boolean; mains?: { l?: [number, number, number]; r?: [number, number, number] }; agite?: 'cloche' | 'tambour' | 'signe' | 'lance'; y?: number }
 interface Mouvement { t: number; dur: number; maj: (u: number, dt: number) => void }
 const tourne = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI, vers = (x: number, but: number, r: number, d: number) => x + (but - x) * (1 - Math.exp(-r * d));
@@ -62,7 +63,7 @@ export class Monde {
   readonly parcours: Parcours; readonly decor: Decor; ambiance: Ambiance = AMBIANCES.soir; heros!: Coureur; ips = 60;
   private ciel = new Ciel(); private soleil = new DirectionalLight(); private frontale = new SpotLight('#eaf2ff', 0, 70, 0.62, 1, 1.25);
   fenetre: Fenetre | null = null; /** Vol en cours entre deux moments. */ vol: Vol | null = null; private terre!: MeshStandardMaterial; private piste: MeshStandardMaterial | null = null; private arbres!: Plantation; private pierres!: Plantation; private memoire: Memoire = new Map();
-  /** Tout ce que posent les rencontres. */ fixes: Fixe[] = []; autres: Autre[] = []; readonly mouvements: Mouvement[] = []; readonly attelages: Attelage[] = []; obstacles: { s: number; d: number }[] = []; private poses: { g: Object3D; s: number }[] = []; private reliefs: { x: number; z: number; c: number; si: number; s: number; demi: number; large: number; h: number; rond: boolean }[] = []; private troupe: Bete[] = []; private libres: { s: number; d: number; e: Espece; b: Bete | null }[] = []; private animaux: Partial<Record<string, Modele>> = {}; private sources: { x: number; y: number; z: number; s: number; teinte: string; n: number; taille: number; a: number; reste: number }[] = []; readonly plateaux: Record<string, Plateau> = {};
+  /** Tout ce que posent les rencontres. */ fixes: Fixe[] = []; autres: Autre[] = []; readonly mouvements: Mouvement[] = []; readonly attelages: Attelage[] = []; obstacles: { s: number; d: number }[] = []; /** Tout ce qui a un corps. */ readonly solides = new Solides(); private batis: Solide[] = []; private corps: { g: Object3D; nom: string; saut: boolean }[] = []; /** Vitesse que l'obstacle devant permet encore au coureur. */ vmax = Infinity; private poses: { g: Object3D; s: number }[] = []; private reliefs: { x: number; z: number; c: number; si: number; s: number; demi: number; large: number; h: number; rond: boolean }[] = []; private troupe: Bete[] = []; private libres: { s: number; d: number; e: Espece; b: Bete | null }[] = []; private animaux: Partial<Record<string, Modele>> = {}; private sources: { x: number; y: number; z: number; s: number; teinte: string; n: number; taille: number; a: number; reste: number }[] = []; readonly plateaux: Record<string, Plateau> = {};
   /** Écoute : le son joué, son volume et sa place, de -1 (gauche) à 1. */ entendre: ((nom: string, volume: number, place: number) => void) | null = null; /** Un pied se pose. */ pas: ((cote: number) => void) | null = null;
   sHeros = 0; private cap = 0; private ev = 0; private vitesse = 3; private mise = { a: 0, z: 1 }; private bas = 0; private secousse = 0; private vent = 1; /** Rafales : multiplie le vent. */ souffle = 1; private brume = { k: 1, jusque: -1 }; private suivi: { g: Object3D; t: number } | null = null; private jets: { quoi: 'eau' | 'neige' | 'cendre'; t: number }[] = []; private repere = repere(); private vueLibre = { c: new Vector3(), d: new Vector3(0, 0, 1), pret: false }; private tenu: Record<'l' | 'r', string | null> = { l: null, r: null }; private tMain = 0;
   private env: WebGLRenderTarget | null = null; private semis: Semis[] = []; private herbes: Herbe[] = []; private tirage = 0;
@@ -70,7 +71,7 @@ export class Monde {
   /** Caméra : angle autour du coureur, plongée, éloignement. `but` : ce que demande le joueur. */
   private vue = { a: 0, p: 0, z: 1 }; private but = { a: 0, p: 0, z: 1 }; private repos = 9; private derriere = false; tenue = false;
   constructor(canvas: HTMLCanvasElement, private qualite: Qualite, readonly lieu: Lieu = ESSAI) {
-    this.r = REGLAGES[qualite]; this.decor = paysDe(lieu.pays ?? 'melezes'); this.parcours = new Parcours(lieu.troncons, lieu.graine, lieu.boucle, this.decor);
+    this.r = REGLAGES[qualite]; this.decor = paysDe(lieu.pays ?? 'melezes'); hiver.value = this.decor.neige ? 1 : 0; this.parcours = new Parcours(lieu.troncons, lieu.graine, lieu.boucle, this.decor);
     const r = this.rendu = new WebGLRenderer({ canvas, antialias: qualite !== 'legere', powerPreference: 'high-performance' });
     r.toneMapping = ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap;
     this.scene.fog = new Fog('#fff', 1, 2); this.taille();
@@ -85,13 +86,13 @@ export class Monde {
     const souffler = (part: number, quoi: string) => { avance(part, quoi); return new Promise<void>(ok => setTimeout(ok, 0)); }, t = this.textures, p = this.parcours, l = this.lieu, R = this.r;
     await souffler(0.52, 'On trace le sentier');
     this.terre = matiereSol(t, R.fin, D); const vite = tranche(30); await souffler(0.56, 'On soulève les montagnes'); this.scene.add(montagnes(p, t, D), this.ciel.dome, this.repere); if (D.mer) this.scene.add(mer(p, D));
-    const c = constructions(p, t, l, R.foule, D); this.scene.add(c.groupe); await souffler(0.6, 'On plante la forêt');
+    const c = constructions(p, t, l, R.foule, D); this.scene.add(c.groupe); this.batis = c.solides; await souffler(0.6, 'On plante la forêt');
     this.arbres = await foret(p, t, this.rendu, R.portee, vite, D); this.pierres = sousBois(this.modeles.rochers, this.modeles.fougeres, R.portee, p.boucle, D, t); this.semis = [...this.arbres.semis, ...this.pierres.semis];
     const dense = new Herbe(p, t, R.herbe, 0.27, 1, [0, 0], D); this.herbes = [dense, new Herbe(p, t, R.large, 0.62, 1.9, [dense.rayon * 0.5, dense.rayon * 0.95], D)];
     this.scene.add(this.arbres.groupe, this.pierres.groupe, ...this.herbes.map(h => h.mesh)); this.grains = new Grains(); this.scene.add(this.grains.points); this.semer_();
     await souffler(0.68, 'On trace le sentier'); let k = 0; this.installer(await this.preparer(depart, () => (++k % 90 ? vite() : souffler(0.68 + 0.2 * Math.min(1, k / 900), 'On trace le sentier'))));
     const s = this.soleil; s.castShadow = true; s.shadow.mapSize.set(R.ombre, R.ombre); Object.assign(s.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 280 }); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.035; s.shadow.radius = 2.2; this.scene.add(s, s.target, this.frontale, this.frontale.target);
-    this.heros = new Coureur(this.modeles[g], t, look); this.heros.pres.value = 1; this.scene.add(this.heros.racine); this.heros.foulee.sol = (x, z) => this.hauteur(x, z);
+    this.heros = new Coureur(this.modeles[g], t, look); this.heros.pres.value = 1; this.scene.add(this.heros.racine); this.heros.foulee.sol = this.appui; this.heros.foulee.base = (x, z) => this.hauteur(x, z);
     this.heros.foulee.surAppui = cote => { if (this.vol && this.vol.u > 0.15) return; this.pas?.(cote); if (airs.uPluie.value > 0.5) return; const r = this.heros.foulee.racine, c = Math.cos(r.rotation.y), si = Math.sin(r.rotation.y), x = r.position.x + cote * 0.06 * c + 0.25 * si, z = r.position.z - cote * 0.06 * si + 0.25 * c; if (p.lire(p.village, this.sHeros) < 0.4 || D.neige) this.gerbe(x, z, D.poussiere, D.neige ? 5 : Math.min(6, 1 + this.vitesse * 1.4), 0.6, undefined, D.neige ? 0.45 : 0.2); };
     await souffler(0.9, 'On installe le public');
     this.public_(c.public_); for (let i = 0; i < R.peloton; i++) this.autres.push(this.coureurAuHasard(undefined)); await souffler(0.93, 'On règle la lumière');
@@ -110,7 +111,28 @@ export class Monde {
     const a = this.fenetre; if (a) { for (const o of [a.sol, a.decor, a.trait]) { if (!o) continue; this.scene.remove(o); o.traverse(x => { const m = x as Mesh; m.geometry?.dispose(); (m as InstancedMesh).isInstancedMesh && (m as InstancedMesh).dispose(); if (o === a.decor && m.material) { const q = m.material as MeshStandardMaterial; q.map?.isTexture && q.map !== this.textures.ecorce && q.map.dispose(); q.dispose(); } }); } }
     this.ranger(true);
     this.fenetre = f; this.parcours.surface = f.p.surface; this.scene.add(f.sol, f.decor); if (f.trait) this.scene.add(f.trait);
-    this.arbres.installer(f.arbres, this.parcours, f.zone); this.pierres.installer(f.pierres, this.parcours, f.zone); for (const h of this.herbes) h.deplacer(this.parcours); this.dernier.x = 1e9;
+    this.arbres.installer(f.arbres, this.parcours, f.zone); this.pierres.installer(f.pierres, this.parcours, f.zone); this.solidifier(f); for (const h of this.herbes) h.deplacer(this.parcours); this.dernier.x = 1e9;
+  }
+  /** Troncs, rochers et murs de ce lieu ; les petites pierres, elles, servent d'appui aux pieds. */
+  private solidifier(f: Fenetre) {
+    const l: Solide[] = [...this.batis], q: Pierre[] = [], pres = (x: number, z: number) => this.parcours.loinDuSentier(x, z) < 40, ech = (m: number[], i: number) => Math.hypot(m[i], m[i + 1], m[i + 2]);
+    for (const o of f.arbres) for (let i = 0; i < o.m.length; i += 16) { const x = o.m[i + 12], z = o.m[i + 14]; if (!pres(x, z)) continue; const e = ech(o.m, i), h = ech(o.m, i + 4); l.push({ x, z, r: h < 0.55 * this.decor.taille ? Math.min(0.55, 1.5 * e) : Math.max(0.12, 0.2 * e) + (this.decor.arbre === 'conifere' ? 0.5 : 0), h: 3 }); }
+    f.pierres.forEach((o, k) => { const n = this.pierres.roches ?? 0; if (k >= n && k < f.pierres.length - 1) return; for (let i = 0; i < o.m.length; i += 16) { const x = o.m[i + 12], y = o.m[i + 13], z = o.m[i + 14]; if (!pres(x, z)) continue; const e = ech(o.m, i); if (k >= n) l.push({ x, z, r: 0.3 * e, h: 0.5 * e }); else if (e < 0.4) { if (e > 0.05) q.push({ x, z, r: 0.44 * e, y: y + 0.27 * e }); } else l.push({ x, z, r: 0.4 * e, h: 0.36 * e }); } });
+    this.solides.semer(l, q);
+  }
+  /** Où sont, à cet instant, tous les corps qui bougent ou qu'une rencontre a posés. */
+  private situer(e: Etat, h: { x: number; z: number }) {
+    const l: Solide[] = [], S = Math.sin(this.cap), C = Math.cos(this.cap), v = e.statique ? 0 : this.vitesse; l.push({ x: h.x, z: h.z, r: 0.24, h: 1.7, qui: this.heros, vx: v * S, vz: v * C });
+    for (const o of this.autres) if (o.la && o.c.fondu.value > 0.3) { const r = o.c.foulee.racine, w = o.allure.vitesse; l.push({ x: r.position.x, z: r.position.z, r: 0.24, h: 1.7, qui: o, vx: w * Math.sin(o.cap), vz: w * Math.cos(o.cap) }); }
+    for (const u of this.fixes) if (Math.abs(u.x - h.x) < 45 && Math.abs(u.z - h.z) < 45) l.push({ x: u.x, z: u.z, r: u.geste === 'terre' || u.geste === 'assis' ? 0.4 : u.c.foulee.racine.scale.x < 0.8 ? 0.18 : 0.24, h: u.geste === 'terre' ? 0.5 : 1.6, qui: u });
+    for (const b of this.troupe) if (!b.vole && !b.appui) l.push({ x: b.x, z: b.z, r: b.large, L: Math.max(0, b.long - b.large), cap: b.cap, h: 0.6, qui: b, vx: b.vitesse * Math.sin(b.cap), vz: b.vitesse * Math.cos(b.cap) });
+    for (const o of this.corps) if (o.g !== this.suivi?.g) for (const f of FORMES[o.nom] ?? []) l.push({ ...solide({ x: o.g.position.x, z: o.g.position.z, cap: o.g.rotation.y }, f, o.nom === 'rocher' ? o.g.scale.x : 1), qui: o.saut ? this.heros : undefined });
+    this.solides.mobiles = l;
+  }
+  /** Le coureur le plus proche, s'il est à portée de voix : son volume, et le côté d'où il parle. */
+  voisin(): { v: number; place: number; femme: boolean } | null {
+    const h = this.heros.foulee.racine.position; let m = 9, a: Autre | null = null; for (const o of this.autres) if (o.la && o.c.fondu.value > 0.5) { const r = o.c.foulee.racine.position, d = Math.hypot(r.x - h.x, r.z - h.z); if (d < m) { m = d; a = o; } }
+    if (!a) return null; const p = a.c.foulee.racine.position.clone().project(this.camera); return { v: 0.9 - 0.05 * m, place: Math.max(-0.8, Math.min(0.8, p.z < 1 ? p.x : -p.x)) * 0.8, femme: a.c.look.femme };
   }
   /** Dessine une fois tous les personnages et objets, ombres comprises : sinon la carte graphique les prépare en pleine course et l'image se bloque. */
   private chauffer() {
@@ -120,7 +142,7 @@ export class Monde {
     this.rendu.render(this.scene, this.camera);
     for (const [o, f, c] of avant) { o.frustumCulled = f; o.castShadow = c; } tous.forEach((c, i) => { [c.racine.visible, c.fondu.value] = vus[i]; }); this.scene.remove(...objets); for (const b of this.troupe.splice(0)) b.liberer(); for (const o of objets) this.jeter(o);
   }
-  creer(l: Allures) { const c = new Coureur(this.modeles[l.femme ? 'female_loin' : 'male_loin'], this.textures, l); c.foulee.sol = (x, z) => this.hauteur(x, z); c.fondu.value = 0; c.racine.visible = false; this.scene.add(c.racine); return c; }
+  creer(l: Allures) { const c = new Coureur(this.modeles[l.femme ? 'female_loin' : 'male_loin'], this.textures, l); c.foulee.sol = this.appui; c.foulee.base = (x, z) => this.hauteur(x, z); c.fondu.value = 0; c.racine.visible = false; this.scene.add(c.racine); return c; }
   coureurAuHasard(l?: Allures): Autre { const k = ++this.tirage; return { c: this.creer(l ?? { ...quidam(k * 7 + 3, true), dossard: 10 + ((k * 37) % 229) }), s: 0, v: 1, d: 0.4, dVise: 0.4, ev: 0, cap: 9, la: false, attente: 0, allure: { course: 1, vitesse: 3, pente: 0, fatigue: 0.2 + 0.5 * hasard(k, 500), mains: 0 } }; }
   private public_(l: Place[]) { l.forEach((q, i) => { const c = this.creer(quidam(i * 11 + 900, false)); if (q.age < 0.16) this.enfant(c); this.fixes.push({ c, ...q, geste: 'debout', jetable: false }); }); }
   enfant(c: Coureur) { c.foulee.racine.scale.setScalar(0.66); const t = c.racine.getObjectByName('head'); t?.scale.setScalar(1.22); }
@@ -155,7 +177,10 @@ export class Monde {
     airs.uVent.value = vers(airs.uVent.value, this.vent * this.souffle, 0.8, d); airs.uBrume.value = this.ambiance.brume * (this.brumeK = vers(this.brumeK, e.s < this.brume.jusque && !vol ? this.brume.k : 1, 0.5, d)); if (e.s > this.brume.jusque) this.souffle = vers(this.souffle, 1, 0.1, d); this.secousse = Math.max(0, this.secousse - m);
     if (!vol || vol.u > 0.86) this.peloton(e, m, d); else for (const o of this.autres) { o.c.fondu.value = Math.max(0, o.c.fondu.value - d * 1.6); o.c.racine.visible = o.c.fondu.value > 0; }
     // Le coureur : il glisse vers l'écart voulu en se tournant vers où il va, comme on contourne une flaque.
-    const arret = !!e.geste && a.vitesse < 0.1, v = e.statique ? 0 : a.vitesse, but = e.d ?? this.libre_, mx = Math.max(arret ? 0.04 : 0.12, 0.6 * v), ac = e.d === undefined ? 3 * (but - this.ecart) - 3.5 * this.ev : 7.5 * (but - this.ecart) - 5.2 * this.ev; this.ev = MathUtils.clamp(this.ev + ac * m, -mx, mx); this.ecart += this.ev * m;
+    const arret = !!e.geste && a.vitesse < 0.1, v = e.statique ? 0 : a.vitesse, mx = Math.max(arret ? 0.04 : 0.12, 0.6 * v), saute = e.geste && ENJAMBE[e.geste] || 0; let but = e.d ?? this.libre_; this.vmax = Infinity;
+    if (!vol && !e.statique && !arret) { this.situer(e, p.point(e.s, this.ecart)); const q = this.solides.voie(this.heros, p, e.s, this.ecart, but, Math.max(1.2, v), 0.24, 9, saute); if (q.d !== but || q.v < 1e3) { but = q.d; this.vmax = q.v; } }
+    const ac = e.d === undefined && this.vmax > 1e3 ? 3 * (but - this.ecart) - 3.5 * this.ev : 7.5 * (but - this.ecart) - 5.2 * this.ev; this.ev = MathUtils.clamp(this.ev + ac * m, -mx, mx); this.ecart += this.ev * m;
+    if (!vol && !e.statique && !arret && m > 0) { const w = p.point(e.s, this.ecart), q = this.solides.pousser(this.heros, w.x, w.z, 0.22, 2.4 * m, saute); if (q.touche) { const dd = (q.x - w.x) * Math.cos(w.cap) - (q.z - w.z) * Math.sin(w.cap); this.ecart += dd; if (dd * this.ev < 0) this.ev *= 0.5; } }
     const h = p.point(e.s, this.ecart), sol = this.hauteur(h.x, h.z), solMoyen = e.geste ? sol : (this.hauteur(...xz(p.point(e.s - 0.4, this.ecart))) + sol + this.hauteur(...xz(p.point(e.s + 0.4, this.ecart)))) / 3;
     const cible = e.vers && v < 0.6 ? (() => { const w = p.point(...e.vers); return Math.atan2(w.x - h.x, w.z - h.z); })() : p.point(e.s + 0.6).cap + (v > 0.3 ? Math.atan2(this.ev, Math.max(0.8, v)) : 0), dc = tourne(cible - this.cap), tr = this.neuf ? dc : MathUtils.clamp(dc * (1 - Math.exp(-(v < 0.6 ? 4.5 : 9) * m)), -4 * m, 4 * m); this.cap += tr; a.virage = m > 0 && !this.neuf && v > 0.6 ? vers(a.virage ?? 0, tr / m, 6, m) : 0;
     this.heros.placer(h.x, solMoyen - this.bas, h.z, this.cap); this.bras(e, m); if (e.statique) this.heros.debout(d, e.joie ?? 0, 0); else if (e.geste) this.heros.gester(e.geste, m, e.duree); else if (a.vitesse < 0.12) this.heros.debout(m, 0, e.regard ?? 0); else this.heros.avancer(m, a);
@@ -187,6 +212,8 @@ export class Monde {
 
   /** Les autres coureurs : ils doublent, se font doubler, se rabattent, et n'apparaissent jamais d'un coup. */
   private peloton(e: Etat, m: number, d: number) {
+    // Arrêté près d'un bénévole, d'une table, d'un animal : de quel côté est son dos ?
+    let dos = 0; if (!e.statique && e.allure.vitesse < 0.7) { const ici = this.parcours.point(e.s, this.ecart); let pres = 3; for (const o of this.solides.mobiles) if (o.qui !== this.heros && !this.autres.includes(o.qui as Autre)) { const dx = o.x - ici.x, dz = o.z - ici.z, l = Math.hypot(dx, dz) - (o.L ?? 0); if (l < pres) { pres = l; dos = dx * Math.cos(ici.cap) - dz * Math.sin(ici.cap) > 0 ? -1 : 1; } } }
     const p = this.parcours, a = e.allure, place = p.lire(p.village, e.s), but = this.lieu.monde(e.s) * this.r.peloton, base = e.base ?? a.vitesse; const lent = m < d * 0.5; let la = 0, sortis = false, vise = 0, passe = this.autres.some(o => o.la && !o.role && o.v > 1 && o.s - e.s < -0.7 && o.s - e.s > -7);
     for (const o of this.autres) if (o.la) la++;
     for (const o of this.autres) {
@@ -206,11 +233,15 @@ export class Monde {
       if (!r && !e.statique && k < -0.7 && k > -9) { if (o.v > 1) { if (k < -7) { if (passe) vit = Math.min(vit, a.vitesse); else passe = true; } else { vit *= 1.22; o.dVise = this.ecart + (place > 0.5 ? 1.5 : 0.95); } } else { vit *= 0.72; o.dVise = this.ecart + (place > 0.5 ? 1.9 : 1.05); } }
       // Au contact du héros : chacun son côté.
       if (!e.statique && k > -3.2 && k < 5.5) { const co = o.d + 0.01 >= this.ecart ? 1 : -1; if (!r && k > -0.7 && k < 3) o.dVise = place > 0.5 ? this.ecart + co * 0.95 : co * 0.62; if (Math.abs(o.d) < 0.9) vise = -co * 0.4; if (k > 0 && k < 1 && Math.abs(o.d - this.ecart) < 0.5) vit = Math.max(vit, a.vitesse * 1.02); }
+      // Le héros est arrêté avec quelqu'un : les autres passent dans son dos, jamais entre les deux.
+      if (dos && !r && k > -10 && k < 1.5) o.dVise = this.ecart + dos * 1.35;
       for (const x of this.obstacles) if (x.s - o.s < 9 && x.s - o.s > -1.5) o.dVise = x.d;
+      let vise_ = o.dVise; const bouge = !(e.statique && !e.joie); if (bouge && c.fondu.value > 0.05 && Math.abs(k) < 60) { const q = this.solides.voie(o, p, o.s, o.d, vise_, Math.max(1, l.vitesse), 0.24, 7); vise_ = q.d; vit = Math.min(vit, q.v); }
       if (e.statique && !e.joie) { l.vitesse = 0; c.debout(d, 0, 0.5 * Math.sin(o.s * 3)); } else { l.vitesse += (vit - l.vitesse) * Math.min(1, m * 3); o.s += l.vitesse * m; }
+      o.fige = bouge && l.vitesse < 0.4 && Math.abs(k) < 12 && !r ? (o.fige ?? 0) + m : 0;
       // Écart au sentier : on glisse vers le bord voulu sans jamais marcher de côté, et le corps se tourne vers où il va.
-      const ac = 4.4 * (o.dVise - o.d) - 4.2 * o.ev, mx = 0.5 * l.vitesse; o.ev = MathUtils.clamp(o.ev + ac * m, -mx, mx); o.d += o.ev * m; k = o.s - e.s;
-      const f = Math.min(doux(118, 92, k), doux(-46, -36, k)); const gene = lent && !r && k < -0.5 && k > -9; c.fondu.value = gene ? Math.max(0, c.fondu.value - d * 2.4) : Math.min(f, c.fondu.value + d * 1.4); if (k > 128 || k < -47 || o.s > p.longueur - 4) { if (o.role) o.role = undefined; o.la = false; o.attente = 1 + 5 * Math.random(); sortis ||= !!o.jetable; continue; }
+      const ac = 5 * (vise_ - o.d) - 4.4 * o.ev, mx = 0.55 * l.vitesse; o.ev = MathUtils.clamp(o.ev + ac * m, -mx, mx); o.d += o.ev * m; if (bouge && m > 0 && Math.abs(k) < 60) { const w = p.point(o.s, o.d), t = this.solides.pousser(o, w.x, w.z, 0.22, 1.4 * m); if (t.touche) { const ex = t.x - w.x, ez = t.z - w.z; o.d += ex * Math.cos(w.cap) - ez * Math.sin(w.cap); o.s += ex * Math.sin(w.cap) + ez * Math.cos(w.cap); } } k = o.s - e.s;
+      const f = Math.min(doux(118, 92, k), doux(-46, -36, k)); const gene = (lent && !r && k < -0.5 && k > -9) || o.fige > 1.3; if (gene && o.fige > 1.3 && c.fondu.value < 0.02) { o.la = false; o.fige = 0; o.attente = 2 + 4 * Math.random(); c.racine.visible = false; continue; } c.fondu.value = gene ? Math.max(0, c.fondu.value - d * 2.4) : Math.min(f, c.fondu.value + d * 1.4); if (k > 128 || k < -47 || o.s > p.longueur - 4) { if (o.role) o.role = undefined; o.la = false; o.attente = 1 + 5 * Math.random(); sortis ||= !!o.jetable; continue; }
       c.racine.visible = c.fondu.value > 0; c.ombrer(Math.abs(k) < 30); const q = p.point(o.s, o.d); const cv = q.cap + Math.atan2(o.ev, Math.max(0.6, l.vitesse)), dc = tourne(cv - o.cap), tr = o.cap > 8 ? dc : dc * (1 - Math.exp(-7 * m)); o.cap = o.cap > 8 ? cv : o.cap + tr; l.virage = m > 0 && Math.abs(tr) < 0.2 ? vers(l.virage ?? 0, tr / m, 5, m) : 0; c.placer(q.x, this.hauteur(q.x, q.z), q.z, o.cap); if (!(e.statique && !e.joie)) { if (l.vitesse < 0.12) c.debout(m, 0, 0); else c.avancer(m, l); }
     }
     this.libre_ = vise; if (sortis) this.autres = this.autres.filter(o => { if (o.la || !o.jetable) return true; this.scene.remove(o.c.racine); o.c.sortirBatons(false); return false; });
@@ -219,7 +250,8 @@ export class Monde {
   // --- Ce que posent les rencontres
   /** Installe le décor d'une rencontre, vue d'ici. */
   jouer(id: string, sR: number, s: number) { const p = (this.plateaux[id] = new Plateau(this, id, sR, s)); DECORS[id]?.(p); return p; }
-  poser(g: Object3D, s: number) { this.scene.add(g); this.poses.push({ g, s }); }
+  /** `nom` : la forme qui lui donne un corps. `saut` : le coureur peut lui passer dessus ou dessous, c'est l'épreuve. */
+  poser(g: Object3D, s: number, nom = '', saut = false) { this.scene.add(g); this.poses.push({ g, s }); if (nom) this.corps.push({ g, nom, saut }); }
   /** Libère les formes propres à cet objet ; ses matières sont partagées ou refaites à la demande. */
   private jeter(o: Object3D) { o.removeFromParent(); o.traverse(x => { const m = x as Mesh; if (m.isMesh && !(m as unknown as { isSkinnedMesh?: boolean }).isSkinnedMesh) m.geometry.dispose(); }); }
   relever(s: number, d: number, demi: number, large: number, h: number, rond: boolean) { const q = this.parcours.point(s, d); this.reliefs.push({ x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap), s, demi, large, h, rond }); }
@@ -227,6 +259,8 @@ export class Monde {
   hauteur(x: number, z: number): number {
     let y = this.parcours.poser(x, z); for (const r of this.reliefs) { const dx = x - r.x, dz = z - r.z; if (dx * dx + dz * dz > 16) continue; const u = Math.abs(dx * r.si + dz * r.c), v = Math.abs(dx * r.c - dz * r.si), q = r.rond ? doux(r.demi, r.demi * 0.72, Math.hypot(u, v)) : u < r.demi + 0.35 && v < r.large ? doux(r.demi + 0.35, r.demi, u) : 0; if (q) y = Math.max(y, this.parcours.poser(r.x, r.z) + (r.h - 0) * q + (y - this.parcours.poser(r.x, r.z)) * (1 - q)); } return y;
   }
+  /** Où se pose un pied : comme `hauteur`, plus les cailloux du chemin. */
+  private appui = (x: number, z: number) => Math.max(this.hauteur(x, z), this.solides.pierre(x, z));
   /** Un vrai bloc de pierre photographié, d'environ un mètre. */
   bloc(k: number): Group { const l: Mesh[] = []; this.modeles.rochers.traverse(o => { if ((o as Mesh).isMesh) l.push(o as Mesh); }); const g = new Group(), o = l[Math.abs(Math.round(k)) % l.length], m = new Mesh(o.geometry.clone(), this.pierre ??= (() => { const q = (o.material as MeshStandardMaterial).clone(), r = this.decor.rocher; q.color.setRGB(r[0] * 1.5, r[1] * 1.5, r[2] * 1.5); q.onBeforeCompile = s => { avecBrume(s); s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 uCible;${TRAME}\nvoid main() {`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${DEGAGER}`); }; q.customProgramCacheKey = () => 'bloc'; return q; })()); m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!, t = b.getSize(new Vector3()); m.scale.setScalar(1 / Math.max(t.x, t.y, t.z)); m.position.y = -b.min.y * m.scale.y; m.castShadow = m.receiveShadow = true; g.add(m); return g; }
   private pierre: MeshStandardMaterial | null = null;
@@ -242,7 +276,7 @@ export class Monde {
   }
   eau(s: number, large: number, demi: number) { const g = ruisseau(this.parcours, s, large, demi), q = this.parcours.point(s); this.poser(g, s); this.son('ruisseau', q.x, q.z); }
   /** Retire herbe, buissons, cailloux et arbres d'un ovale. */
-  vider(s: number, d: number, ru: number, rd: number) { const q = this.parcours.point(s, d), P = this.parcours; P.vides.push({ x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap), ru, rd, s: s + ru }); for (const h of this.herbes) h.refaire(q.x, q.z, Math.max(ru, rd) + 1); for (const o of this.semis) o.retirer(P); }
+  vider(s: number, d: number, ru: number, rd: number) { const q = this.parcours.point(s, d), P = this.parcours; P.vides.push({ x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap), ru, rd, s: s + ru }); for (const h of this.herbes) h.refaire(q.x, q.z, Math.max(ru, rd) + 1); for (const o of this.semis) o.retirer(P); this.solides.retirer((x, z) => P.noye(x, z)); }
   marches(s: number, n: number, pas: number) { this.vider(s + (n * pas) / 2, 0, (n * pas) / 2 + 1, 1.5); this.poser(escalier(this.parcours, s, n, pas, this.decor.pierre), s + n * pas); }
   mare(s: number, d: number, ru: number, rd: number, couleur: string, glace = false) { this.vider(s, d, ru * 1.02, rd * 1.02); this.poser(etendue(this.parcours, s, d, ru, rd, couleur, glace), s + ru); }
   trace(s: number, pts: number[][]) { this.poser(trace(this.parcours, this.textures, s, pts), s + 40); }
@@ -260,12 +294,12 @@ export class Monde {
   avalanche(s: number, d: number, n: number) { const q = this.parcours.point(s, d), y = this.parcours.poser(q.x, q.z) + 2.3; for (let i = 0; i < n; i++) this.grains.jeter(q.x + (Math.random() - 0.5) * 1.5, y + Math.random() * 0.8, q.z + (Math.random() - 0.5) * 1.5, 0, -0.5 * Math.random(), 0, { teinte: '#f7fafc', taille: 0.1 + 0.14 * Math.random(), opaque: 0.75, vie: 1.1 + Math.random() * 0.6, poids: 2.6, enfle: 0.8 }); }
   /** Le coureur emporte un objet sous lui (la luge). */
   porter(g: Object3D, t: number) { this.suivi = { g, t }; }
-  get dHeros() { return this.ecart; }
+  get dHeros() { return this.ecart; } get allantHeros() { return this.vitesse; }
   /** Oublie les rencontres passées, ou toutes quand on change de lieu. */
   private ranger(tout = false) {
     const fini = (s: number, k = 55) => tout || s < this.sHeros - k;
     this.fixes = this.fixes.filter(u => { if (!u.jetable || !fini(u.s)) return true; this.scene.remove(u.c.racine); return false; });
-    for (let i = this.parcours.vides.length - 1; i >= 0; i--) if (fini(this.parcours.vides[i].s)) this.parcours.vides.splice(i, 1); this.poses = this.poses.filter(o => { if (!fini(o.s)) return true; this.jeter(o.g); return false; }); this.reliefs = this.reliefs.filter(o => !fini(o.s)); this.obstacles = this.obstacles.filter(o => !fini(o.s)); this.sources = this.sources.filter(o => !fini(o.s, 25));
+    for (let i = this.parcours.vides.length - 1; i >= 0; i--) if (fini(this.parcours.vides[i].s)) this.parcours.vides.splice(i, 1); this.poses = this.poses.filter(o => { if (!fini(o.s)) return true; this.jeter(o.g); return false; }); this.reliefs = this.reliefs.filter(o => !fini(o.s)); this.obstacles = this.obstacles.filter(o => !fini(o.s)); if (this.corps.some(o => !o.g.parent)) this.corps = this.corps.filter(o => o.g.parent); this.sources = this.sources.filter(o => !fini(o.s, 25));
     for (let i = this.attelages.length - 1; i >= 0; i--) if (tout || this.attelages[i].s < this.sHeros - 60) this.attelages.splice(i, 1);
     this.troupe = this.troupe.filter(b => { if (!fini(b.s)) return true; const l = this.libres.find(q => q.b === b); if (l) l.b = null; b.liberer(); return false; }); if (tout) { this.mouvements.length = 0; this.jets.length = 0; this.suivi = null; this.souffle = 1; this.brume = { k: 1, jusque: -1 }; }
   }
@@ -277,28 +311,31 @@ export class Monde {
   }
   private vivre(m: number) {
     for (const l of this.libres) if (!l.b && l.s > this.sHeros - 20 && l.s < this.sHeros + 135) { const q = this.parcours.point(l.s, l.d); if (this.parcours.poser(q.x, q.z) < this.parcours.niveau + 1) { l.s = -1e9; continue; } l.b = this.bete(l.e, Math.round(l.s)); if (!l.b) { l.s = -1e9; continue; } l.b.placer(q.x, q.z, l.s * 1.7).s = l.s; if (l.b.vole) { l.b.cercle = { x: q.x, z: q.z, r: 8 + Math.abs(l.d) * 0.5, t: l.s }; l.b.altitude = this.parcours.poser(q.x, q.z) + 9 + Math.abs(l.d) * 0.4; } break; }
-    for (const b of this.troupe) { if (!b.vole && !b.but && !b.suit && this.libres.some(l => l.b === b) && Math.random() < m * 0.05) { const a = Math.random() * 6.28; b.but = { x: b.x + Math.cos(a) * 3, z: b.z + Math.sin(a) * 3, v: 0.6 }; } b.maj(m, (x, z) => this.hauteur(x, z)); }
+    for (const b of this.troupe) { if (!b.vole && !b.but && !b.suit && this.libres.some(l => l.b === b) && Math.random() < m * 0.05) { const a = Math.random() * 6.28; b.but = { x: b.x + Math.cos(a) * 3, z: b.z + Math.sin(a) * 3, v: 0.6 }; } b.maj(m, (x, z) => this.hauteur(x, z), this.solides); }
     for (let i = this.mouvements.length - 1; i >= 0; i--) { const q = this.mouvements[i]; q.t += m; if (q.t < 0) continue; const u = Math.min(1, q.t / q.dur); q.maj(u, m); if (u >= 1) this.mouvements.splice(this.mouvements.indexOf(q), 1); }
     for (const o of this.sources) { if (o.s > this.sHeros + 110) continue; o.reste += o.n * m; while (o.reste > 1) { o.reste--; const a = Math.random() * 6.28; this.grains.jeter(o.x + Math.cos(a) * 0.3 * o.taille, o.y + 0.05, o.z + Math.sin(a) * 0.3 * o.taille, airs.uVent.value * 0.5 + (Math.random() - 0.5) * 0.5, 0.5 + 0.9 * o.taille * Math.random(), (Math.random() - 0.5) * 0.6, { teinte: o.teinte, taille: 0.35 * o.taille, opaque: 0.24 * o.a, vie: 2.6, poids: -0.25, enfle: 5 }); } }
     const R = this.heros.foulee.racine, av = new Vector3(Math.sin(this.cap), 0, Math.cos(this.cap)); this.jets = this.jets.filter(j => { j.t -= m; const n = m > 0 ? 1 + Math.floor(m * 90 * Math.random()) : 0; for (let i = 0; i < n; i++) { const r = () => Math.random() - 0.5; if (j.quoi === 'eau') this.grains.jeter(R.position.x + av.x * 0.3 + r() * 0.2, R.position.y + 1.5 + r() * 0.2, R.position.z + av.z * 0.3 + r() * 0.2, r() * 1.4, 0.8 * Math.random(), r() * 1.4, { teinte: '#cfe8f2', taille: 0.035, opaque: 0.8, vie: 0.7, poids: 6 }); else { const nei = j.quoi === 'neige', k = Math.min(1, this.vitesse / 4); this.grains.jeter(R.position.x + r() * 0.5, R.position.y + 0.08, R.position.z + r() * 0.5, -av.x * k + r() * 1.6, 0.4 + 1.3 * Math.random() * k, -av.z * k + r() * 1.6, { teinte: nei ? '#f4f8fc' : this.decor.poussiere, taille: nei ? 0.13 : 0.16, opaque: nei ? 0.5 : 0.3, vie: 1, poids: nei ? 2.4 : 0.6, enfle: 3 }); } } return j.t > 0; });
-    for (const a of this.attelages) { const q = a.v ? (a.s -= a.v * m) : (a.s = Math.min(a.s, this.sHeros + 34 + Math.max(0, a.g.userData.sR - this.sHeros) * 1.4)), pose = (o: Object3D | Fixe, ds: number, d: number) => { const w = this.parcours.point(q + ds, d), y = this.parcours.poser(w.x, w.z); if ('c' in o) { o.x = w.x; o.z = w.z; o.cap = w.cap + Math.PI; o.s = q; } else { o.position.set(w.x, y + 0.02, w.z); o.rotation.y = w.cap + Math.PI; } }; pose(a.g, 0, 1.7); pose(a.f, 1.2, 1.7); a.l.forEach((b, i) => { if (!b) return; const w = this.parcours.point(q - 3 - Math.floor(i / 2) * 1.3, 1.35 + (i % 2) * 0.7); const v = a.v || (this.sHeros < a.g.userData.sR ? this.vitesse * 1.4 : 0); b.placer(w.x, w.z, w.cap + Math.PI); b.vitesse = v; b.s = q; b.but = { x: w.x - Math.sin(w.cap) * 3, z: w.z - Math.cos(w.cap) * 3, v: v || 0.01 }; }); if (a.v && m) this.gerbe(a.g.position.x, a.g.position.z, '#f4f8fc', 1, 0.9); }
+    for (const a of this.attelages) { const q = a.v ? (a.s -= a.v * m) : (a.s = Math.min(a.s, this.sHeros + 34 + Math.max(0, a.g.userData.sR - this.sHeros) * 1.4)), pose = (o: Object3D | Fixe, ds: number, d: number) => { const w = this.parcours.point(q + ds, d), y = this.parcours.poser(w.x, w.z); if ('c' in o) { o.x = w.x; o.z = w.z; o.cap = w.cap + Math.PI; o.s = q; } else { o.position.set(w.x, y + 0.02, w.z); o.rotation.y = w.cap + Math.PI; } }; pose(a.g, 0, 1.7); pose(a.f, 1.2, 1.7); a.l.forEach((b, i) => { if (!b) return; const w = this.parcours.point(q - 3 - Math.floor(i / 2) * 1.3, 1.35 + (i % 2) * 0.7); const v = a.v || (this.sHeros < a.g.userData.sR ? this.vitesse * 1.4 : 0); b.mener(w.x, w.z, w.cap + Math.PI, v); b.s = q; }); if (a.v && m) this.gerbe(a.g.position.x, a.g.position.z, '#f4f8fc', 1, 0.9); }
   }
   /** Bras des gens au bord du chemin : ils tendent la main, frappent un tambour, secouent une cloche. */
   private mimer(u: Fixe, i: number) {
     const T = airs.uTemps.value + i * 0.37, V = (a: [number, number, number]) => new Vector3(...a), g = u.agite; let l = u.mains?.l ? V(u.mains.l) : null, r = u.mains?.r ? V(u.mains.r) : null;
-    if (u.tendu) r = new Vector3(-0.12, 1.42 + 0.03 * Math.sin(T * 5), 0.56); if (g === 'cloche') { r = new Vector3(-0.3 + 0.08 * Math.sin(T * 11), 1.5 + 0.09 * Math.sin(T * 11), 0.32); } if (g === 'signe') r = new Vector3(-0.38 + 0.16 * Math.sin(T * 6), 1.78, 0.18); if (g === 'tambour') { const b = T * 8.6; l = new Vector3(0.13, 1.0 + 0.16 * Math.abs(Math.sin(b)), 0.42); r = new Vector3(-0.13, 1.0 + 0.16 * Math.abs(Math.cos(b)), 0.42); }
-    u.c.tendre('l', l); u.c.tendre('r', r);
+    let po: Vector3 | undefined; if (u.tendu) { r = new Vector3(-0.12, 1.42 + 0.03 * Math.sin(T * 5), 0.56); po = new Vector3(0.35, 0.35, 0.87); } if (g === 'cloche') { r = new Vector3(-0.3 + 0.08 * Math.sin(T * 11), 1.5 + 0.09 * Math.sin(T * 11), 0.32); } if (g === 'signe') r = new Vector3(-0.38 + 0.16 * Math.sin(T * 6), 1.78, 0.18); if (g === 'tambour') { const b = T * 8.6; l = new Vector3(0.13, 1.0 + 0.16 * Math.abs(Math.sin(b)), 0.42); r = new Vector3(-0.13, 1.0 + 0.16 * Math.abs(Math.cos(b)), 0.42); }
+    u.c.tendre('l', l, g === 'tambour' ? { paume: new Vector3(0, -1, 0) } : {}); u.c.tendre('r', r, po ? { paume: po } : g === 'signe' ? { paume: new Vector3(0.25 * Math.sin(T * 6), 0, 1).normalize() } : g === 'tambour' ? { paume: new Vector3(0, -1, 0) } : {});
   }
   /** Bras du coureur : boire, saluer, taper dans les mains tendues. */
   private bras(e: Etat, m: number) {
-    const h = this.heros, l = !e.main ? [] : Array.isArray(e.main[0]) ? (e.main as Main[]) : [e.main as Main], T = this.tMain += m; const libre = { l: true, r: true };
+    const h = this.heros, l = !e.main ? [] : Array.isArray(e.main[0]) ? (e.main as Main[]) : [e.main as Main], T = (this.tMain += m); const libre = { l: true, r: true }; let mange = false;
     for (const [c, ou, objet] of l) {
-      libre[c] = false; const x = c === 'l' ? 1 : -1; if (this.tenu[c] !== (objet ?? null)) h.tenir(c, (this.tenu[c] = objet ?? null));
-      if (ou === 'bouche') h.tendre(c, T % 1.9 > 0.35 && T % 1.9 < 1.45 ? 'bouche' : new Vector3(0.14 * x, 1.16, 0.32)); else h.tendre(c, ou === 'haut' ? new Vector3((0.34 + 0.12 * Math.sin(T * 7)) * x, 1.78, 0.16) : ou === 'pouce' ? new Vector3(0.2 * x, 1.32, 0.42) : new Vector3(...ou));
+      libre[c] = false; const x = c === 'l' ? 1 : -1;
+      if (ou === 'bouche') { mange = true; this.tenu[c] = null; libre.l = libre.r = false; h.consommer(c, objet ?? 'gourde', e.tMain ?? T, e.dMain ?? 4, () => this.son(e.bruit ?? 'boire')); continue; }
+      if (this.tenu[c] !== (objet ?? null)) h.tenir(c, (this.tenu[c] = objet ?? null));
+      if (ou === 'haut') h.tendre(c, new Vector3((0.36 + 0.13 * Math.sin(T * 7)) * x, 1.86, 0.2), { paume: new Vector3(-0.15 * x + 0.25 * Math.sin(T * 7) * x, 0.05, 1).normalize() }); else if (ou === 'pouce') h.tendre(c, new Vector3(0.2 * x, 1.32, 0.46), { axe: new Vector3(0, 1, 0), poing: 1.25 }); else h.tendre(c, new Vector3(...ou));
     }
+    if (!mange) h.finirRepas();
     if (e.tape) {
       let mieux: Fixe | null = null, D = 1.05; const R = h.foulee.racine.position; for (const u of this.fixes) if (u.tendu) { const d = Math.hypot(u.x - R.x, u.z - R.z), k = u.s - e.s; if (k > -0.35 && k < 0.95 && d - k * 0.3 < D + 0.9) { mieux ??= u; if (Math.abs(k - 0.15) < Math.abs(mieux.s - e.s - 0.15)) mieux = u; } }
-      if (mieux) { const w = mieux.c.foulee.racine.getObjectByName('middle_01_r')!.getWorldPosition(new Vector3()), dx = w.x - R.x, dz = w.z - R.z, c = Math.cos(this.cap), s = Math.sin(this.cap); libre.l = false; h.tendre('l', new Vector3(dx * c - dz * s, w.y - R.y + 0.02, dx * s + dz * c)); if (mieux.s - e.s < 0.28 && mieux.joie < 1) { mieux.joie = 1; mieux.tendu = false; this.son('tape', mieux.x, mieux.z); } }
+      if (mieux) { const w = mieux.c.foulee.racine.getObjectByName('middle_01_r')!.getWorldPosition(new Vector3()), dx = w.x - R.x, dz = w.z - R.z, c = Math.cos(this.cap), s = Math.sin(this.cap); libre.l = false; h.tendre('l', new Vector3(dx * c - dz * s, w.y - R.y + 0.02, dx * s + dz * c - 0.03), { paume: new Vector3(0.35, 0.1, 1).normalize() }); if (mieux.s - e.s < 0.28 && mieux.joie < 1) { mieux.joie = 1; mieux.tendu = false; this.son('tape', mieux.x, mieux.z); } }
     }
     for (const c of ['l', 'r'] as const) if (libre[c]) { h.tendre(c, null); if (this.tenu[c]) h.tenir(c, (this.tenu[c] = null)); }
   }
@@ -336,6 +373,8 @@ export class Monde {
   couper(s = this.lieu.depart ?? 3) { this.neuf = this.neuve = true; this.dernier.x = 1e9; this.ecart = this.ev = 0; this.cap = this.parcours.point(s).cap; this.mise = { a: 0, z: 1 }; this.vue = { a: 0, p: 0, z: 1 }; this.but = { a: 0, p: 0, z: 1 }; for (const u of this.fixes) u.c.fondu.value = 1; this.repartir(s); }
   fermer() { this.scene.traverse(o => { const m = o as Mesh; m.geometry?.dispose(); for (const x of m.material ? [m.material].flat() : []) x.dispose(); }); Object.values(this.textures).forEach((t: Texture) => t.dispose()); this.env?.dispose(); this.ciel.nuages.dispose(); this.rendu.dispose(); }
 }
+/** Ce que chaque geste permet de franchir (m). */
+const ENJAMBE: Partial<Record<Geste, number>> = { sauter: 1.05, franchir: 1.05, ramper: 1.05, bond: 0.5, luge: 0.3, glisser: 0.3 };
 const xz = (q: { x: number; z: number }): [number, number] => [q.x, q.z];
 
 /** Rend la main dès que `ms` millisecondes de calcul sont passées. `image` : attend l'image suivante, pour ne jamais gêner le jeu. */

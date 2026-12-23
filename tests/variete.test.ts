@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SONS } from '../src/affichage/sonsTable';
+import { BOUTONS } from '../src/affichage/boutonsTable';
+import { SONS as BRUITS } from '../src/affichage/sonsTable';
+import { TOP } from '../src/affichage/voixTable';
+import R from '../src/donnees/repliques.json';
 import { COURSES } from '../src/donnees/courses';
 import { EVENEMENTS, sectionsDe } from '../src/donnees/evenementsCourse';
 import { ORIENTATIONS } from '../src/donnees/orientations';
@@ -10,7 +13,7 @@ import type { Decisions } from '../src/simulation/types';
 import { creer, efforts, entree, GRAINES, jouerPrepa, mediane } from './outils';
 
 const SAGE = efforts('modere', 'soutenu', 'soutenu', 'soutenu', 'dur', 'dur', 'dur');
-const fichiers = new Set([...Object.keys(import.meta.glob('../public/sons/*.mp3')), ...Object.keys(import.meta.glob('../public/fonds/*.webp'))].map(f => f.slice(10))), sources = Object.values(import.meta.glob('../src/rendu3d/*.ts', { query: '?raw', import: 'default', eager: true })) as string[];
+const fichiers = new Set([...Object.keys(import.meta.glob('../public/sons/*.mp3')), ...Object.keys(import.meta.glob('../public/voix/*.mp3')), ...Object.keys(import.meta.glob('../public/fonds/*.webp'))].map(f => f.slice(10))), sources = Object.values(import.meta.glob('../src/rendu3d/*.ts', { query: '?raw', import: 'default', eager: true })) as string[];
 describe('quatre pays', () => {
   it.each(Object.values(COURSES).map(c => [c.nom, c] as const))('%s : boucle fermée, rencontres bien placées', (_, c) => {
     expect(c.sections.reduce((a, s) => a + s.denivele, 0)).toBe(0);
@@ -39,7 +42,11 @@ describe('préparations variées', () => {
     expect(mediane(communs)).toBeLessThanOrEqual(2); expect(new Set(vies.flat()).size).toBeGreaterThan(35);
   });
 });
+const SONS: Record<string, [number, number]> = { ...BRUITS, ...BOUTONS };
 describe('sons et images', () => {
+  it('chaque réplique a sa voix, et aucune voix ne traîne', () => {
+    const l = Object.keys(R); for (const k of l) expect(fichiers.has(`voix/${k}.mp3`), k).toBe(true); expect([...fichiers].filter(f => f.startsWith('voix/')).length).toBe(l.length); for (const k of l.filter(x => x.startsWith('parti.'))) expect(TOP[k]).toBeGreaterThan(1);
+  });
   it('tous les sons cités existent, tous les fichiers sont là', () => {
     for (const n of Object.keys(SONS)) expect(fichiers.has(`sons/${n}.mp3`), n).toBe(true);
     const code = sources.join('\n'), alias = ['cloche', 'goeland', 'eau', 'pas', 'ruisseau', 'echo'];

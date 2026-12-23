@@ -108,7 +108,7 @@ describe('le corps fixe le plafond, la tête décide de ce qu’on en tire', () 
     return courir(entree(k), { ...SAGE, 'creux:*': remede }).temps;
   }));
   it('à corps égal, bonne ou mauvaise gestion mentale : 2 à 5 % sur 10 km', () => {
-    const ecart = avecMental(EQUILIBRE, 15, 'solaire', 'ignorer') / avecMental(EQUILIBRE, 85, 'solaire', 'parler') - 1;
+    const ecart = avecMental(EQUILIBRE, 15, 'solaire', 'aucun') / avecMental(EQUILIBRE, 85, 'solaire', 'parler') - 1;
     expect(ecart).toBeGreaterThan(0.02); expect(ecart).toBeLessThan(0.05);
   });
   it('un mental de 100 ne remplace pas l’entraînement', () => {

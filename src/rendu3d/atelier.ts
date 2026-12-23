@@ -15,7 +15,7 @@ const look: Allures = { femme, peau: '#dca37a', tenue: '#e4572e', short: '#22303
 cases.forEach((nom, i) => {
   const c = new Coureur(g.scene, t, look); s.add(c.racine); c.pres.value = 0.01; const [geste, tt] = nom.split('@'), T = +(tt ?? 0.5);
   if (q.get('eq')) c.equiper({ eau: +(q.get('eau') ?? 500), plein: +(q.get('plein') ?? 500), aliments: { compote: 1, gel: 2, barre: 1 }, batons: q.get('bat') !== '0', veste: q.get('veste') !== '0', montre: true, gilet: !!look.gilet, dossard: 118 });
-  if (q.get('porte')) c.veste.value = 1; if (q.get('tenir')) { c.tenir('r', q.get('tenir')); c.tendre('r', q.get('tendre') === 'loin' ? new Vector3(-0.2, 1.3, 0.55) : 'bouche'); }
+  if (q.get('porte')) c.veste.value = 1; if (q.get('tenir')) { c.tenir('r', q.get('tenir')); c.tendre('r', new Vector3(-0.2, 1.3, 0.45)); }
   for (let k = 0; k < 90; k++) { if (geste === 'court') c.avancer(k < 89 ? 1 / 30 : T, { course: 1, vitesse: 3.2, pente: 0, fatigue: 0, mains: 0, virage: +(q.get('vire') ?? 0) }); else if (geste === 'marche') c.avancer(1 / 30, { course: 0, vitesse: 1.3, pente: 0, fatigue: 0, mains: 0 }); else if (geste === 'stable') c.debout(1 / 30, 0, 0); else { const D = DUREES[geste as Geste]; if (D) { c.gester(geste as Geste, k ? 0 : T * D); if (k > 1) c.gester(geste as Geste, 0.0001); } else c.gester(geste as Geste, 1 / 30); } }
   if (q.get('sbat')) c.sortirBatons(true), c.avancer(0.01, { course: 0, vitesse: 1.3, pente: 0.2, fatigue: 0, mains: 0 });
   vues.forEach((v, j) => {

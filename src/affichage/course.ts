@@ -12,13 +12,14 @@ const ELAN = 26;
 import { ambianceEcran, Oreilles } from './ambiance';
 import { icone } from './icones';
 import { QUALITES, reglages, retenir } from './reglages';
-import { boutons, entreeDe } from './preparation';
+import { boutons, entreeDe, rangee } from './preparation';
 import { volume } from './sons';
+import { compter, Dialogues, parole, chut } from './voix';
 
 const VITESSES = [{ id: '10', nom: 'Lent' }, { id: '22', nom: 'Normal' }, { id: '45', nom: 'Rapide' }];
 let moteur: MoteurCourse | null = null, pause = false, vitesse = 22, image = 0, avant = 0, horloge = 0, brouillon: Decisions = {}, sortie = false, finir: (m: MoteurCourse) => void = () => {}, attente = 0;
 /** La course en 3D : chargée au départ, et jamais indispensable. Sans elle, la carte prend le relais. */
-let direct: Direct | null = null, scene: HTMLElement | null = null, detacher = () => {}, vue: 'carte' | 'charge' | 'direct' = 'carte', part = 0, quoi = '', tour = 0, avisVue = '', cle = '', outils = false, dessin = 0, temps0 = 0, oreilles: Oreilles | null = null, pris = '';
+let direct: Direct | null = null, scene: HTMLElement | null = null, detacher = () => {}, vue: 'carte' | 'charge' | 'direct' = 'carte', part = 0, quoi = '', tour = 0, avisVue = '', cle = '', outils = false, dessin = 0, temps0 = 0, oreilles: Oreilles | null = null, dialogues: Dialogues | null = null, pris = '';
 const RYTHMES = [{ id: '1', nom: 'Naturel' }, { id: '1.6', nom: 'Pressé' }];
 async function ouvrir3d() {
   fermer3d(); if (reglages.q === 'sans' || !moteur) return; const n = ++tour, m = moteur; vue = 'charge'; part = 0; quoi = 'Chargement'; avisVue = '';
@@ -26,11 +27,11 @@ async function ouvrir3d() {
   try {
     const { Direct } = await import('../rendu3d/direct'), { commander } = await import('../rendu3d/commandes'); if (n !== tour) return; d = new Direct(c, reglages.q, m); c.addEventListener('webglcontextlost', () => { if (n === tour) echec(); });
     await d.charger((p, q) => { if (n === tour) { part = p; quoi = q; jeu.dessiner(); } }); if (n !== tour) { d.fermer(); return; }
-    if (import.meta.env.DEV) (window as unknown as { direct: Direct }).direct = d; direct = d; detacher = commander(scene, () => direct?.monde ?? null); oreilles = new Oreilles(d, m); scene.classList.add('prete'); vue = 'direct'; temps0 = performance.now(); avant = temps0; jeu.dessiner();
+    if (import.meta.env.DEV) (window as unknown as { direct: Direct }).direct = d; direct = d; detacher = commander(scene, () => direct?.monde ?? null); oreilles = new Oreilles(d, m); dialogues = new Dialogues(d, m); scene.classList.add('prete'); vue = 'direct'; temps0 = performance.now(); avant = temps0; jeu.dessiner();
   } catch (e) { console.error(e); if (n === tour) { echec(); } }
 }
 function echec() { fermer3d(); avisVue = 'La 3D n’a pas pu s’afficher ici. La course continue sur la carte.'; if (moteur) horloge = moteur.etat.t; jeu.dessiner(); }
-function fermer3d() { tour++; oreilles?.fermer(); oreilles = null; detacher(); detacher = () => {}; direct?.fermer(); direct = null; scene?.remove(); scene = null; vue = 'carte'; document.body.classList.remove('en3d', 'mou'); }
+function fermer3d() { tour++; oreilles?.fermer(); oreilles = null; dialogues?.fermer(); dialogues = null; detacher(); detacher = () => {}; direct?.fermer(); direct = null; scene?.remove(); scene = null; vue = 'carte'; document.body.classList.remove('en3d', 'mou'); }
 addEventListener('resize', () => direct?.monde.taille());
 /** S'envole tout de suite vers le prochain moment. */
 function sauter() { if (direct?.partir()) { outils = false; garder(); } jeu.dessiner(); }
@@ -67,7 +68,7 @@ function boucle(t: number) {
   const m = moteur, e = m.etat;
   if (vue === 'charge') { image = requestAnimationFrame(boucle); return; }
   if (direct) {
-    const vrai = Math.min(0.25, dt), q = posee(m); direct.monde.marge = q ? (q.genre === 'section' ? 0.5 : 0.34) : 0; if (!document.hidden) direct.image(vrai, { pause: pause || sortie, rythme: reglages.rythme }); oreilles?.maj(vrai, pause || sortie, !!q);
+    const vrai = Math.min(0.25, dt), q = posee(m); direct.monde.marge = q ? (q.genre === 'section' ? 0.5 : 0.34) : 0; if (!document.hidden) direct.image(vrai, { pause: pause || sortie, rythme: reglages.rythme }); oreilles?.maj(vrai, pause || sortie, !!q); dialogues?.maj(vrai, pause || sortie, pris ? null : q);
     document.body.classList.toggle('mou', !!e.creux);
     if (direct.arrive || (e.abandon && !direct.enVol)) { attente += dt; if (attente > (e.fini ? 7.5 : 3)) { arreter(); return finir(m); } }
     const nouvelle = posee(m)?.cle ?? ''; if (nouvelle !== cle) { cle = nouvelle; if (cle) { preparerBrouillon(); garder(); dessin = 0; } } else if (!nouvelle && t - derniereSauvegarde > 2500) { derniereSauvegarde = t; garder(); }
@@ -88,8 +89,9 @@ function boucle(t: number) {
 }
 /** La carte choisie s'enfonce, les autres tombent, puis seulement la réponse part : on voit ce qu'on a choisi. */
 function repondre(r: Decisions, id = 'ok') {
-  if (pris) return; const m = moteur!, q = m.demande?.cle; pris = id; jeu.dessiner();
-  setTimeout(() => { pris = ''; if (m !== moteur || !image || m.demande?.cle !== q) return; horloge = m.etat.t; if (direct) direct.repondre(r); else m.repondre(r); garder(); jeu.dessiner(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 340);
+  // Au départ, le speaker compte ; on s'élance sur « Partez ».
+  if (pris) return; const m = moteur!, q = m.demande?.cle, attendre = direct && m.etat.d === 0 && m.demande?.genre === 'section' ? compter() : 0; pris = id; jeu.dessiner();
+  setTimeout(() => { pris = ''; if (m !== moteur || !image || m.demande?.cle !== q) return; horloge = m.etat.t; const effort = m.demande?.genre === 'section' ? r[`effort:${m.demande.index}`] : '', mange = !!effort && (r[`manger:${m.demande!.index}`] ?? 'rien') !== 'rien'; if (direct) direct.repondre(r); else m.repondre(r); if (effort) dialogues?.etape(effort, mange); garder(); jeu.dessiner(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? attendre : Math.max(attendre, 340));
 }
 /** Allure en minutes et secondes au kilomètre, comme sur une montre. */
 const allure = (s: number) => (s > 0 && s < 3600 ? `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '–:––');
@@ -120,7 +122,7 @@ function sensations(m: MoteurCourse): string {
 const decision = (m: MoteurCourse) => {
   const d = m.demande!, etat = (id: string) => (pris ? (pris === id ? 'parti pris' : 'tombe') : '');
   if (d.genre !== 'section') return keyed(d.cle, html`<section class="decision question ${d.genre === 'creux' ? 'creux' : ''} ${pris ? 'sort' : ''}"><div class="panneau"><h2>${d.titre}</h2><p>${d.texte}</p></div>
-    <div class="bibs trois-col">${d.options.map((o, i) => html`<button class="bib ${etat(o.id)}" data-choix data-son="page" @click=${() => repondre({ [d.cle]: o.id }, o.id)}><u class="numero">${i + 1}</u><b>${o.nom}</b>${o.detail ? html`<small>${o.detail}</small>` : nothing}</button>`)}</div></section>`);
+    <div class="bibs trois-col" data-n=${d.options.length} style="--n:${rangee(d.options.length)}">${d.options.map((o, i) => html`<button class="bib ${etat(o.id)}" data-choix data-son="page" @click=${() => repondre({ [d.cle]: o.id }, o.id)}><u class="numero">${i + 1}</u><b>${o.nom}</b>${o.detail ? html`<small>${o.detail}</small>` : nothing}</button>`)}</div></section>`);
   const i = d.index, s = m.e.course.sections[i], t = terrain(s), dispo = ALIMENTS.filter(a => m.etat.aliments[a.id] > 0), prevu = i ? Math.round(m.etat.t / m.avancement() / 60) * 60 : 0;
   const mettre = (c: string) => (id: string) => { brouillon[`${c}:${i}`] = id; jeu.dessiner(); };
   return keyed(d.cle, html`<section class="decision etape ${pris ? 'sort' : ''}"><div class="panneau rang entre"><div><h2>${d.titre}</h2><p class="etiquettes"><span>${nb(s.longueur / 1000, 1)} km</span><span>${s.denivele > 0 ? '+' : '−'}${Math.abs(s.denivele)} m</span><span>${NOM_PAYSAGE[s.paysage]}</span></p></div>
@@ -133,7 +135,7 @@ const decision = (m: MoteurCourse) => {
 
 const abandon = (m: MoteurCourse) => sortie ? html`<div class="modale"><div class="panneau" role="dialog" aria-modal="true"><h2>S’arrêter là ?</h2><p class="dit">Aucune honte à rendre un dossard. Mais la course ne sera pas validée, et un coup de mou finit souvent par passer.</p><div class="rang"><button class="btn or" @click=${() => { sortie = false; }}>Repartir</button><button class="btn" @click=${() => { sortie = false; m.abandonner(); }}>Rendre le dossard</button></div></div></div>` : nothing;
 const changer = (q: string) => { reglages.q = q as typeof reglages.q; retenir(); outils = false; if (q === 'sans') { fermer3d(); horloge = moteur!.etat.t; } else void ouvrir3d(); jeu.dessiner(); };
-const affichage = () => html`<div class="rang son"><span class="doux">Son</span><input type="range" min="0" max="1" step="0.05" aria-label="Volume" .value=${String(reglages.son)} @input=${(e: Event) => { volume(+(e.target as HTMLInputElement).value); retenir(); }}></div><div class="rang"><span class="doux">Image</span>${boutons(QUALITES, reglages.q, changer, 'Qualité de l’image')}</div>`;
+const affichage = () => html`<div class="rang son"><span class="doux">Son</span><input type="range" min="0" max="1" step="0.05" aria-label="Volume" .value=${String(reglages.son)} @input=${(e: Event) => { volume(+(e.target as HTMLInputElement).value); retenir(); }}><label class="case"><input type="checkbox" .checked=${reglages.voix} @change=${(e: Event) => { reglages.voix = (e.target as HTMLInputElement).checked; if (!reglages.voix) chut(); retenir(); }}>Voix</label></div><div class="rang"><span class="doux">Image</span>${boutons(QUALITES, reglages.q, changer, 'Qualité de l’image')}</div>`;
 
 /** L'habillage de la course en 3D : le moins de texte possible, l'image d'abord. */
 const ecranDirect = (m: MoteurCourse) => {
@@ -148,7 +150,7 @@ const ecranDirect = (m: MoteurCourse) => {
     ${demande ? decision(m) : html`<div class="pied"><section class="fil" aria-live="polite">${fil.map(x => html`<p class=${x.ton}>${x.texte}</p>`)}${fini || e.abandon || vol ? nothing : html`<p class="ressenti">${sensations(m)}</p>`}</section>
       ${fini ? html`<h2 class="arche">L’arche. C’est fait.</h2>` : e.abandon && !vol ? html`<h2 class="arche">La course s’arrête ici.</h2>` : html`<div class="outils">${outils || pause ? html`<div class="panneau pile"><div class="rang"><span class="doux">Rythme</span>${boutons(RYTHMES, String(reglages.rythme), id => { reglages.rythme = +id; retenir(); jeu.dessiner(); }, 'Rythme')}</div>${affichage()}<p class="petit doux">${Math.round(direct.monde.ips)} images par seconde. Le parcours est à taille réelle. On joue les moments qui comptent ; entre deux, tu le survoles.</p><div class="rang"><button class="lien" @click=${() => { garder(); aller('menu'); }}>Menu</button><button class="lien" @click=${() => { sortie = true; jeu.dessiner(); }}>Abandonner</button></div></div>` : nothing}
         <div class="rang"><button class="btn petit-btn" @click=${() => { pause = !pause; outils = false; jeu.dessiner(); }}>${icone(pause ? 'lecture' : 'pause')}${pause ? 'Reprendre' : 'Pause'}</button><button class="btn petit-btn" @click=${sauter} ?disabled=${pause || direct.occupe || m.total - e.d < 170}>${icone('suivant')}Moment suivant</button><button class="btn petit-btn rond" aria-label="Réglages" aria-expanded=${outils} @click=${() => { outils = !outils; jeu.dessiner(); }}>${icone('reglages')}</button></div></div>`}</div>`}
-    ${(performance.now() - temps0 < 30000 && !demande && !fini && !vol) || pause ? html`<p class="aide">Glisse la souris pour tourner la caméra. Molette : plus près ou plus loin. V : regarder derrière. C : revenir. M : son.</p>` : nothing}${reglages.ips ? html`<p class="ips chiffre">${Math.round(direct.monde.ips)} images/s</p>` : nothing}</div>${abandon(m)}`;
+    ${(performance.now() - temps0 < 30000 && !demande && !fini && !vol) || pause ? html`<p class="aide">Glisse la souris pour tourner la caméra. Molette : plus près ou plus loin. V : regarder derrière. C : revenir. M : son.</p>` : nothing}${reglages.ips ? html`<p class="ips chiffre">${Math.round(direct.monde.ips)} images/s</p>` : nothing}${parole ? html`<p class="soustitre"><b>${parole.qui}</b>${parole.texte}</p>` : nothing}</div>${abandon(m)}`;
 };
 
 export const ecranCourse = () => {

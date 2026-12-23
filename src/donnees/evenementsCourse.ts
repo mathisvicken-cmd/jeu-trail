@@ -137,12 +137,11 @@ export const EVENEMENTS: Record<string, EvenementCourse> = Object.fromEntries([.
 /** Sections d'une course où cette rencontre peut avoir lieu. */
 export const sectionsDe = (e: EvenementCourse, course: string): number[] => (course === 'melezes' ? e.sections : e.ailleurs?.[course] ?? []);
 export const REMEDES: { id: string; nom: string; detail: string }[] = [
-  { id: 'ralentir', nom: 'Lever le pied deux minutes', detail: 'Laisser redescendre le souffle' },
+  { id: 'ralentir', nom: 'Lever le pied', detail: 'Deux minutes, le temps que le souffle redescende' },
   { id: 'manger', nom: 'Avaler quelque chose', detail: 'Prend dans ton sac' },
-  { id: 'parler', nom: 'Parler à quelqu’un', detail: 'Rattraper un dossard et faire un bout ensemble' },
-  { id: 'decouper', nom: 'Découper : juste le prochain virage', detail: 'Ne plus penser à l’arrivée' },
+  { id: 'parler', nom: 'Parler à quelqu’un', detail: 'Rattraper un dossard, faire un bout ensemble' },
+  { id: 'decouper', nom: 'Viser le prochain virage', detail: 'Et ne plus penser à l’arrivée' },
   { id: 'soin', nom: 'S’occuper de toi', detail: '15 s : boire, se couvrir ou se rafraîchir' },
-  { id: 'ignorer', nom: 'Serrer les dents', detail: 'Ça passera. Peut-être.' },
 ];
 /** Efficacité de chaque remède selon la vraie cause du creux (0 à 1). */
 export const EFFICACITE: Record<Cause, Record<string, number>> = {

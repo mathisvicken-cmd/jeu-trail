@@ -97,7 +97,7 @@ function feuillage(s: WebGLProgramParametersWithUniforms, panneau: boolean, neig
 export interface Semence { m: number[]; c: number[] }
 const vide = (n: number): Semence[] => Array.from({ length: n }, () => ({ m: [], c: [] }));
 /** Ce qu'il faut pour habiller un lieu : on sème d'avance, en plusieurs fois, puis on installe d'un coup. */
-export interface Plantation { groupe: Group; semis: Semis[]; semer(p: Parcours, zone: Zone | undefined, souffler: () => Promise<void>): Promise<Semence[]>; installer(l: Semence[], p: Parcours, zone?: Zone): void }
+export interface Plantation { /** Combien de listes, au début, sont des rochers. */ roches?: number; groupe: Group; semis: Semis[]; semer(p: Parcours, zone: Zone | undefined, souffler: () => Promise<void>): Promise<Semence[]>; installer(l: Semence[], p: Parcours, zone?: Zone): void }
 export interface Niveau { des: number; jusque: number; parts: InstancedMesh[] }
 /** Une espèce semée une fois ; à chaque rafraîchissement, chaque plante rejoint le niveau de détail qui convient à sa distance. */
 export class Semis {
@@ -218,7 +218,7 @@ export function sousBois(rochers: Object3D, fougeres: Object3D, portee: number, 
   R.forEach(o => { const m = o.mat.clone(); m.color = blanc.clone(); m.onBeforeCompile = avecBrume; fondre(m, [0, 0, 80 * portee, 130 * portee], 'roc'); const a = Semis.maille(o.g, m, grand ? 2600 : 6000, true); groupe.add(a); semis.push(new Semis([{ des: 0, jusque: 130 * portee, parts: [a] }])); });
   F.forEach(o => { const m = o.mat.clone(); m.side = DoubleSide; m.transparent = false; m.alphaTest = 0.4; m.onBeforeCompile = avecBrume; fondre(m, [0, 0, 24 * portee, 42 * portee], 'fougere'); const a = Semis.maille(o.g, m, 1600, false); groupe.add(a); semis.push(new Semis([{ des: 0, jusque: 42 * portee, parts: [a] }])); });
   { const m = new MeshLambertMaterial({ map: t.branche, alphaTest: 0.38, side: DoubleSide }); m.onBeforeCompile = s => feuillage(s, false, 0); fondre(m, [0, 0, 46 * portee, 64 * portee], 'branche0'); const a = Semis.maille(touffe(), m, 900, true); a.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: t.branche, alphaTest: 0.38, side: DoubleSide }); groupe.add(a); semis.push(new Semis([{ des: 0, jusque: 64 * portee, parts: [a] }])); }
-  return { groupe, semis, semer, installer: l => l.forEach((o, i) => semis[i].planter(o)) };
+  return { roches: R.length, groupe, semis, semer, installer: l => l.forEach((o, i) => semis[i].planter(o)) };
 }
 /** Les modèles allégés ont des coordonnées entières : on repasse en nombres à virgule avant de les transformer. */
 function degeler(g: BufferGeometry): BufferGeometry {
