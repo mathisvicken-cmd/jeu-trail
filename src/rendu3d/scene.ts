@@ -2,6 +2,7 @@ import { Color, ACESFilmicToneMapping, Box3, BoxGeometry, CanvasTexture, Cylinde
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { Finition } from './finition';
+import { Foule, peupler } from './foule';
 import { constructions, FORMES, objet, PRES, solide, type Place } from './batiments';
 import { Solides, type Pierre, type Solide } from './solides';
 import { Bete, ROBES, type Espece, type Modele } from './betes';
@@ -65,7 +66,7 @@ export function quidam(k: number, dossard: boolean): Allures {
 const lieu_ = (l: Lieu) => l.pays ?? 'melezes';
 export class Monde {
   readonly rendu: WebGLRenderer; readonly scene = new Scene(); readonly camera = new PerspectiveCamera(48, 1, 0.12, 16000);
-  readonly parcours: Parcours; readonly decor: Decor; ambiance: Ambiance = AMBIANCES.soir; heros!: Coureur; ips = 60;
+  readonly parcours: Parcours; readonly decor: Decor; ambiance: Ambiance = AMBIANCES.soir; heros!: Coureur; /** Les centaines de gens du départ et de l'arrivée. */ foule: Foule | null = null; ips = 60;
   private ciel = new Ciel(); private soleil = new DirectionalLight(); private frontale = new SpotLight('#eaf2ff', 0, 70, 0.62, 1, 1.25);
   fenetre: Fenetre | null = null; /** Vol en cours entre deux moments. */ vol: Vol | null = null; private terre!: MeshStandardMaterial; private piste: MeshStandardMaterial | null = null; private arbres!: Plantation; private pierres!: Plantation; private memoire: Memoire = new Map();
   /** Tout ce que posent les rencontres. */ fixes: Fixe[] = []; autres: Autre[] = []; readonly mouvements: Mouvement[] = []; readonly attelages: Attelage[] = []; obstacles: { s: number; d: number }[] = []; /** Tout ce qui a un corps. */ readonly solides = new Solides(); private batis: Solide[] = []; private fins: Mesh[] = []; private corps: { g: Object3D; nom: string; saut: boolean }[] = []; /** Vitesse que l'obstacle devant permet encore au coureur. */ vmax = Infinity; private poses: { g: Object3D; s: number }[] = []; private reliefs: { x: number; z: number; c: number; si: number; s: number; demi: number; large: number; h: number; rond: boolean }[] = []; private troupe: Bete[] = []; private libres: { s: number; d: number; e: Espece; b: Bete | null }[] = []; private animaux: Partial<Record<string, Modele>> = {}; private sources: { x: number; y: number; z: number; s: number; teinte: string; n: number; taille: number; a: number; reste: number }[] = []; readonly plateaux: Record<string, Plateau> = {};
@@ -101,6 +102,7 @@ export class Monde {
     this.heros = new Coureur(this.modeles[g], t, look); this.heros.pres.value = 1; this.scene.add(this.heros.racine); this.heros.foulee.sol = this.appui; this.heros.foulee.base = (x, z) => this.hauteur(x, z);
     this.heros.foulee.surAppui = cote => { if (this.vol && this.vol.u > 0.15) return; const m = this.mouille(this.heros.foulee.racine.position.x, this.heros.foulee.racine.position.z); if (m > 0.03) { const q = this.heros.foulee.racine.position; this.gerbe(q.x, q.z, '#e2f2f4', 9, 1 + 0.25 * this.vitesse, q.y + m, 0.55); this.son('patauge'); return; } this.pas?.(cote); if (airs.uPluie.value > 0.5) return; const r = this.heros.foulee.racine, c = Math.cos(r.rotation.y), si = Math.sin(r.rotation.y), x = r.position.x + cote * 0.06 * c + 0.25 * si, z = r.position.z - cote * 0.06 * si + 0.25 * c; if (p.lire(p.village, this.sHeros) < 0.4 || D.neige) this.gerbe(x, z, D.poussiere, D.neige ? 5 : Math.min(6, 1 + this.vitesse * 1.4), 0.6, undefined, D.neige ? 0.45 : 0.2); };
     await souffler(0.9, 'On installe le public');
+    this.foule = await Foule.charger(gl, base); peupler(this.foule, p, l, R.foule); this.scene.add(this.foule.groupe);
     this.public_(c.public_); for (let i = 0; i < R.peloton; i++) this.autres.push(this.coureurAuHasard(undefined)); await souffler(0.93, 'On règle la lumière');
     this.regler(this.ambiance); this.repartir(depart); await souffler(0.96, 'Dernier lacet');
     // Première image complète pendant le chargement : rien ne se prépare plus sous les yeux du joueur.
@@ -154,7 +156,7 @@ export class Monde {
     const p0 = this.parcours, s0 = this.lieu.depart ?? 3, objets: Object3D[] = [...(['tronc', 'pancarte', 'fontaine'] as const).map(k => objet(k, this.textures)), ...OBJETS.map(k => accessoire(k)), this.bloc(0), ruisseau(p0, s0, 2, 4), etendue(p0, s0, 4, 2, 2, '#fff', true), etendue(p0, s0, 4, 2, 2, '#fff', false), trace(p0, this.textures, s0, [[0, 1], [4, 3]]), ...(this.lieu.pays === 'calanques' || this.lieu.pays === 'volcan' ? (() => { const q = p0.point(s0, 4), o = { nom: '', s: s0, d: 4, ru: 2, rd: 2, sous: 0, prof: 1, marge: 1, niveau: p0.poser(q.x, q.z), x: q.x, z: q.z, c: Math.cos(q.cap), si: Math.sin(q.cap) }; return [bassin(p0, o, '#fff', '#fff', 1), greve(p0, this.textures, o, [1, 1, 1])]; })() : []), ...this.decor.betes.flatMap((e, i) => this.bete(e, i)?.racine ?? [])], tous = [...this.autres.map(o => o.c), ...this.fixes.map(u => u.c), this.heros], avant: [Object3D, boolean, boolean][] = [], garde = (o: Object3D) => { avant.push([o, o.frustumCulled, o.castShadow]); o.frustumCulled = false; };
     const vus = tous.map(c => [c.racine.visible, c.fondu.value] as const); this.scene.add(...objets);
     for (const c of tous) { c.racine.visible = true; c.fondu.value = 1; c.racine.traverse(garde); c.ombrer(true); } for (const o of objets) o.traverse(garde);
-    this.dessiner();
+    this.foule?.chauffer(); this.dessiner();
     for (const [o, f, c] of avant) { o.frustumCulled = f; o.castShadow = c; } tous.forEach((c, i) => { [c.racine.visible, c.fondu.value] = vus[i]; }); this.scene.remove(...objets); for (const b of this.troupe.splice(0)) b.liberer(); for (const o of objets) this.jeter(o);
   }
   creer(l: Allures) { const c = new Coureur(this.modeles[l.femme ? 'female_loin' : 'male_loin'], this.textures, l); c.foulee.sol = this.appui; c.foulee.base = (x, z) => this.hauteur(x, z); c.fondu.value = 0; c.racine.visible = false; this.scene.add(c.racine); return c; }
@@ -203,6 +205,7 @@ export class Monde {
     { const pt = (p.lire(p.h, e.s + 3) - p.lire(p.h, e.s - 2)) / 5, pe = !e.statique && !vol && !e.geste && !!this.charge?.batons && (this.batons ? pt > 0.03 : pt > 0.09 && a.course < 0.4); if (pe !== this.batons && !e.main) { this.batons = pe; this.heros.sortirBatons(pe); this.equiperHeros(); } }
     if (this.suivi) { const q = this.suivi; q.t -= m; if (e.geste === 'luge') { q.g.position.set(h.x, solMoyen + 0.02, h.z); q.g.rotation.set(0, this.cap, 0); } if (q.t < 0) this.suivi = null; }
     if (!vol || vol.u > 0.88 || vol.u < 0.1) this.vivre(m); this.ranger();
+    if (!vol || vol.u > 0.8 || vol.u < 0.15) { this.foule?.maj(m, h, this.camera); } if (this.foule) this.foule.groupe.visible = !vol || vol.u > 0.8 || vol.u < 0.15;
     this.fixes.forEach((u, i) => {
       const ex = h.x - u.x, ez = h.z - u.z, dist = Math.hypot(ex, ez), la = dist < 85 && (!vol || vol.u > 0.8 || vol.u < 0.15);
       u.c.fondu.value = MathUtils.clamp(u.c.fondu.value + (la ? 1 : -1) * d * 1.4, 0, 1); const vu = u.c.fondu.value > 0; u.c.racine.visible = vu; if (!vu) return; u.c.ombrer(dist < 26);

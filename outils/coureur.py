@@ -266,6 +266,7 @@ def glb(genre, J, M, sol, chemin):
     j['buffers'] = [{'byteLength': len(B)}]; s = json.dumps(j, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4)
     open(chemin, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(B)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B))
 
-os.makedirs(OUT, exist_ok=True)
-for g in ('male', 'female'):
+if __name__ == '__main__':
+  os.makedirs(OUT, exist_ok=True)
+  for g in ('male', 'female'):
     V, J, M, sol = fabriquer(g); print(g, 'taille', (V[:13380, 1].max() - sol) * .1); glb(g, J, M, sol, f'{OUT}/{g}.glb')

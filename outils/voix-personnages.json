@@ -214,5 +214,11 @@
   "reference": "Natural adult female voice in a medium-low register, calm relaxed conversational tone, normal volume, never shouting, never high-pitched. Female, 35 years old, clear and friendly.",
   "texte": "C’est super, ce que vous faites. Regarde comme ils sont beaux, tous.",
   "hauteur": 230
+ },
+ "noé": {
+  "joue": "Male, 31 years old, warm slightly broken medium voice, on the phone.",
+  "reference": "Low-pitched masculine chest voice, calm relaxed conversational tone, normal volume. Male, 31 years old, warm, slightly hoarse medium voice, moved but modest, talking to his best friend on the phone.",
+  "texte": "Ouais, c’est moi. Non, je dormais pas. Je pensais à toi, là-haut, avec ta lampe et tes chaussures trempées.",
+  "hauteur": 115
  }
 }

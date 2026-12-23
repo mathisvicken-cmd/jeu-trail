@@ -13,6 +13,7 @@ V = { # voix : nom affiché par défaut, portrait
  'bruno': ('Bruno', "Homme français de quarante-cinq ans, collègue de bureau grande gueule, voix forte et nasillarde, il ricane"),
  'odile': ('Odile', "Femme française de soixante-cinq ans, ancienne montagnarde, voix grave, sèche et posée, un peu rocailleuse, bienveillante sans le montrer"),
  'cheffe': ('Ta cheffe', "Femme française de quarante-huit ans, cadre, voix posée et ferme, ton professionnel poli mais pressé"),
+ 'noé': ('Noé, au téléphone', "Homme français de trente et un ans, l'ami de course, voix médium, chaude et un peu cassée, ému mais pudique, il parle au téléphone"),
  'soeur': ('Ta sœur', "Jeune femme française de vingt-cinq ans, voix claire et enjôleuse, elle a quelque chose à demander"),
  'posé': ('Un coureur', "Homme français de trente-huit ans, voix grave et calme, coureur de trail expérimenté, un peu essoufflé car il court en parlant"),
  'jeune': ('Un coureur', "Homme français de vingt-trois ans, voix claire et énergique, essoufflé, il parle en courant"),
@@ -55,6 +56,16 @@ r('arrivee.2','speaker',"Et voilà, c’est fini, c’est fait, c’est dans les
 r('arrivee.record','speaker',"Oh là là là là, mais regardez-moi ce chrono ! Mais c’est énorme ! Énorme !","Il n'en revient pas, il hurle de joie")
 r('arrivee.rate','speaker',"Alors, la barrière horaire est tombée… mais franchement, chapeau. On l’applaudit quand même, et fort !","Un peu déçu puis sincèrement admiratif")
 r('dernier','speaker',"Attendez, attendez… ça bouge au bout de la ligne droite ! Allez, on l’accompagne jusqu’ici !","Il découvre quelqu'un au loin, le suspense monte, puis il lance la foule")
+r('annonce.1','speaker',"Oui, le voilà, dossard cent trente-sept ! Allez, tout le monde, jusqu’à la ligne, plus fort !","Il reconnaît le dossard et fait monter la foule, il crie dans le micro")
+r('annonce.2','speaker',"Cent trente-sept ! Cent trente-sept ! Mais écoutez-moi ce bruit ! Allez, viens, viens, viens !","Il scande le numéro, porté par la foule")
+# --- Après la ligne : la médaille, le verre, Inès, puis Noé au téléphone. « rate » : hors délai, sans médaille.
+r('fin.medaille','béné',"Baisse un peu la tête… Voilà. Celle-là, elle est à toi, et personne te la reprend.","Elle passe la médaille autour du cou, émue, tout doucement")
+r('fin.boire','bénéH',"Tiens, bois un coup. Doucement, hein… t’as le temps, maintenant.","Bonhomme, il tend un gobelet")
+r('fin.ines','ines',"T’es là… Oh, t’es là. Viens là. Je t’ai vu depuis le virage, j’ai crié comme une folle.","Elle le serre dans ses bras, elle rit et elle pleure un peu")
+r('fin.ines.rate','ines',"Viens là. Hé… c’est rien. T’as été jusqu’au bout, et moi, j’ai tout vu.","Elle le console, tout bas, très tendre")
+r('fin.tel','ines',"Tiens, c’est Noé. Il est au bout du fil depuis dix minutes.","Elle tend le téléphone, elle sourit")
+r('fin.noe','noé',"Dis rien, j’ai tout entendu. Le speaker, les gens, tout… T’as fini. Bon sang, t’as fini.","Au téléphone, il se retient de pleurer, fier")
+r('fin.noe.rate','noé',"J’ai entendu, pour la barrière… C’est pas grave. Tu y retournes, et on la reprépare ensemble.","Au téléphone, calme, il rassure, sincère")
 # --- Au bord du chemin
 r('public.1','publicH',"Allez, allez, allez ! T’es bien, là, t’es bien !","Encouragements criés, sincères")
 r('public.2','publicF',"Ouais ! Lâche rien ! Relance, relance !","Encouragements criés, très énergique")

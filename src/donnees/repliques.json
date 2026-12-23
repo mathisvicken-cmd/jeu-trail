@@ -49,6 +49,51 @@
   "voix": "speaker",
   "texte": "Attendez, attendez… ça bouge au bout de la ligne droite ! Allez, on l’accompagne jusqu’ici !"
  },
+ "annonce.1": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Oui, le voilà, dossard cent trente-sept ! Allez, tout le monde, jusqu’à la ligne, plus fort !"
+ },
+ "annonce.2": {
+  "qui": "Le speaker",
+  "voix": "speaker",
+  "texte": "Cent trente-sept ! Cent trente-sept ! Mais écoutez-moi ce bruit ! Allez, viens, viens, viens !"
+ },
+ "fin.medaille": {
+  "qui": "Une bénévole",
+  "voix": "béné",
+  "texte": "Baisse un peu la tête… Voilà. Celle-là, elle est à toi, et personne te la reprend."
+ },
+ "fin.boire": {
+  "qui": "Un bénévole",
+  "voix": "bénéH",
+  "texte": "Tiens, bois un coup. Doucement, hein… t’as le temps, maintenant."
+ },
+ "fin.ines": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "T’es là… Oh, t’es là. Viens là. Je t’ai vu depuis le virage, j’ai crié comme une folle."
+ },
+ "fin.ines.rate": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Viens là. Hé… c’est rien. T’as été jusqu’au bout, et moi, j’ai tout vu."
+ },
+ "fin.tel": {
+  "qui": "Inès",
+  "voix": "ines",
+  "texte": "Tiens, c’est Noé. Il est au bout du fil depuis dix minutes."
+ },
+ "fin.noe": {
+  "qui": "Noé, au téléphone",
+  "voix": "noé",
+  "texte": "Dis rien, j’ai tout entendu. Le speaker, les gens, tout… T’as fini. Bon sang, t’as fini."
+ },
+ "fin.noe.rate": {
+  "qui": "Noé, au téléphone",
+  "voix": "noé",
+  "texte": "J’ai entendu, pour la barrière… C’est pas grave. Tu y retournes, et on la reprépare ensemble."
+ },
  "public.1": {
   "qui": "Dans le public",
   "voix": "publicH",

@@ -206,3 +206,12 @@ moi.chute.p|just fell hard: startled cry, groan, then reassures oneself while ex
 moi.soif.f|low voice, dry mouth, annoyed|calme
 moi.soif.b|parched throat, weak hoarse whisper|bout
 moi.ouf.p|huge sigh of relief, then calm|souffle
+annonce.1|recognises the bib number, shouting into the microphone, whipping up the crowd
+annonce.2|chanting the number, carried away by the noise of the crowd, very loud
+fin.medaille|very soft, moved, putting a medal around someone's neck
+fin.boire|good-natured, quiet, handing over a cup
+fin.ines|hugging the person she loves, half laughing half crying with relief, voice trembling
+fin.ines.rate|consoling, very tender, almost whispering, close to the ear
+fin.tel|smiling, soft, handing over a phone
+fin.noe|on the phone, holding back tears, proud, long pause, voice cracking at the end
+fin.noe.rate|on the phone, calm, sincere, reassuring a friend
