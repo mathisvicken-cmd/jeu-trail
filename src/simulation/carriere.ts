@@ -66,7 +66,7 @@ const jouable = (id: string, k: Prepa) => { const c = CARTE[id]; return (!c.cond
 export function tirerCarte(k: Prepa): string {
   const cle = `carte:${k.tentative}:${k.semaine}`, neuves = (l: typeof CARTES) => l.filter(c => !k.vus.includes(c.id) && jouable(c.id, k));
   // Deux rendez-vous fixes la première fois : les chaussures, qu'il faut le temps de faire à son pied, et la visite chez Noé.
-  if (k.tentative === 1 && k.semaine === 2) return 'chaussures';
+  if (k.tentative === 1 && k.semaine === 2 && !k.vus.includes('chaussures')) return 'chaussures';
   if (k.tentative === 1 && k.semaine >= 4 && !k.vus.includes('noe')) return 'noe';
   const du = k.suites.findIndex(s => s.semaine <= k.semaine);
   if (du >= 0) return k.suites.splice(du, 1)[0].id;

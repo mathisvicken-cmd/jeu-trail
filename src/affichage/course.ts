@@ -32,7 +32,7 @@ async function ouvrir3d() {
     if (import.meta.env.DEV) (window as unknown as { direct: Direct }).direct = d; direct = d; detacher = commander(scene, () => direct?.monde ?? null); oreilles = new Oreilles(d, m); dialogues = new Dialogues(d, m); scene.classList.add('prete'); vue = 'direct'; temps0 = performance.now(); avant = temps0; jeu.dessiner();
   } catch (e) { console.error(e); if (n === tour) { echec(); } }
 }
-function echec() { fermer3d(); avisVue = 'La 3D n’a pas pu s’afficher ici. La course continue sur la carte.'; if (moteur) horloge = moteur.etat.t; jeu.dessiner(); }
+function echec() { fermer3d(); avisVue = 'La 3D n’a pas pu s’afficher ici. La course continue sur la carte.'; if (moteur) horloge = moteur.etat.t; jeu.dessiner(); const dit = avisVue; setTimeout(() => { if (avisVue === dit) { avisVue = ''; jeu.dessiner(); } }, 6000); }
 function fermer3d() { tour++; oreilles?.fermer(); oreilles = null; dialogues?.fermer(); dialogues = null; detacher(); detacher = () => {}; direct?.fermer(); direct = null; scene?.remove(); scene = null; vue = 'carte'; document.body.classList.remove('en3d', 'mou'); }
 addEventListener('resize', () => direct?.monde.taille());
 /** S'envole tout de suite vers le prochain moment. */

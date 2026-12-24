@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { courir, MoteurCourse, reponseParDefaut } from '../src/simulation/course';
 import { analyser } from '../src/simulation/bilan';
 import { coutCourse, coutMarche } from '../src/simulation/physio';
-import { encaisserCourse, estValidee, repartir, rejouerPrepa } from '../src/simulation/carriere';
+import { choisirCarte, choisirOrientation, encaisserCourse, estValidee, repartir, rejouerPrepa, suite, vivre } from '../src/simulation/carriere';
 import { vivreSemaine } from '../src/simulation/entrainement';
 import { CARTES } from '../src/donnees/cartesVie';
 import { ORIENTATIONS } from '../src/donnees/orientations';
@@ -146,6 +146,16 @@ describe('préparation par choix', () => {
 });
 
 describe('carrière et bilan', () => {
+  it('une sauvegarde d’avant les blocs de deux semaines va au bout, où qu’elle ait été laissée', () => {
+    for (const deja of [0, 1, 2, 3, 5, 7]) {
+      const k = creer(200 + deja); choisirOrientation(k, 'fond');
+      for (let i = 0; i < deja; i++) { if (i === 1) k.carte = 'chaussures'; const x = CARTES.find(c => c.id === k.carte)!; k.rendu = choisirCarte(k, x.choix.findIndex(c => !c.cout)); k.phase = 'compte-rendu'; suite(k); }
+      for (let n = 0; k.phase === 'semaine' && n < 9; n++) { const x = CARTES.find(c => c.id === k.carte)!; vivre(k, x.choix.findIndex(c => !c.cout)); suite(k); }
+      expect(k.phase, `${deja} semaines déjà vécues`).toBe('materiel'); expect(k.semaine).toBe(k.semaines); expect(k.journal.filter(j => j.carte === 'chaussures').length, `${deja}`).toBeLessThan(2);
+      expect(rejouerPrepa(k.depart, 'fond', k.journal, null)).toEqual(k.coureur);
+      const e = entree(k), r = courir(e, uni('soutenu')); expect(() => analyser(e, r, { depart: k.depart, orientation: 'fond', journal: k.journal })).not.toThrow();
+    }
+  });
   it('un échec bloque la suite, garde l’acquis et relance une préparation', () => {
     const k = preparer(RIEN, 4), r = courir(entree(k), SAGE);
     expect(estValidee(k, r)).toBe(false);

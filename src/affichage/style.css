@@ -121,7 +121,7 @@ button.bib:hover:not(:disabled) { transform: translateY(-4px) rotate(-.35deg); b
 .outils { display: grid; gap: 10px; justify-items: end; } .allure { color: var(--or); } .outils .panneau { width: 430px; background: var(--nuit); }
 .direct .decision { max-height: 66vh; align-self: end; justify-self: center; width: min(1120px, 100%); } .direct .decision .panneau { padding: 13px 22px 15px; } .direct .cadran { animation: none; }
 .arche { font-size: 54px; text-shadow: 0 2px 22px #10202a; } .aide { position: absolute; top: 122px; left: 50%; translate: -50% 0; width: max-content; max-width: 92vw; padding: 5px 14px 6px; border-radius: 10px; background: rgba(20, 33, 40, .74); font-size: 15px; pointer-events: none; } .essai .aide { position: static; translate: none; } .ips { position: absolute; top: 128px; left: 20px; font-size: 17px; text-shadow: 0 0 4px #10202a; }
-.avis3d { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; background: var(--nuit); padding: 10px 18px; border-radius: 10px; } #app .attente { position: fixed; }
+.avis3d { position: fixed; z-index: 5; left: 50%; top: 14px; translate: -50% 0; background: var(--nuit); padding: 10px 18px; border-radius: 10px; } #app .attente { position: fixed; }
 
 /* Les deux ouvertures à comparer. */
 .seuil { min-height: 100vh; display: grid; align-content: center; justify-items: start; gap: 20px; padding: 6vh 7vw; background: linear-gradient(90deg, #0c161ce6 20%, #0c161c66 75%, #0c161c33); } .seuil h1 { font-size: clamp(64px, 11vw, 150px); font-style: italic; line-height: .92; } .seuil > p { font-size: 25px; max-width: 27em; } .seuil > .petit { font-size: 15px; } .seuil .btn.or { font-size: 25px; } .seuil .jauge { width: 300px; }
@@ -148,3 +148,4 @@ button.bib:hover:not(:disabled) { transform: translateY(-4px) rotate(-.35deg); b
 .soustitre.bas { position: fixed; top: auto; bottom: 34px; z-index: 19; } .coin.haut { position: fixed; z-index: 21; top: 22px; right: 28px; } .prologue .effort { z-index: 3; padding-bottom: 14vh; }
 .replique { margin: 0; } .replique b { display: block; font-size: 15px; opacity: .7; } .replique.moi { padding-left: 1.4em; }
 .mystere { position: absolute; left: 50%; top: 24%; translate: -50% 0; margin: 0; font: italic 700 clamp(40px, 5.4vw, 72px)/1.05 'Barlow Condensed'; text-align: center; text-shadow: 0 3px 22px #000a, 0 1px 3px #000a; animation: apparait 1.4s ease .5s both; }
+.alerte { justify-self: start; background: var(--nuit); padding: 8px 14px; border-radius: 10px; }
