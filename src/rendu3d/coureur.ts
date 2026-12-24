@@ -15,6 +15,12 @@ import { Volume } from './volume';
 import { Batons } from './batons';
 import { renforcer } from './renforts';
 
+const QA = new Quaternion(), QC = new Quaternion();
+/** Le tissu qui bat : le bas du short autour de chaque cuisse, le bas du maillot sauf sous le dossard. Toujours vers l'extérieur, jamais dans la peau. */
+const OURLET: Record<string, string> = {
+  short: '{float l=smoothstep(.80,.60,vR.y),c=vR.x<0.?-1.:1.;vec2 n=normalize(vec2(vR.x-c*.10,vR.z)+1e-4);float e=l*(.13*abs(uBalance.x)*(.55+.45*sin(atan(n.y,n.x)*3.+uBalance.x*30.))+.09*max(0.,c*uBalance.x)+.16*max(0.,uBalance.y));transformed=(uInverse*vec4(vR+vec3(n.x*e,.25*e,n.y*e),1.)).xyz;}',
+  haut: '{float l=smoothstep(1.05,.90,vR.y)*(1.-smoothstep(.0,.05,vR.z)*(1.-smoothstep(.11,.16,abs(vR.x))));vec2 n=normalize(vR.xz+1e-4);float e=l*(.12*abs(uBalance.x)*(.5+.5*sin(vR.x*22.+uBalance.x*34.))+.2*max(0.,uBalance.y));transformed=(uInverse*vec4(vR+vec3(n.x*e,.3*e,n.y*e),1.)).xyz;}',
+};
 export interface Allures { femme: boolean; peau: string; tenue: string; short: string; gilet: string; accent: string; chaussures: string; cheveux: string; coiffure: 'short02' | 'short04' | 'ponytail01' | 'afro01' | 'braid01' | 'bob01'; casquette: boolean; /** Couleur des chaussettes. */ chaussettes?: string; /** Dossard, pour les coureurs du peloton. */ dossard?: number; /** Tenue de ville : pantalon et manches longues. */ pantalon?: string; manches?: string; /** Son visage à lui. */ figure?: Figure }
 /** Couleur de la terre du pays, pour tous les mollets. */
 export const TERRE_ICI = { value: new Color(TERRE.melezes) };
@@ -41,8 +47,8 @@ export class Coureur {
       const uRepos = { value: repos(maille) };
       const m = new MeshStandardMaterial({ color: coul, roughness: 0.86, side: DoubleSide, envMapIntensity: 0.9 });
       m.onBeforeCompile = s => {
-        avecBrume(s); s.uniforms.uAccent = { value: accent }; s.uniforms.uSueur = this.sueur; s.uniforms.uTerre = this.terre; s.uniforms.uSale = look.pantalon ? { value: 0 } : salete; s.uniforms.uRepos = uRepos; s.uniforms.uVeste = this.veste;
-        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform mat4 uRepos;varying vec3 vR;${genre === 'gilet' ? 'attribute vec4 color;varying vec4 vZ;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=(uRepos*vec4(position,1.)).xyz;${genre === 'gilet' ? 'vZ=color;' : ''}`);
+        avecBrume(s); s.uniforms.uAccent = { value: accent }; s.uniforms.uSueur = this.sueur; s.uniforms.uTerre = this.terre; s.uniforms.uSale = look.pantalon ? { value: 0 } : salete; s.uniforms.uRepos = uRepos; s.uniforms.uVeste = this.veste; if (OURLET[genre]) { s.uniforms.uInverse = { value: uRepos.value.clone().invert() }; s.uniforms.uBalance = this.balance; }
+        s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform mat4 uRepos${OURLET[genre] ? ',uInverse;uniform vec2 uBalance' : ''};varying vec3 vR;${genre === 'gilet' ? 'attribute vec4 color;varying vec4 vZ;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=(uRepos*vec4(position,1.)).xyz;${genre === 'gilet' ? 'vZ=color;' : ''}${OURLET[genre] ?? ''}`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR;uniform vec3 uAccent,uTerre;uniform float uSueur,uVeste,uSale;${genre === 'gilet' ? 'varying vec4 vZ;' : ''}${BRUIT}`)
           .replace('#include <map_fragment>', `float gr=nb(vR*vec3(38.,16.,38.)),fi=nb(vR*420.);diffuseColor.rgb*=.86+.16*gr+.10*fi;
             ${genre === 'haut' ? 'float dos=smoothstep(.02,-.06,vR.z)*smoothstep(.05,.0,abs(vR.x)-.05);diffuseColor.rgb*=1.-uSueur*.42*smoothstep(.35,.7,nb(vR*9.)+dos*.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.21,.56)*(.8+.3*gr)*mix(1.,.45,step(abs(vR.x),.006)*step(0.,vR.z)),uVeste);' : ''}
@@ -104,9 +110,22 @@ export class Coureur {
     const q = new Map<Object3D, Quaternion>(), b = this.modele.getObjectByName('pelvis')!, bp = b.position.clone(); this.modele.traverse(x => { if ((x as Bone).isBone) q.set(x, x.quaternion.clone()); });
     for (const x of this.porte) { x.removeFromParent(); x.traverse(y => (y as Mesh).geometry?.dispose()); } const r = this.racine.parent; r?.remove(this.racine); const R = this.foulee.racine, rp = R.position.clone(), rr = R.rotation.y; R.position.set(0, 0, 0); R.rotation.y = 0; this.foulee.repos();
     this.porte = seulDossard ? [] : equiper(R, this.corps(), { ...e, dossard: undefined }, this.taille); if (e.dossard) this.porte.push(...equiper(R, this.corps(), { ...e, eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: true }, this.taille).filter(x => { const oui = !(x as Group).isGroup; if (!oui) x.removeFromParent(); return oui; }));
-    for (const x of this.porte) this.habiller(x); for (const [o, k] of q) o.quaternion.copy(k); b.position.copy(bp); R.position.copy(rp); R.rotation.y = rr; r?.add(this.racine); this.racine.updateMatrixWorld(true);
+    this.accrocher(R); for (const x of this.porte) this.habiller(x); for (const [o, k] of q) o.quaternion.copy(k); b.position.copy(bp); R.position.copy(rp); R.rotation.y = rr; r?.add(this.racine); this.racine.updateMatrixWorld(true);
   }
   /** Un objet porté apparaît et disparaît avec le coureur. */
+  /** Ce qui ballotte : la flasque et les gels dans leur poche, le bas du dossard. Chacun tourne un peu autour de son attache. */
+  private ballants: { o: Object3D; p: Vector3; q: Quaternion; pivot: Vector3; axe: Vector3; cote: Vector3; fort: number }[] = [];
+  private accrocher(R: Object3D) {
+    R.updateMatrixWorld(true); this.ballants = []; const QP = new Quaternion(), QR = R.getWorldQuaternion(new Quaternion());
+    for (const o of this.porte) {
+      const id = o.userData.id as string | undefined, bib = !!o.userData.dossard; if (!o.parent || !(bib || id)) continue; const P = o.parent, inv = P.getWorldQuaternion(QP).clone().invert().multiply(QR), haut = bib ? P.worldToLocal(R.localToWorld(new Vector3(0, o.userData.dossard, o.userData.avant))) : o.position.clone();
+      this.ballants.push({ o, p: o.position.clone(), q: o.quaternion.clone(), pivot: haut, axe: new Vector3(1, 0, 0).applyQuaternion(inv), cote: new Vector3(0, 0, 1).applyQuaternion(inv), fort: bib ? -1.1 : 1.5 });
+    }
+  }
+  /** Pendant qu'il boit ou mange, tout se tient tranquille : la main vise une poche qui ne bouge pas. */ private libre = 1;
+  private ballotter(libre = this.libre) {
+    const b = { x: this.balance.value.x * libre, y: this.balance.value.y * libre }; for (const x of this.ballants) { const q = QA.setFromAxisAngle(x.axe, x.fort * Math.max(0, b.y + 0.35 * Math.abs(b.x))).multiply(QC.setFromAxisAngle(x.cote, x.fort > 0 ? 0.7 * b.x : 0)); x.o.quaternion.copy(q).multiply(x.q); x.o.position.copy(x.p).sub(x.pivot).applyQuaternion(q).add(x.pivot); }
+  }
   private habiller(x: Object3D) { x.traverse(y => { const m = y as Mesh; if (!m.isMesh) return; m.frustumCulled = false; const s = m.material as MeshStandardMaterial, k = s.customProgramCacheKey(), a = s.onBeforeCompile; m.material = s.clone(); (m.material as MeshStandardMaterial).onBeforeCompile = a; this.fini(m); (m.material as MeshStandardMaterial).customProgramCacheKey = () => k + '-porte'; }); }
   /** Met un objet dans une main, ou l'enlève. Il est tenu pour de vrai : il suit la paume, les doigts se referment autour. */
   tenir(c: 'l' | 'r', quoi: string | null, niveau?: number) {
@@ -124,7 +143,7 @@ export class Coureur {
   /** Va chercher l'objet, le porte à la bouche, le range. `T` : secondes depuis le début, sur `D`. */
   consommer(c: 'l' | 'r', quoi: string, T: number, D: number, surLevres: (quoi: Bruit) => void) {
     if (!this.repas || this.repas.quoi !== quoi || this.repas.c !== c || T < this.tRepas - 0.2) {
-      this.finirRepas(); const x = c === 'l' ? 1 : -1, l = this.porte.filter(o => o.userData.id === quoi), R = this.foulee.racine, p = (o: Object3D) => R.worldToLocal(o.getWorldPosition(new Vector3())), range = l.sort((a, b) => p(b).x * x - p(a).x * x)[0], poche = !range && ['gourde', 'gel', 'compote', 'barre'].includes(quoi), t = TENUES_MAIN[quoi], e = this.foulee.echelle;
+      this.finirRepas(); this.ballotter(0); const x = c === 'l' ? 1 : -1, l = this.porte.filter(o => o.userData.id === quoi), R = this.foulee.racine, p = (o: Object3D) => R.worldToLocal(o.getWorldPosition(new Vector3())), range = l.sort((a, b) => p(b).x * x - p(a).x * x)[0], poche = !range && ['gourde', 'gel', 'compote', 'barre'].includes(quoi), t = TENUES_MAIN[quoi], e = this.foulee.echelle;
       let bas: boolean | null = null, dos: boolean | null = null; const place = (): Place | null => {
         if (range) { const u = new Vector3(0, 1, 0).applyQuaternion(range.getWorldQuaternion(new Quaternion())).applyQuaternion(R.getWorldQuaternion(new Quaternion()).invert()), q = p(range).addScaledVector(u, t.y * e); dos ??= q.z < 0; bas ??= q.y < this.foulee.epaule(c).y - 0.38 * e; return { c: q, u: bas ? new Vector3(-0.15 * x, dos ? 0.45 : 0.7, 0.75).normalize() : u, dos }; }
         return poche ? { c: this.foulee.poitrine(new Vector3(0.12 * x, -0.13, 0.13)), u: new Vector3(0, 1, 0), dos: false } : null;
@@ -174,7 +193,7 @@ export class Coureur {
   private tAvant = 0;
   avancer(dt: number, a: Allure) {
     this.effort[0] = Math.max(0, Math.min(1, 0.55 * a.fatigue + 2.2 * Math.max(0, a.pente) + 0.16 * (a.vitesse - 2.6))); this.effort[1] = a.fatigue; this.sueur.value = Math.min(1, a.fatigue * 1.2); { const T = this.traces.value, q = 1 - Math.exp(-0.25 * dt); T.x += (Math.min(1, 0.15 + 0.6 * this.effort[0] + 0.5 * a.fatigue) - T.x) * q; T.z += (this.sueur.value - T.z) * q; } const f = this.foulee; this.brasse(dt); this.batons?.preparer(dt, a); this.geste('court', dt, () => f.avancer(dt, a)); this.batons?.suivre();
-    const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2));
+    const w = f.phase * Math.PI * 2, k = 0.35 + 0.65 * a.course; this.balance.value.set(0.075 * k * Math.sin(w - 0.9), 0.035 * k * Math.sin(2 * w - 1.2)); this.libre += ((this.repas ? 0 : 1) - this.libre) * (1 - Math.exp(-(this.repas ? 30 : 5) * dt)); this.ballotter();
   }
   debout(dt: number, joie: number, regard: number) { this.brasse(dt); this.batons?.preparer(dt, null); this.geste(joie > 0.7 && this.foulee.fete ? 'joie' : joie > 0.3 ? 'bravo' : 'debout', dt, () => this.foulee.debout(dt, joie, regard)); this.balance.value.set(0, -0.045); this.batons?.suivre(); }
   /** Plié en deux, mains sur les cuisses. */

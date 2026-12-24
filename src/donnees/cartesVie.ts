@@ -16,7 +16,7 @@ export interface CarteVie { id: string; qui: string; texte: string; condition?: 
 // Personnages récurrents : Inès (elle partage ta vie), Bruno (collègue sceptique), Odile (mentor), Karim (partenaire d'entraînement).
 // Règle d'écriture : aucun choix gratuit. Ce qu'on gagne quelque part se paie ailleurs, tout de suite ou plus tard.
 export const CARTES: CarteVie[] = [
-  { id: 'chaussures', qui: 'Au magasin de sport', texte: 'Tes vieilles baskets n’ont plus de crampons depuis longtemps. Le vendeur pose trois boîtes devant toi. Des chaussures neuves, il faut quelques semaines pour les faire à ton pied.', choix: [
+  { id: 'chaussures', qui: 'Au magasin de sport', texte: 'Tes baskets n’ont plus de crampons. Le vendeur pose trois boîtes. Des neuves, il faut le temps de les faire à ton pied.', choix: [
     { nom: 'Marmotte 3, bonnes partout', cout: { argent: 95 }, effet: { chaussure: 'marmotte', moral: 4, texte: 'Elles sentent le neuf. Tu fais le tour du salon avec, deux fois.' } },
     { nom: 'Sanglier Boue, faites pour la pluie', cout: { argent: 100 }, effet: { chaussure: 'sanglier', moral: 4, texte: 'Le carrelage de l’entrée s’en souviendra.' } },
     { nom: 'Garder les vieilles, garder l’argent', effet: { moral: -1, texte: 'Le vendeur les regarde une dernière fois, avec respect. Ou pitié.' } } ] },
@@ -59,7 +59,7 @@ export const CARTES: CarteVie[] = [
     { nom: 'Y aller à la journée', cout: { argent: 25 }, effet: { reperage: true, proches: -6, comp: { orientation: 3, technique: 1.5, allure: 1.5 }, moral: 4, texte: 'Tu as vu le mur du Bélier. Le mur du Bélier t’a vu.' } },
     { nom: 'Emmener Inès, version randonnée', cout: { argent: 40 }, effet: { reperage: true, proches: 9, charge: 0.8, comp: { orientation: 3 }, moral: 6, texte: 'Trois heures au lieu d’une. Elle a repéré l’endroit exact où elle criera ton prénom.' } },
     { nom: 'Regarder le tracé sur ton téléphone', effet: { comp: { orientation: 0.6 }, texte: 'Sur l’écran, ça a l’air plat.' } } ] },
-  { id: 'insomnie', qui: '3 h 12 du matin', texte: 'Tu refais la course dans ta tête. Tu la gagnes, puis tu la perds, puis tu cherches tes chaussures. Le réveil est à 6 h pour ta séance.', choix: [
+  { id: 'insomnie', qui: '3 h 12 du matin', texte: 'Tu refais la course dans ta tête. Tu la gagnes, puis tu la perds. Le réveil sonne à 6 h pour ta séance.', choix: [
     { nom: 'Couper le réveil et dormir', effet: { sommeil: 9, charge: 0.8, moral: 1, texte: 'Une séance en moins. Huit heures de sommeil d’un coup, comme un adulte.' } },
     { nom: 'Te lever quand même', effet: { sommeil: -10, moral: 2, comp: { mental: 1.8 }, texte: 'Il fait nuit, il pleut, tu souris bêtement. Tu t’endors en réunion.' } } ] },
   { id: 'rameur', qui: 'Inès', texte: '« Il y a un vide-grenier dimanche. On pourrait enfin se débarrasser de ton rameur. »', choix: [
@@ -100,7 +100,7 @@ export const CARTES: CarteVie[] = [
   { id: 'fatigue', qui: 'Ton corps', texte: 'Tu es sur une chaise, pour lacer tes chaussures. C’était il y a un quart d’heure.', condition: k => k.coureur.fatigue > Math.max(k.coureur.forme, 22) * 1.85, urgence: true, choix: [
     { nom: 'Lever le pied une semaine', effet: { charge: 0.45, sommeil: 5, moral: -1, texte: 'Le plus dur dans le repos, c’est de ne pas en parler comme d’une séance.' } },
     { nom: 'Lacer. Sortir.', effet: { casse: 8, comp: { mental: 1.2 }, progres: 0.8, sommeil: -4, texte: 'Séance faite. Personne ne sait dans quel but, toi compris.' } } ] },
-  { id: 'gel', qui: 'Le tiroir de la cuisine', texte: 'Tu retrouves un gel « saveur pastèque ». La vidéo d’hier disait de toujours tester avant la course. La vidéo était sponsorisée par des gels.', choix: [
+  { id: 'gel', qui: 'Le tiroir de la cuisine', texte: 'Tu retrouves un gel « saveur pastèque ». La vidéo disait de toujours tester avant la course. Elle était payée par des gels.', choix: [
     { nom: 'Le tester en sortie longue', effet: { teste: 'gel', comp: { digestion: 3 }, moral: -1, texte: 'Pastèque, vraiment ? Au moins, ton ventre est prévenu.' } },
     { nom: 'Préparer tes propres barres un dimanche', cout: { argent: 8 }, effet: { teste: 'barre', comp: { digestion: 3 }, proches: 3, charge: 0.92, texte: 'Noix, miel, optimisme. Inès en a mangé la moitié.' } },
     { nom: 'Refermer le tiroir', effet: { texte: 'Il attendra la prochaine Coupe du monde.' } } ] },

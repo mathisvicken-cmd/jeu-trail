@@ -125,3 +125,5 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Noé** : carte `noe`, une fois, troisième décision de la première préparation.
 - **Visages** (`rendu3d/traits.ts`) : cinq visages, barbe, taches de rousseur, sans fichier en plus. Le 118 garde toujours le sien. **Traces** : joues, sueur, genou après une chute, boue selon la distance et la pluie, buée quand il fait froid (`Direct.salir`).
 - **Essai de voix** : `ecoute.html`, dix répliques de `public/voix` contre `public/essai` (VoxCPM2), notes dans `src/atelier/essais.ts`. Rien n'est remplacé dans le jeu avant l'avis de Mathis.
+- **Souple** : ourlets du short et du maillot (`OURLET` dans `coureur.ts`), flasques, gels et bas du dossard (`ballotter`), en rythme avec la foulée. Tout se fige pendant qu'il boit ou mange : la main vise la poche.
+- **Village** : fumée des cheminées (`Monde.cheminees`), linge au vent (`etendoirs` dans `batiments.ts`), pas de linge dans la neige.

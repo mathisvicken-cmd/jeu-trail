@@ -127,13 +127,13 @@ export function equiper(o: Object3D, corps: Corps, e: Equipement, haut: number):
     if (e.veste) { const v = maille(new CapsuleGeometry(0.036, 0.17, 6, 12), partage('roulee', () => mat('#2f7fd0', 0.6))); const y = 1.225 * f; pose(v, 'spine_03', 0, y, corps.face(0, y, false) - 0.022, 0, 0, Math.PI / 2); }
   } else {
     const y = 1.03 * f; pose(ceinture(corps, y), 'pelvis', 0, 0, 0); rep.forEach((n, i) => { const a = (nb === 1 || i ? -1 : 1) * 2.15, r = corps.rayon(a, y) + 0.034; pose(marque(flasque(n), 'gourde', n), 'pelvis', Math.sin(a) * r, y - 0.075, Math.cos(a) * r, 0.12, a, a > 0 ? -0.3 : 0.3); });
-    let k = 0; for (const [id, n] of Object.entries(e.aliments)) for (let i = 0; i < n && k < 5; i++, k++) { const a = [-0.72, -1.15, 0.72, 1.15, 1.6][k], r = corps.rayon(a, y) + 0.018; pose(marque(aliment(id), id), 'pelvis', Math.sin(a) * r, y - 0.045, Math.cos(a) * r, 0, a, 0); }
+    let k = 0; for (const [id, n] of Object.entries(e.aliments)) for (let i = 0; i < n && k < 5; i++, k++) { const a = [-0.72, -1.15, 0.72, 1.15, 1.6][k], r = corps.rayon(a, y) + 0.011; pose(marque(aliment(id), id), 'pelvis', Math.sin(a) * r, y - 0.045, Math.cos(a) * r, 0, a, 0); }
     if (e.batons) for (const s of [0, 1, 2]) { const t = maille(new CylinderGeometry(0.0085, 0.0085, 0.36, 7), partage('tube', () => mat('#d9402a', 0.35, { metalness: 0.4 }))); pose(t, 'pelvis', 0, y + 0.05 + 0.022 * s, corps.face(0, y + 0.05, false) - 0.022, 0, 0, Math.PI / 2); }
     if (e.veste) { const v = maille(new CapsuleGeometry(0.034, 0.15, 6, 12), partage('roulee', () => mat('#2f7fd0', 0.6))); const a = Math.PI - 0.75, r = corps.rayon(a, y) + 0.03; pose(v, 'pelvis', Math.sin(a) * r, y - 0.05, Math.cos(a) * r, 0, a, Math.PI / 2); }
   }
   if (e.montre) { const m = os('lowerarm_l'), h = os('hand_l'), a = new Vector3(), b = new Vector3(); o.worldToLocal(m.getWorldPosition(a)); o.worldToLocal(h.getWorldPosition(b)); const g = new Group(), dir = b.clone().sub(a).normalize(); g.add(maille(new TorusGeometry(0.03, 0.006, 8, 20).scale(1, 0.85, 2), partage('bracelet', () => mat('#1b2126', 0.7)))); g.add(maille(new CylinderGeometry(0.02, 0.02, 0.011, 18).rotateZ(Math.PI / 2), partage('cadran', () => mat('#0f1a1f', 0.25)), 0, 0, 0)); g.children[1].position.set(0.012, 0.028, 0); g.children[1].rotation.z = 1.2; const p = a.lerp(b, 0.9); g.position.copy(p); g.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), dir); o.add(g); g.updateMatrixWorld(true); m.attach(g); l.push(g); }
   if (e.medaille) pose(collier(corps, f), 'spine_03', 0, 0, 0);
-  if (e.dossard) { const y = 1.03 * f, d = dossard(corps, y, e.dossard); pose(d, 'spine_01', 0, 0, 0); }
+  if (e.dossard) { const y = 1.03 * f, d = dossard(corps, y, e.dossard); d.userData.dossard = y + 0.075; d.userData.avant = corps.face(0, y + 0.075); pose(d, 'spine_01', 0, 0, 0); }
   return l;
 }
 /** Casquette de trail : calotte à panneaux cousus, bandeau, bouton et visière bombée, ajustée au crâne. */
