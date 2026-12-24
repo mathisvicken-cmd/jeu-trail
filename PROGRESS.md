@@ -6,14 +6,14 @@ Pour reprendre : lire ce fichier, puis `prompt-jeu-trail.md` (la demande) et `do
 
 Il remplace toutes les feuilles de route précédentes et prime sur `prompt-jeu-trail.md` et `docs/PLAN.md`. Une livraison à la fois, publier, compte rendu (partie 11 du cahier), puis s'arrêter et attendre son retour.
 
-- [ ] **Livraison 1 : le corps, l'arrivée et les témoins** (en cours)
+- [ ] **Livraison 1 : le corps, l'arrivée et les témoins** (en ligne, à juger par Mathis)
   - [ ] 1. Boire et manger sans aucun défaut, avec tests sur les angles des articulations
   - [ ] 2. L'atelier : page publiée où Mathis juge chaque geste. Un geste n'est terminé que quand il l'a validé.
   - [ ] 3. L'arrivée : foule, clameur, speaker, cloches, musique, médaille, ravito, Inès, appel de Noé
   - [ ] 4. Essai de voix sur 10 répliques, page d'écoute avant/après
   - [ ] 5. L'image témoin : rendu actuel et deux variantes du style. Attendre son choix avant de l'appliquer.
-- [ ] Livraison 2 : la course vécue
-- [ ] Livraison 3 : l'histoire (d'abord `docs/histoire.md`, et son accord)
+- [ ] Livraison 2 : la course vécue (en ligne, à juger)
+- [ ] Livraison 3 : l'histoire (en ligne, à juger ; Mathis a demandé d'enchaîner sans attendre son accord)
 - [ ] Livraison 4 : la finition
 - Aucune nouvelle course avant son accord. Saison, grand ultra et secrets : après un test par cinq personnes.
 - Les ouvertures `?debut=a` et `?debut=b` n'ont pas été retenues ; le code (`affichage/ouverture.ts`) sert de réserve de morceaux pour la livraison 3.
@@ -114,3 +114,5 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 - **Visage** (`rendu3d/visage.ts`, `public/3d/visages.bin`) et **style** (`rendu3d/style.ts`, `?style=actuel|gouache|encre`). `image.html` compare les trois.
 - **Histoire** : `docs/histoire.md`, à valider par Mathis. Voix `nuit.*`, `banc.*`, `ligne.*`, `air.*`, `adieu.*`.
 
+- **Ouverture** (`affichage/prologue.ts`, `rendu3d/prologue.ts`) : la nuit de la Grande Échine, la chute, « Un an plus tôt. », le banc, puis la création. Jouée au premier « Nouvelle carrière » ; `encore-un-col:prologue` retient qu'elle est vue ; « Revoir le début » est dans les réglages. Sans 3D : deux cartes de texte.
+- **Scènes des Mélèzes** (`avantDepart`, `auTelephone`, fin d'`apresLigne` dans `rendu3d/scenes.ts`) : `Direct.histoire` (première tentative) et `Direct.adieu` (jusqu'à la réussite), jamais en course libre. En développement, `?histoire` les force. `Monde.titre` : phrase au milieu de l'image.

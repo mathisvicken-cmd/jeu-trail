@@ -16,6 +16,7 @@ import { arreter, ecranCourse, enCours, lancer, touche } from './course';
 import { profil } from './dessins';
 import { icone } from './icones';
 import { aller, garder, jeu, maj } from './jeu';
+import { dejaVu, ecranPrologue, ouvrirPrologue, tableauPrologue, touchePrologue } from './prologue';
 import { cleOuverture, ecranOuverture, ouvrir, tableauOuverture, toucheOuverture } from './ouverture';
 import { eclats, passer } from './passages';
 import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine, vueDuSac } from './preparation';
@@ -41,9 +42,10 @@ const continuer = () => { aller('jeu'); if (jeu.partie?.carriere.phase === 'cour
 
 /** La promenade en 3D ne se charge que si on la demande. */
 const voir3d = async () => { const c = jeu.partie?.carriere.coureur ?? neuf; montrer(null); const { ouvrirEssai } = await import('../rendu3d/essai'); ouvrirEssai({ tenue: c.tenue, peau: c.peau, coiffure: c.coiffure, femme: c.femme }, () => jeu.dessiner()); };
+const prologue = () => { montrer(null); ouvrirPrologue(neuf, () => { etape = 0; aller('creation'); }); };
 const menu = () => html`<div class="menu"><h1><span>Encore</span><span>un col</span></h1><p class="accroche">Tu n’es pas ses jambes. Tu es sa tête.</p><nav>
   ${jeu.partie ? html`<button class="btn or" @click=${continuer}>Continuer avec ${jeu.partie.carriere.coureur.prenom}</button>` : nothing}
-  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => { etape = 0; aller('creation'); }}>Nouvelle carrière</button><button class="btn" @click=${() => aller('libre')}>Course libre</button>
+  <button class="btn ${jeu.partie ? '' : 'or'}" @click=${() => { if (dejaVu()) { etape = 0; aller('creation'); } else prologue(); }}>Nouvelle carrière</button><button class="btn" @click=${() => aller('libre')}>Course libre</button>
   <div class="rang"><button class="btn petit-btn" @click=${() => aller('options')}>${icone('reglages')}Réglages</button><button class="btn petit-btn" @click=${() => aller('credits')}>Crédits</button><button class="btn petit-btn rond" aria-label=${reglages.son ? 'Couper le son' : 'Remettre le son'} @click=${() => { volume(reglages.son ? 0 : 0.8); retenir(); jeu.dessiner(); }}>${icone(reglages.son ? 'volume' : 'muet')}</button></div></nav></div>`;
 
 /* ---------- Choisir son coureur : trois gestes, il est là, en vrai. ---------- */
@@ -78,7 +80,7 @@ const options = () => html`<div class="ecran"><section class="volet"><h2>Réglag
   <div class="champ"><span>Image</span><div class="bascule">${QUALITES.map(q => html`<button class=${reglages.q === q.id ? 'pris' : ''} aria-pressed=${reglages.q === q.id} @click=${() => { reglages.q = q.id; retenir(); jeu.dessiner(); }}>${q.nom}</button>`)}</div></div><p class="doux petit">L’image saccade ? Choisis « Légère ». « Sans 3D » joue la course sur la carte.</p>
   <label class="case"><input type="checkbox" .checked=${reglages.ips} @change=${(e: Event) => { reglages.ips = (e.target as HTMLInputElement).checked; retenir(); }}>Afficher les images par seconde</label>
   <div class="champ"><span>Ta partie</span><div class="rang"><button class="btn petit-btn" ?disabled=${!jeu.carriere} @click=${() => exporter(jeu.carriere!)}>Exporter</button><button class="btn petit-btn" @click=${() => document.getElementById('fichier')!.click()}>Importer</button><input id="fichier" type="file" accept="application/json" hidden @change=${async (e: Event) => { const i = e.target as HTMLInputElement, f = i.files?.[0]; if (!f) return; const p = await importer(f); i.value = ''; if (p) { jeu.partie = p; jeu.avis = `Partie de ${p.carriere.coureur.prenom} importée.`; } else jeu.avis = 'Ce fichier n’est pas une partie d’Encore un col. Choisis un fichier exporté depuis cet écran.'; maj(); }}></div></div><p class="doux petit">Elle s’enregistre toute seule dans ce navigateur.</p>
-  ${jeu.avis ? html`<p role="status"><b>${jeu.avis}</b></p>` : nothing}</div><div class="rang entre"><button class="btn" @click=${() => aller('menu')}>${icone('retour')}Menu</button><button class="btn" @click=${voir3d}>Se promener en 3D</button></div></section></div>`;
+  ${jeu.avis ? html`<p role="status"><b>${jeu.avis}</b></p>` : nothing}</div><div class="rang entre"><button class="btn" @click=${() => aller('menu')}>${icone('retour')}Menu</button><div class="rang"><button class="btn" @click=${prologue}>Revoir le début</button><button class="btn" @click=${voir3d}>Se promener en 3D</button></div></div></section></div>`;
 const credits = () => html`<div class="ecran"><section class="volet"><h2>Crédits</h2><div class="panneau pile large"><p><b>Ce jeu n’est pas un conseil médical ni un plan d’entraînement.</b> Ses chiffres sont simplifiés. Pour courir pour de vrai, demande à quelqu’un dont c’est le métier.</p>
   <p>Courses, marques et personnages sont inventés.</p><p>Sons : Joseph Sardin, BigSoundBank.com (CC0). Musiques : Loyalty Freak Music, OwlishMedia, nene et Kistol, via OpenGameArt (CC0). Corps et vêtements : MakeHuman (CC0). Animaux : Quaternius (CC0). Sols, plantes, rochers et objets : Poly Haven (CC0). Mouvements : mocap.cs.cmu.edu (base créée avec le soutien de la NSF, EIA-0196217) et 100STYLE de Mason, Starke et Komura (CC BY 4.0), adaptés. Voix : fabriquées par ordinateur avec Qwen3-TTS (Apache 2.0). Police Barlow : The Barlow Project Authors (OFL 1.1). 3D : Three.js (MIT). Coût de l’effort selon la pente : Minetti et coll., Journal of Applied Physiology, 2002.</p></div><button class="btn" style="justify-self:start" @click=${() => aller('menu')}>${icone('retour')}Menu</button></section></div>`;
 
@@ -94,7 +96,7 @@ const ecranJeu = () => {
 };
 /** L'image derrière l'écran, et le coureur qu'on y voit. */
 function tableau(): Tableau | null {
-  const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'ouverture') return tableauOuverture(); if (e === 'jeu' && k) {
+  const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'ouverture') return tableauOuverture(); if (e === 'prologue') return tableauPrologue(); if (e === 'jeu' && k) {
     const pays = k.courseId, nu = { ...k.sac, objets: [] as string[] }; if (k.phase === 'course') return document.body.classList.contains('en3d') ? null : { pays, vue: 'entier', look: null };
     if (k.phase === 'materiel') return { pays, vue: vueDuSac(), look: habiller(k.coureur, k.sac), eq: equipementDe(k.coureur.objets, k.sac) };
     if (k.phase === 'bilan' || k.phase === 'reussite') return { pays, vue: 'entier', look: null }; return { pays, vue: k.phase === 'orientation' ? 'entier' : 'loin', look: habiller(k.coureur, nu) };
@@ -102,16 +104,17 @@ function tableau(): Tableau | null {
   if (e === 'creation') return { pays: 'melezes', vue: etape === 0 ? 'entier' : etape === 1 ? 'entier' : 'buste', look: habiller(neuf) }; const c = k?.coureur ?? neuf;
   return { pays: e === 'libre' ? choisie : k?.courseId ?? 'melezes', vue: e === 'menu' ? 'menu' : 'entier', miroir: e === 'menu', look: habiller(c) };
 }
-const RANGS = { menu: 0, ouverture: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
+const RANGS = { menu: 0, prologue: 0, ouverture: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
 const app = document.getElementById('app')!;
 jeu.dessiner = () => {
   if (jeu.ecran !== 'jeu' && enCours()) { arreter(); garder(); } const k = jeu.partie?.carriere, e = jeu.ecran, ph = e === 'jeu' && k ? PHASES.indexOf(k.phase) : 0;
-  const peindre = () => { montrer(tableau()); render({ menu, ouverture: ecranOuverture, creation, libre, options, credits, jeu: ecranJeu }[jeu.ecran](), app); };
-  if (enCours()) return peindre(); if (e === 'ouverture') return passer(...cleOuverture(), peindre); ambianceEcran(e, k?.phase);
+  const peindre = () => { montrer(tableau()); render({ menu, prologue: ecranPrologue, ouverture: ecranOuverture, creation, libre, options, credits, jeu: ecranJeu }[jeu.ecran](), app); };
+  if (enCours()) return peindre(); if (e === 'prologue') return passer('prologue', 0.4, peindre); if (e === 'ouverture') return passer(...cleOuverture(), peindre); ambianceEcran(e, k?.phase);
   passer(e === 'creation' ? `creation${etape}` : e === 'jeu' && k ? `jeu:${k.phase}:${k.semaine}:${k.tentative}` : e, RANGS[e] + (e === 'creation' ? etape * 0.1 : e === 'jeu' && k ? (k.tentative * 100 + k.semaine * 2 + ph) * 0.01 + (ph > 2 ? 1 : 0) : 0), peindre);
 };
 installer(); eclats(); brancher();
-addEventListener('keydown', e => { if (jeu.ecran === 'ouverture') toucheOuverture(e); else touche(e); });
+addEventListener('keyup', e => { if (jeu.ecran === 'prologue') touchePrologue(e, false); });
+addEventListener('keydown', e => { if (jeu.ecran === 'prologue') touchePrologue(e); else if (jeu.ecran === 'ouverture') toucheOuverture(e); else touche(e); });
 // Deux débuts à comparer : ?debut=a et ?debut=b. Sans paramètre, le jeu s'ouvre sur son menu.
 const debut = new URLSearchParams(location.search).get('debut')?.toLowerCase();
 if (debut === 'a' || debut === 'b') ouvrir(debut, neuf, () => { etape = 0; aller('creation'); }); else jeu.dessiner();

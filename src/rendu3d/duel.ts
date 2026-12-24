@@ -43,5 +43,6 @@ export class Duel {
     // Il remonte ou il lâche à une vitesse d'homme, jamais d'un bond.
     const pas = (this.coude ? 2.6 : 1.7) * w; this.k += Math.max(-pas, Math.min(pas, vise - this.k)); if (a.role) { a.role.colle = this.k; a.role.marche = e.marche && !this.coude && Math.abs(this.k) > 2; a.role.d = this.coude ? (D.monde.dHeros > 0 ? -0.55 : 0.75) : Math.abs(this.k) < 5 ? (D.monde.dHeros > 0 ? -0.65 : 0.75) : 0.45; }
   }
+  /** L'histoire le montre ailleurs : celui-ci s'efface. */ cacher() { for (const a of this.D.monde.autres) if (a.c.look.dossard === 118) { a.la = false; a.attente = 1e9; a.role = undefined; a.c.racine.visible = false; a.c.fondu.value = 0; } this.autre = null; }
   fermer() { this.autre = null; }
 }

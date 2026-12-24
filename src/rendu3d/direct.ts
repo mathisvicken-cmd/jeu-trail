@@ -15,7 +15,7 @@ import { Monde, tranche, type Etat, type Fenetre, type Lieu, type Qualite } from
 import { NEUTRE, Tenir, type Effort } from '../affichage/tenir';
 import { sprintGagne } from '../simulation/rival';
 import { Duel } from './duel';
-import { ACTIONS, apresLigne, gorgee, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
+import { ACTIONS, apresLigne, auTelephone, avantDepart, gorgee, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
 
 /**
  * La course en direct, à taille réelle : un mètre affiché est un mètre couru, et le parcours est une vraie boucle dans la montagne.
@@ -67,8 +67,10 @@ export class Direct {
   constructor(canvas: HTMLCanvasElement, qualite: Qualite, private m: MoteurCourse) { this.duel = new Duel(this, m); this.monde = new Monde(canvas, qualite, lieuDe(m.e.course)); }
   async charger(avance: (p: number, q: string) => void) {
     const me = this.m.e.meteo, e = this.m.etat; this.monde.ambiance = lumiereDe(me, this.monde.decor); for (const r of this.m.toutes()) this.monde.creuser(r.id, this.ou(r)); await this.monde.charger(habiller(this.m.e.coureur, this.m.e.sac), avance, e.d ? ELAN + e.d : undefined);
-    this.monde.regler(this.monde.ambiance, me.pluie ? 1 : 0, 0.5 + me.vent / 30); this.charger_(); this.placer(); this.pret = true;
+    this.monde.regler(this.monde.ambiance, me.pluie ? 1 : 0, 0.5 + me.vent / 30); this.charger_(); this.placer(); if (this.histoire && !e.d) { const P = new Plateau(this.monde, 'arrivee', this.s, this.s); this.monde.plateaux.arrivee = P; this.scene = { ...avantDepart(P, !!this.m.e.coureur.femme), t: 0 }; } this.pret = true;
   }
+  /** Première course de la carrière : les scènes écrites (docs/histoire.md) se jouent. */ histoire = false; /** Elle se joue aussi à l'arrivée tant que la course n'est pas réussie. */ adieu = false;
+  /** Ce qui se passe sur la ligne avant qu'on choisisse son départ. */ scene: (ReturnType<typeof avantDepart> & { t: number }) | null = null; finScene() { this.scene?.fini(); this.scene = null; }
   /** Ce qu'il porte se voit : une flasque se vide, un gel disparaît de sa poche. */
   private charger_() {
     const s = this.m.e.sac, e = this.m.etat, k = `${Math.round(e.eau / 60)}|${ALIMENTS.map(a => e.aliments[a.id] ?? 0)}`; if (k === this.porte) return; this.porte = k;
@@ -87,7 +89,7 @@ export class Direct {
   /** Répliques de cette scène, à dire tout de suite. */ readonly paroles: string[] = [];
   /** On rentre se poser sans attendre la fin. */ passer() { if (this.arrive) { this.action = null; this.apres = Math.max(this.apres, 0.01); } }
   /** La question attend que l'action précédente soit finie et que l'obstacle soit en vue : jamais pendant un vol, jamais après l'avoir passé. */
-  get occupe() { const e = this.m.etat; return !!this.vol || !!this.action || (!!this.m.demande && e.d > 0 && this.s < ELAN + e.d - 3); }
+  get occupe() { const e = this.m.etat; return !!this.vol || !!this.action || !!this.scene || (!!this.m.demande && e.d > 0 && this.s < ELAN + e.d - 3); }
   get enVol() { return !!this.vol; } /** Vitesse du coureur à l'écran (m/s). */ get vitesse() { return this.a.vitesse; } /** Mètres jusqu'à cette rencontre. */ vers(r: { section: number; position: number }) { return this.ou(r) - this.s; }
   /** Un moment fort : la main suit le corps. Sans cette option, l'effort se fait tout seul, ni bien ni mal. */
   private promettre(quoi: Effort, cle: string, dans = 0.5) { if (reglages.tenir) this.aTenir = { quoi, cle, dans }; else if (quoi !== 'sprint') this.m.tenir(cle, NEUTRE); }
@@ -101,7 +103,7 @@ export class Direct {
     if (this.duel.coude && reste < 78 && !m.decisions['tenir:rival'] && !this.action && !m.demande) { if (reglages.tenir) { this.aTenir = null; this.duel.faits.push('sprint'); this.tenir = new Tenir('sprint', 60); } else m.departager(sprintGagne(m, NEUTRE)); return; }
     const A = this.aTenir; if (!A || this.action || this.vol || m.demande || this.echange?.()) return; if ((A.dans -= dt) > 0) return; this.aTenir = null; if (reste < 200 || e.fini) return; this.cleTenue = A.cle; this.tenir = new Tenir(A.quoi);
   }
-  private cleTenue = ''; private vAvant = 0; /** Le prochain faux pas. */ private faux = { t: 0, dans: 12, cote: 1 };
+  private appele = false; private cleTenue = ''; private vAvant = 0; /** Le prochain faux pas. */ private faux = { t: 0, dans: 12, cote: 1 };
   /**
    * La caméra de film : derrière lui presque tout le temps, et de loin en loin un plan choisi, quand rien d'autre ne se passe.
    * Elle ne coupe jamais : elle glisse, et rend la main dès qu'on la prend.
@@ -173,7 +175,7 @@ export class Direct {
     const m = this.m, d = m.demande; if (!d) return; const e = m.etat, al = ALIMENTS.find(a => e.aliments[a.id] > 0)?.id ?? null, sR = d.genre === 'evenement' || d.genre === 'ravito' ? ELAN + e.d : this.s, choix = r[d.cle]; m.repondre(r); let pas: Pas[] = [], P = new Plateau(this.monde, d.cle, sR, this.s);
     if (d.genre === 'section') { const x = r[`manger:${d.index}`]; if (x && x !== 'rien' && e.d > 0) pas = manger(x); }
     else if (d.genre === 'creux') pas = REMEDES_VUS[choix]?.(P, al) ?? [];
-    else if (d.genre === 'ravito') pas = RAVITO[choix] ?? [];
+    else if (d.genre === 'ravito') { pas = RAVITO[choix] ?? []; if (this.histoire && !this.appele) { this.appele = true; pas = [...pas, ...auTelephone(P, !!m.e.coureur.femme)]; } }
     else { const id = d.cle.slice(3), c = EVENEMENTS[id].choix.find(x => x.id === choix), rate = !!c?.rate && m.messages.at(-1)?.texte === c.rate.effet.texte; P = this.monde.plateaux[id] ?? P; pas = ACTIONS[id]?.[choix]?.(P, rate) ?? []; }
     this.agir(pas, sR, P);
     if (d.genre === 'creux') this.promettre('souffle', d.cle, 0.9); else if (d.genre === 'section' && e.d > 0 && ['soutenu', 'dur', 'bloc'].includes(r[`effort:${d.index}`])) this.promettre('relance', `section:${d.index}`, 1.4); else if (d.genre === 'section' && e.d > 0) m.tenir(`section:${d.index}`, NEUTRE);
@@ -203,7 +205,7 @@ export class Direct {
     const w = d * this.temps, vers = (x: number, but: number, r: number) => x + (but - x) * (1 - Math.exp(-r * w)), pe = (p.lire(p.h, this.s + 2.2) - p.lire(p.h, this.s - 1.4)) / 3.6;
     let etat: Partial<Etat> = {};
     if (!ligne && !e.abandon) {
-      if (arrive && !this.finS) { this.finS = this.s; const lim = m.e.course.qualification, l = ELAN + m.total, P = new Plateau(this.monde, 'arrivee', l, this.s); this.monde.plateaux.arrivee = P; this.agir(apresLigne(P, { ok: e.t < lim, fier: e.t < lim * 0.93, vide: e.reserve < 0.22, femme: !!m.e.coureur.femme }), l, P); }
+      if (arrive && !this.finS) { this.finS = this.s; const lim = m.e.course.qualification, l = ELAN + m.total, P = new Plateau(this.monde, 'arrivee', l, this.s); this.monde.plateaux.arrivee = P; this.agir(apresLigne(P, { ok: e.t < lim, fier: e.t < lim * 0.93, vide: e.reserve < 0.22, femme: !!m.e.coureur.femme, histoire: this.adieu }), l, P); if (this.adieu) this.duel.cacher(); }
       const base = Math.min(5.2, Math.max(0.55, e.vitesse || 2.4)), act = this.derouler(w, Math.max(2.15, base)), tenu = this.monde.heros.occupe, v = tenu ? 0 : act ? act.v : arrive ? 0 : base, marche = act?.marche ?? (act && act.v > 1.9 ? false : act && act.v < 1.5 ? true : arrive ? v < 1.7 : e.vitesse ? e.marche : false); if (act) etat = { ...act.etat, base }; else if (!arrive && !m.demande) etat = this.filmer(w);
       a.pente = vers(a.pente, pe, 3); a.course = vers(a.course, marche ? 0 : 1, 2.4); a.vitesse = vers(a.vitesse, Math.min(v * (1 + (this.tenir && !act ? (this.tenir.quoi === 'souffle' ? -0.1 : (this.tenir.quoi === 'sprint' ? 0.42 : 0.2) * this.tenir.elan) : 0)), this.monde.vmax), act ? (v < a.vitesse ? 6 : 3) : arrive ? 2.5 : 1.7); if ((act || tenu) && v === 0 && a.vitesse < 0.06) a.vitesse = 0; a.mains = vers(a.mains, marche && pe > 0.13 && !arrive && !act ? 1 : 0, 2.2);
       a.fatigue = vers(a.fatigue, Math.min(1, 0.05 + 0.72 * (1 - e.reserve) ** 1.4 + (e.creux ? 0.38 : 0) + e.casse * 0.25), 0.8);
@@ -221,6 +223,7 @@ export class Direct {
         if (this.d >= this.jusque || this.d >= bord) { if (!this.partir() && this.d >= bord) this.jusque = this.d + this.marge.apres; }
       }
     }
+    if (ligne && this.scene) { const S = this.scene, t0 = S.t; if (!o.pause) S.t += d; for (const [q, id] of S.parles) if (t0 < q && S.t >= q) this.paroles.push(id); etat = S.vue(S.t); if (S.t > S.dur) this.finScene(); }
     if (!ligne && !arrive) this.annoncer();
     this.tic += dt; if (this.tic > 1) { this.tic = 0; this.charger_(); this.places.push(m.place()); if (this.places.length > 12) this.places.shift(); this.elan = Math.max(-1, Math.min(1, (this.places[0] - this.places.at(-1)!) / 8)); }
     const debout = ligne || !!e.abandon || (this.arrive && !this.action && a.vitesse < 0.35);

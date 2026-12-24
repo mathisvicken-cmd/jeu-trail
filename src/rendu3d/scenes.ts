@@ -64,7 +64,7 @@ export class Plateau {
   tete(f: Fixe, h = 1.45) { return new Vector3(f.x, this.m.parcours.poser(f.x, f.z) + h, f.z); }
 }
 
-const ORATEURS: Record<string, string> = { 'ev.enfants.0': 'e0', 'ev.enfants.taper': 'e3', 'ev.enfants.passer': 'e4', 'ev.boules.0': 'e0', 'ev.boules.repondre': 'e1', 'ev.boules.encaisser': 'e2', 'ev.mariage.0': 'photo', 'ev.mariage.photo': 'mariee', 'ev.skieurs.0': 's0', 'ev.skieurs.trace': 's1', 'ev.skieurs.trace.b': 's0', 'ev.veste2.0': 'elle', 'fin.medaille': 'benevole', 'fin.boire': 'verre', 'fin.ines': 'ines', 'fin.ines.rate': 'ines', 'fin.tel': 'ines' };
+const ORATEURS: Record<string, string> = { 'ev.enfants.0': 'e0', 'ev.enfants.taper': 'e3', 'ev.enfants.passer': 'e4', 'ev.boules.0': 'e0', 'ev.boules.repondre': 'e1', 'ev.boules.encaisser': 'e2', 'ev.mariage.0': 'photo', 'ev.mariage.photo': 'mariee', 'ev.skieurs.0': 's0', 'ev.skieurs.trace': 's1', 'ev.skieurs.trace.b': 's0', 'ev.veste2.0': 'elle', 'fin.medaille': 'benevole', 'fin.boire': 'verre', 'fin.ines': 'ines', 'fin.ines.rate': 'ines', 'fin.tel': 'ines', 'adieu.1': 'lui', 'adieu.2': 'lui', 'adieu.3': 'lui', 'ligne.ines.H': 'ines', 'ligne.ines.F': 'ines', 'ligne.noe': 'ines' };
 const B = Math.PI, gris: Partial<Allures> = { cheveux: '#c9c5bd' }, civil: Partial<Allures> = { gilet: '', dossard: undefined }, ananas: Partial<Allures> = { femme: false, coiffure: 'afro01', tenue: '#7a9a4c', gilet: '#22333b', chaussettes: '#f7c81e', casquette: false, dossard: 118 }, secours: Partial<Allures> = { gilet: '#d8342c', tenue: '#f2f2ee', short: '#c9302a', casquette: false, dossard: undefined };
 /** Ce qui se creuse dans le terrain avant même que le sentier ne soit construit : distance, écart, longueur, largeur, niveau sous le sentier, profondeur, raccord. */
 export const CUVES: Record<string, { ds: number; d: number; ru: number; rd: number; sous: number; prof: number; marge: number; mur?: number }> = {
@@ -228,6 +228,11 @@ export const ACTIONS: Record<string, Record<string, Jeu>> = {
   glisse: { fesses: p => [{ a: 3 }, { a: 27, dit: 0.3, geste: 'glisser', allure: 5.4, son: 'glisse', angle: 0.5, fait: () => p.m.poudrer(4.4) }, { dur: 0.9, geste: 'debout', son: 'rires' }, { dur: 1.5 }], luge: p => [{ a: O - 0.5, d: 0.9 }, { dur: 1.4, geste: 'debout', vers: [O, 1.6], main: ['l', [0.1, 0.9, 0.5]] }, { a: O + 24, d: 0, dit: 0.7, geste: 'luge', allure: 6, son: 'glisse', angle: 0.6, fait: () => { p.m.poudrer(4); const g = p.objets.luge, f = p.noms.gamin; if (f) f.joie = 1; if (g) p.m.porter(g, 4.2); } }, { dur: 1, geste: 'debout', son: 'rires' }, { dur: 1.5 }], pieds: () => [{ dur: 4, v: 0.9 }] },
   renard: { regarder: p => [{ a: O - 5, v: 0.5, marche: true }, { dur: 4.4, geste: 'accroupi', allure: 0, dit: 0.6, angle: 0.5, son: 'vue', fait: () => { p.m.apres(2.6, () => p.aller(p.betes[0], O + 14, 16, 5)); } }, { dur: 1.5 }], courir: p => [{ dur: 4, regard: 0.4, fait: () => p.aller(p.betes[0], O + 14, 16, 6) }] },
 };
+/** En repartant du ravito : le téléphone est resté allumé. Le 118 siffle quelque part, et Noé reconnaît l'air sans savoir d'où. */
+export function auTelephone(p: Plateau, femme: boolean): Pas[] {
+  const moi = `air.moi.${femme ? 'F' : 'H'}`, main: Main = ['r', [-0.14, 1.2, 0.38], 'telephone'], pas = { allure: 1.35, marche: true, main, angle: 2.35, zoom: 0.66, leve: 0.1 };
+  return [{ dur: 2.8, ...pas, fait: () => p.m.son('sifflote') }, { dur: mots('air.noe1', 0.4), ...pas, parle: 'air.noe1' }, { dur: mots(moi, 0.4), ...pas, parle: moi }, { dur: mots('air.noe2', 0.5), ...pas, parle: 'air.noe2', tete: 0.2 }, { dur: 0.8, d: 0 }];
+}
 /** Ravito : la table est dressée 19 m plus loin, à gauche ; le banc, juste avant. */
 /** Durée d'une réplique, avec le petit temps qu'on laisse après. */
 const mots = (id: string, plus = 0.5, mini = 2.6) => Math.max(mini, (DUREE[id] ?? 3) + plus);
@@ -235,7 +240,7 @@ const mots = (id: string, plus = 0.5, mini = 2.6) => Math.max(mini, (DUREE[id] ?
  * Après la ligne. Distances comptées depuis la ligne : la médaille à 11 m, la table à 17 m, et Inès qui arrive en courant.
  * Hors délai, pas de médaille : on boit, et quelqu'un vous attend quand même.
  */
-export function apresLigne(p: Plateau, o: { ok: boolean; fier: boolean; vide: boolean; femme: boolean }): Pas[] {
+export function apresLigne(p: Plateau, o: { ok: boolean; fier: boolean; vide: boolean; femme: boolean; /** La première fois, le 118 vient, et il entend Noé. */ histoire?: boolean }): Pas[] {
   const B = Math.PI, gilet = { gilet: '', accent: '#2f6f6a', dossard: undefined } as const, f = (n: string) => p.noms[n], froid = p.m.decor.neige ? { manches: '#39434d', tenue: '#39434d' } : {}, L: Pas[] = [];
   p.gens('benevole', { ...p.look(52, { femme: true, coiffure: 'bob01', cheveux: '#b9b4ac', peau: '#e2ab86', casquette: false, pantalon: '#3b4a5e', short: '#3b4a5e', manches: '#e0a526', tenue: '#e0a526', ...gilet }) }, 11.45, 0.05, { tour: B, joie: 0 });
   p.objet('table', 17, 2.15, B / 2); p.gens('verre', p.look(31, { femme: false, coiffure: 'short02', cheveux: '#b9b4ac', peau: '#e2ab86', casquette: true, pantalon: '#4d4a42', short: '#4d4a42', manches: '#e0a526', tenue: '#e0a526', ...gilet }), 17, 2.95, { tour: -B / 2 });
@@ -264,7 +269,27 @@ export function apresLigne(p: Plateau, o: { ok: boolean; fier: boolean; vide: bo
   L.push({ dur: mots('fin.tel', 0.3), geste: 'debout', vers: V, cadre: true, angle: 1.7, zoom: 0.6, leve: 0.25, parle: 'fin.tel', fait: () => { ines.serre = false; ines.mains = undefined; ines.c.tenir('r', 'telephone'); va('ines', V[0], V[1], 0.9, B); m.mouvements.push({ t: -0.6, dur: 0.6, maj: u => { ines.mains = { r: [-0.08, 1.05 + 0.15 * u, 0.3 + 0.12 * u] }; } }); } });
   L.push({ dur: mots(noe, 0.6), geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.35, zoom: 0.52, leve: 0.36, parle: noe, main: oreille, fait: () => { ines.c.tenir('r', null); ines.mains = undefined; va('ines', H[0] + 0.25, H[1] + 0.95, 0.9, -1.9); } });
   if (o.ok) L.push({ dur: mots(moi, 0.8), geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.5, zoom: 0.48, leve: 0.38, parle: moi, main: oreille });
+  if (o.histoire) {
+    // Il vient te taper dans la main. La voix de Noé sort encore du téléphone : il l'entend, et il s'en va sans sa médaille.
+    const lui = p.gens('lui', p.look(41, { ...ananas, casquette: false, short: '#20262c', peau: '#a86f48', cheveux: '#1d1713', accent: '#f0c93a', chaussures: '#e8543a' }), 30, -2.2, { tour: B }), L_: [number, number] = [H[0] + 1.0, H[1] - 0.75], bas: Main = ['l', [0.13, 1.12, 0.36], 'telephone'], face = { geste: 'debout' as const, vers: L_, cadre: true }; lui.c.pres.value = 0.95;
+    L.push({ dur: 3.4, geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.75, zoom: 1.1, main: oreille, fait: () => { va('lui', L_[0], L_[1], 2.6, 2.47); va('ines', H[0] - 0.75, H[1] + 0.9, 0.9, -0.9); } });
+    L.push({ dur: 1.1, ...face, angle: 1.9, zoom: 0.62, leve: 0.2, main: [bas, ['r', [-0.1, 1.24, 0.5]]], fait: () => { lui.mains = { r: [-0.1, 1.26, 0.5] }; m.son('tape'); } });
+    L.push({ dur: mots('adieu.1', 0.6), ...face, angle: 0.8, zoom: 0.56, leve: 0.3, main: bas, parle: 'adieu.1', fait: () => { lui.mains = undefined; } }, { dur: mots('adieu.2', 0.5), ...face, angle: 0.72, zoom: 0.5, leve: 0.34, main: bas, parle: 'adieu.2' });
+    L.push({ dur: mots(`adieu.moi.${o.femme ? 'F' : 'H'}`, 1.4), ...face, angle: 1.65, zoom: 0.48, leve: 0.36, main: bas, parle: `adieu.moi.${o.femme ? 'F' : 'H'}` }, { dur: mots('adieu.3', 0.5), ...face, angle: 0.72, zoom: 0.46, leve: 0.32, main: bas, parle: 'adieu.3' });
+    L.push({ dur: 5.6, geste: 'debout', vers: [H[0] + 9, H[1] - 1.6], cadre: true, angle: 0.35, zoom: 0.85, leve: 0.3, main: bas, fait: () => { va('lui', 46, -3.4, 1.35, 0); m.titre = 'Comment connaît-il Noé ?'; } }, { dur: 0.6, geste: 'debout', main: bas, fait: () => { m.titre = ''; } }); return L;
+  }
   L.push({ dur: 3.4, geste: 'debout', vers: [H[0] + 0.9, H[1] - 0.48], cadre: true, angle: 2.75, zoom: 1.25, main: oreille }); return L;
+}
+/** Sur la ligne, avant le speaker : Inès réajuste le dossard, le téléphone à la main. Rend ce que le coureur fait pendant ce temps. */
+export function avantDepart(p: Plateau, femme: boolean): { dur: number; vue: (t: number) => Partial<import('./scene').Etat>; parles: [number, string][]; fini: () => void } {
+  const un = `ligne.ines.${femme ? 'F' : 'H'}`, a = mots(un, 0.6), b = mots('ligne.noe', 0.9), m = p.m, froid = m.decor.neige ? { manches: '#39434d', tenue: '#39434d' } : {}, D = 0.9;
+  // On leur laisse la place : personne entre eux et nous. Ils reviennent en fondu dès qu'elle s'écarte.
+  const ecartes = m.autres.filter(o => o.la && Math.hypot(o.s - p.sR, o.d) < 3.4); for (const o of ecartes) { o.la = false; o.attente = 1e9; o.c.racine.visible = false; o.c.fondu.value = 0; }
+  const ines = p.gens('ines', { ...p.look(34, { femme: true, coiffure: 'braid01', peau: '#dba27c', cheveux: '#2a1c14', tenue: '#d6508b', gilet: '', dossard: undefined, casquette: false, pantalon: '#2f3a4c', short: '#2f3a4c' }), ...froid }, 0.66, 0, { tour: Math.PI }); ines.c.fondu.value = 1; ines.c.pres.value = 0.95;
+  return { dur: D + a + b, parles: [[D, un], [D + a, 'ligne.noe']], fini: () => { for (const o of ecartes) { o.la = true; o.attente = 0; } ines.mains = undefined; ines.c.tenir('r', null); ines.va = { s: p.sR + 1.4, d: 4.2, v: 1.3, cap: -1.9, a: { course: 0, vitesse: 0, pente: 0, fatigue: 0, mains: 0 } }; }, vue: t => {
+    const w = Math.sin(t * 5) * 0.012, tel = t > D + a - 0.5; if (tel && !ines.c.racine.userData.tel) { ines.c.racine.userData.tel = true; ines.c.tenir('r', 'telephone'); }
+    ines.mains = tel ? { r: [-0.1, 1.16, 0.34] } : { l: [0.085, 1.0 + w, 0.4], r: [-0.085, 1.0 - w, 0.4] }; return { geste: 'debout', vers: [p.sR + 0.66, 0], cadre: true, angle: tel ? 1.75 : 1.15, zoom: 0.56, leve: 0.22, tete: tel ? 0.3 : 0.4 };
+  } };
 }
 export const RAVITO: Record<string, Pas[]> = {
   traverser: [{ a: 17, d: 0.7 }, { a: 25, d: 0.4, main: haut('l'), regard: 0.8, mot: 'merci', dit: 0.4 }],
