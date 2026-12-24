@@ -14,7 +14,7 @@ Il remplace toutes les feuilles de route précédentes et prime sur `prompt-jeu-
   - [ ] 5. L'image témoin : rendu actuel et deux variantes du style. Attendre son choix avant de l'appliquer.
 - [ ] Livraison 2 : la course vécue (en ligne, à juger)
 - [ ] Livraison 3 : l'histoire (en ligne, à juger ; Mathis a demandé d'enchaîner sans attendre son accord)
-- [ ] Livraison 4 : la finition
+- [ ] Livraison 4 : la finition (en ligne, à juger)
 - Aucune nouvelle course avant son accord. Saison, grand ultra et secrets : après un test par cinq personnes.
 - Les ouvertures `?debut=a` et `?debut=b` n'ont pas été retenues ; le code (`affichage/ouverture.ts`) sert de réserve de morceaux pour la livraison 3.
 
@@ -116,3 +116,12 @@ Jeu en ligne : https://mathisvicken-cmd.github.io/jeu-trail/
 
 - **Ouverture** (`affichage/prologue.ts`, `rendu3d/prologue.ts`) : la nuit de la Grande Échine, la chute, « Un an plus tôt. », le banc, puis la création. Jouée au premier « Nouvelle carrière » ; `encore-un-col:prologue` retient qu'elle est vue ; « Revoir le début » est dans les réglages. Sans 3D : deux cartes de texte.
 - **Scènes des Mélèzes** (`avantDepart`, `auTelephone`, fin d'`apresLigne` dans `rendu3d/scenes.ts`) : `Direct.histoire` (première tentative) et `Direct.adieu` (jusqu'à la réussite), jamais en course libre. En développement, `?histoire` les force. `Monde.titre` : phrase au milieu de l'image.
+
+## La préparation dans des lieux, les visages, l'essai de voix (24 décembre)
+
+- **Quatre décisions au lieu de huit** : une décision vaut deux semaines. `vivre()` joue la carte puis une semaine sans histoire (`choisirCarte(k, -1)`, carte `calme`, `EFFET_CALME`). Le journal garde les deux lignes ; `bilan.ts` ignore la seconde. Les anciennes sauvegardes continuent sans changement.
+- **Lieux** (`affichage/lieux.ts` : qui, où, dans quelle tenue ; `rendu3d/interieurs.ts` : chambre, bureau, chez Noé). Sans lieu, on est dehors, sur l'image du pays. L'interlocuteur (`Compagnon`) est placé par `Vestiaire.accompagner`.
+- **La veille** : les objets sont posés sur le lit avec leur prix ; cliquer l'objet (`toile.cliquer`) fait la même chose que la carte (`preparation.toucher`). Les dossards des courses passées vont au mur, avec la médaille.
+- **Noé** : carte `noe`, une fois, troisième décision de la première préparation.
+- **Visages** (`rendu3d/traits.ts`) : cinq visages, barbe, taches de rousseur, sans fichier en plus. Le 118 garde toujours le sien. **Traces** : joues, sueur, genou après une chute, boue selon la distance et la pluie, buée quand il fait froid (`Direct.salir`).
+- **Essai de voix** : `ecoute.html`, dix répliques de `public/voix` contre `public/essai` (VoxCPM2), notes dans `src/atelier/essais.ts`. Rien n'est remplacé dans le jeu avant l'avis de Mathis.

@@ -8,7 +8,7 @@ import type { Allures } from './coureur';
  * Le 118, le reste du temps. Quand l'écart est petit, il est là pour de vrai : devant, on voit ses chaussettes ; derrière, on l'entend siffler.
  * Il ne ment jamais sur l'écart : sa place sur le sentier suit celle que calcule la simulation.
  */
-export const LUI: Partial<Allures> = { femme: false, coiffure: 'afro01', peau: '#a86f48', cheveux: '#1d1713', tenue: '#7a9a4c', gilet: '#22333b', short: '#20262c', accent: '#f0c93a', chaussures: '#e8543a', chaussettes: '#f7c81e', casquette: false, dossard: 118 };
+export const LUI: Partial<Allures> = { femme: false, coiffure: 'afro01', peau: '#a86f48', cheveux: '#1d1713', tenue: '#7a9a4c', gilet: '#22333b', short: '#20262c', accent: '#f0c93a', chaussures: '#e8543a', chaussettes: '#f7c81e', casquette: false, dossard: 118, figure: { traits: [0.35, 0.6, 0.2, -0.5], barbe: 0.55 } };
 /** À moins de tant de secondes, on se voit. */
 const VUE = 24;
 export class Duel {

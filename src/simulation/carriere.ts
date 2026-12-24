@@ -30,10 +30,10 @@ export interface Carriere extends Prepa {
   rencontresVues?: string[];
   historique: { tentative: number; temps: number | null; place: number | null; valide: boolean }[];
 }
-export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; femme?: boolean; cheveux?: string; temperament: TemperamentId; passe: string; graine: number }): Carriere {
+export function nouvelleCarriere(p: { prenom: string; tenue: string; peau: string; coiffure: string; femme?: boolean; cheveux?: string; visage?: string; barbe?: boolean; temperament: TemperamentId; passe: string; graine: number }): Carriere {
   const passe = PASSES.find(x => x.id === p.passe) ?? PASSES[0];
   const coureur: Coureur = {
-    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, femme: !!p.femme, cheveux: p.cheveux, temperament: p.temperament, comp: { ...passe.comp },
+    prenom: p.prenom, tenue: p.tenue, peau: p.peau, coiffure: p.coiffure, femme: !!p.femme, cheveux: p.cheveux, visage: p.visage, barbe: p.barbe, temperament: p.temperament, comp: { ...passe.comp },
     forme: passe.forme, fatigue: passe.forme, casse: 8, ...passe.vie, blessure: null,
     chaussures: { placard: 380 }, objets: [], testes: ['compote'], reperages: 0, masse: 68,
   };
@@ -65,13 +65,15 @@ const jouable = (id: string, k: Prepa) => { const c = CARTE[id]; return (!c.cond
 /** Choisit la carte de la semaine : conséquence attendue, puis urgence, puis tirage parmi les cartes neuves. */
 export function tirerCarte(k: Prepa): string {
   const cle = `carte:${k.tentative}:${k.semaine}`, neuves = (l: typeof CARTES) => l.filter(c => !k.vus.includes(c.id) && jouable(c.id, k));
+  // Deux rendez-vous fixes la première fois : les chaussures, qu'il faut le temps de faire à son pied, et la visite chez Noé.
+  if (k.tentative === 1 && k.semaine === 2) return 'chaussures';
+  if (k.tentative === 1 && k.semaine >= 4 && !k.vus.includes('noe')) return 'noe';
   const du = k.suites.findIndex(s => s.semaine <= k.semaine);
   if (du >= 0) return k.suites.splice(du, 1)[0].id;
-  if (k.tentative === 1 && k.semaine === 1) return 'chaussures';
   const urg = neuves(CARTES.filter(c => c.urgence && !c.seulementSuite));
   if (urg.length && k.semaine > 1) return urg[0].id;
   if (k.semaine >= 2 && k.semaine <= k.semaines - 3 && !k.coureur.reperages && !k.vus.includes('reperage') && tirage(k.graine, cle + ':rep') < 0.18) return 'reperage';
-  let l = neuves(CARTES.filter(c => !c.urgence && !c.seulementSuite && c.id !== 'chaussures'));
+  let l = neuves(CARTES.filter(c => !c.urgence && !c.seulementSuite && c.id !== 'chaussures' && c.id !== 'noe'));
   if (!l.length) l = CARTES.filter(c => !c.urgence && !c.seulementSuite && jouable(c.id, k) && c.id !== k.vus.at(-1));
   // Ce qui touche à ta façon de te préparer, ou à ta vie d'avant, a trois fois plus de chances d'arriver.
   l = l.flatMap(c => (c.pour ? [c, c, c] : [c]));
@@ -98,15 +100,16 @@ function appliquer(k: Prepa, ef: EffetVie): void {
 /** Chaussures d'entraînement : les moins usées parmi celles qu'on possède. */
 const pourCourir = (c: Coureur) => Object.keys(c.chaussures).reduce((a, b) => (c.chaussures[b] / CHAUSSURES.find(x => x.id === b)!.vie < c.chaussures[a] / CHAUSSURES.find(x => x.id === a)!.vie ? b : a));
 
-const SEMAINE_CALME: CarteVie = { id: 'calme', qui: '', texte: '', choix: [] };
+/** La semaine sans histoire : on court un peu moins, et on progresse moins qu'après une vraie décision. */
+const SEMAINE_CALME: CarteVie = { id: 'calme', qui: '', texte: '', choix: [] }, EFFET_CALME: EffetVie = { texte: '', charge: 0.85, progres: 0.6 };
 /** Joue un choix, puis la semaine d'entraînement qui va avec. `-1` : une semaine sans événement. */
 export function choisirCarte(k: Prepa, n: number): CompteRendu {
-  const carte = n < 0 ? SEMAINE_CALME : CARTE[k.carte!], ch: ChoixVie = carte.choix[n] ?? { nom: '', effet: { texte: '' } }, c = k.coureur, avant = jauges(k), o = ORIENTATIONS.find(x => x.id === k.orientation) ?? ORIENTATIONS[3];
+  const carte = n < 0 ? SEMAINE_CALME : CARTE[k.carte!], ch: ChoixVie = carte.choix[n] ?? { nom: '', effet: EFFET_CALME }, c = k.coureur, avant = jauges(k), o = ORIENTATIONS.find(x => x.id === k.orientation) ?? ORIENTATIONS[3];
   const cle = `t${k.tentative}s${k.semaine}`;
   c.argent -= ch.cout?.argent ?? 0; k.conges -= ch.cout?.conges ?? 0;
   const ef = ch.rate && tirage(k.graine, `${cle}:${carte.id}:rate`) < ch.rate.chance ? ch.rate.effet : ch.effet;
   appliquer(k, ef);
-  k.vus.push(carte.id); k.journal.push({ carte: carte.id, choix: n });
+  if (n >= 0) k.vus.push(carte.id); k.journal.push({ carte: carte.id, choix: n });
 
   const derniere = k.semaine === k.semaines - 1, phase = k.semaine % 4;
   // Trame : montée en charge sur trois semaines, puis une semaine plus légère ; la dernière est toujours un affûtage.
@@ -119,7 +122,12 @@ export function choisirCarte(k: Prepa, n: number): CompteRendu {
   k.semaine++; k.carte = null;
   return { qui: carte.qui, choix: ch.nom, texte: ef.texte, avant, apres: jauges(k), gains: b.gains, notes: b.notes, intensite: charge };
 }
-export function vivre(k: Carriere, n: number): void { k.rendu = choisirCarte(k, n); k.phase = 'compte-rendu'; }
+/** Une décision vaut deux semaines : celle où elle se joue, puis une semaine d'entraînement sans histoire. */
+export function vivre(k: Carriere, n: number): void {
+  const r = choisirCarte(k, n);
+  if (k.semaine % 2 && k.semaine < k.semaines) { const s = choisirCarte(k, -1); r.apres = s.apres; for (const [q, v] of Object.entries(s.gains) as [Comp, number][]) r.gains[q] = (r.gains[q] ?? 0) + v; r.notes = [...new Set([...r.notes, ...s.notes])]; }
+  k.rendu = r; k.phase = 'compte-rendu';
+}
 export function suite(k: Carriere): void {
   k.rendu = null;
   if (k.semaine >= k.semaines) { k.phase = 'materiel'; k.sac.chaussures = pourCourir(k.coureur); return; }
@@ -133,9 +141,10 @@ export function suite(k: Carriere): void {
 export function rejouerPrepa(depart: Prepa, orientation: string, journal: Prepa['journal'], change: { semaine: number; choix: number } | null): Coureur {
   const k = structuredClone(depart);
   k.orientation = orientation;
-  const evitee = change ? [CARTE[journal[change.semaine].carte].choix[journal[change.semaine].choix]].flatMap(x => [x.effet.suite?.id, x.rate?.effet.suite?.id]) : [];
+  const evitee = change && journal[change.semaine].choix >= 0 ? [CARTE[journal[change.semaine].carte].choix[journal[change.semaine].choix]].flatMap(x => [x.effet.suite?.id, x.rate?.effet.suite?.id]) : [];
   journal.forEach((j, semaine) => {
     if (change && semaine > change.semaine && evitee.includes(j.carte) && !k.suites.some(s => s.id === j.carte)) { choisirCarte(k, -1); return; }
+    if (j.choix < 0) { choisirCarte(k, -1); return; }
     k.carte = j.carte;
     const n = change?.semaine === semaine ? change.choix : j.choix;
     choisirCarte(k, payable(k, n) ? n : CARTE[j.carte].choix.findIndex((_, i) => payable(k, i)));

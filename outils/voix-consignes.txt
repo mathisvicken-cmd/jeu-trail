@@ -243,3 +243,4 @@ rival.double.2|being overtaken, out of breath, comic protest
 rival.double.3|being overtaken, out of breath, teasing
 rival.sprint.1|shouting, thrilled, sprint finish, out of breath
 rival.sprint.2|shouting, provoking, sprint finish, out of breath
+vie.noe|at home, welcoming a friend, dry humour, warm, then curious

@@ -38,8 +38,8 @@ describe('préparations variées', () => {
     expect(new Set(l.map(x => x.join())).size).toBeGreaterThan(15); expect(new Set(l.flat()).size).toBe(ORIENTATIONS.length);
   });
   it('les semaines racontent autre chose d’une carrière à l’autre', () => {
-    const vies = GRAINES.map(g => jouerPrepa(creer(g), 'fond', l => l[g % l.length]).journal.map(j => j.carte)), communs = vies.slice(1).map((v, i) => v.filter(c => c !== 'chaussures' && vies[i].includes(c)).length);
-    expect(mediane(communs)).toBeLessThanOrEqual(2); expect(new Set(vies.flat()).size).toBeGreaterThan(35);
+    const vies = GRAINES.map(g => jouerPrepa(creer(g), 'fond', l => l[g % l.length]).journal.filter(j => j.choix >= 0).map(j => j.carte)), communs = vies.slice(1).map((v, i) => v.filter(c => c !== 'chaussures' && c !== 'noe' && vies[i].includes(c)).length);
+    expect(mediane(communs)).toBeLessThanOrEqual(2); expect(new Set(vies.flat()).size).toBeGreaterThan(24); // quatre décisions par préparation, dont deux rendez-vous fixes
   });
 });
 const SONS: Record<string, [number, number]> = { ...BRUITS, ...BOUTONS };

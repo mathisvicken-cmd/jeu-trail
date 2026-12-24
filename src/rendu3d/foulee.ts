@@ -339,7 +339,7 @@ export class Foulee {
     }
     if (o.apres) o.apres(); this.gestes();
   }
-  /** De 0 à 1 : à quel point il manque d'air. */ essouffle = 0; /** Celui-ci fête en sautant, au lieu d'applaudir. */ fete = Math.random() < 0.3; private attitude = Math.random() < 0.5 ? 'debout' : 'attente'; private decale = Math.random() * 9;
+  /** De 0 à 1 : à quel point il manque d'air. */ essouffle = 0; /** Celui-ci fête en sautant, au lieu d'applaudir. */ fete = Math.random() < 0.3; attitude: 'debout' | 'attente' = Math.random() < 0.5 ? 'debout' : 'attente'; private decale = Math.random() * 9;
   /** La main se pose à plat sur la cuisse, au-dessus du genou, le coude ouvert. `t` : de la hanche (0) au genou (1). Trop loin, elle remonte. */
   private appuyer(c: 'l' | 'r', t: number, k: number) {
     const V = this.volume; if (!V) return; const cote = c === 'l' ? 1 : -1, o = this.repereDe('upperarm_' + c).p, max = (this.membres['upperarm_' + c].long + this.membres['lowerarm_' + c].long) * 0.97 + this.paumes[c].long * 0.4; let s = V.cuisse(c, t, cote * 0.3, this.jambe, this.repereDe);

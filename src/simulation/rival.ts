@@ -9,7 +9,7 @@ import type { Course, Decisions, EntreeCourse } from './types';
 export const DOSSARD = 118;
 const vises = new WeakMap<EntreeCourse, number>();
 export function tempsVise(e: EntreeCourse): number {
-  let t = vises.get(e); if (t === undefined) { const n = e.course.sections.length, ref = (l: (i: number) => string): Decisions => ({ ...Object.fromEntries(e.course.sections.map((_, i) => [`effort:${i}`, l(i)])), 'ravito:*': 'boire' }), r = [ref(i => (i ? 'soutenu' : 'modere')), ref(i => (!i ? 'modere' : i < n - 2 ? 'soutenu' : 'dur'))].map(d => courir(e, d)).filter(x => x.fini).map(x => x.temps); t = Math.min(e.course.barriere * 0.97, ...(r.length ? r : [e.course.peloton.median * 1.1])) * (0.984 + 0.014 * tirage(e.graine, 'rival:118')); vises.set(e, t); } return t;
+  let t = vises.get(e); if (t === undefined) { const n = e.course.sections.length, ref = (l: (i: number) => string): Decisions => ({ ...Object.fromEntries(e.course.sections.map((_, i) => [`effort:${i}`, l(i)])), 'ravito:*': 'boire' }), r = [ref(i => (i ? 'soutenu' : 'modere')), ref(i => (!i ? 'modere' : i < n - 2 ? 'soutenu' : 'dur'))].map(d => courir(e, d)).filter(x => x.fini).map(x => x.temps); t = Math.min(e.course.barriere * 0.97, ...(r.length ? r : [e.course.peloton.median * 1.1])) * (0.985 + 0.014 * tirage(e.graine, 'rival:118')); vises.set(e, t); } return t;
 }
 /** Part du parcours déjà faite à cette distance, un mètre de montée comptant plus qu'un mètre de plat. */
 export function partFaite(c: Course, d: number): number {

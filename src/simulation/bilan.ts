@@ -68,7 +68,7 @@ export function analyser(e: EntreeCourse, r: ResultatCourse, prepa?: { depart: P
       return temps({ ...e, coureur: { ...k, objets: c.objets, chaussures: { ...k.chaussures, [e.sac.chaussures]: c.chaussures[e.sac.chaussures] } } }, r.decisions);
     };
     prepa.journal.forEach((j, semaine) => {
-      const carte = CARTE[j.carte];
+      if (j.choix < 0) return; const carte = CARTE[j.carte];
       if (j.carte === 'chaussures') return; // déjà compté dans le matériel
       comparer('vie', carte.qui, carte.choix[j.choix].nom, carte.choix.map((x, n) => ({ nom: x.nom, n })).filter(x => x.n !== j.choix).map(x => ({ nom: x.nom, t: vivre(prepa.orientation, { semaine, choix: x.n }) })));
     });

@@ -43,7 +43,7 @@ export interface Meteo { temperature: number; pluie: boolean; vent: number }
 
 export interface Coureur {
   prenom: string; tenue: string; peau: string; coiffure: string; temperament: TemperamentId;
-  /** Silhouette et tenue. Absent des anciennes sauvegardes : homme. Sans effet sur la performance. */ femme?: boolean; /** Couleur des cheveux. */ cheveux?: string;
+  /** Silhouette et tenue. Absent des anciennes sauvegardes : homme. Sans effet sur la performance. */ femme?: boolean; /** Couleur des cheveux. */ cheveux?: string; /** Forme du visage, au choix à la création. */ visage?: string; barbe?: boolean;
   comp: Competences;
   /** Charge chronique (forme) et aiguë (fatigue), en points de charge par jour. */
   forme: number; fatigue: number; casse: number;

@@ -1444,6 +1444,11 @@
   "voix": "moiF",
   "texte": "Toi, t’as pas de barrière horaire, hein…"
  },
+ "vie.noe": {
+  "qui": "Noé",
+  "voix": "noé",
+  "texte": "Entre, pose-toi. Pas là, c’est la place de la jambe. Alors… montre-moi comment tu descends."
+ },
  "vie.anniversaire": {
   "qui": "Inès",
   "voix": "ines",

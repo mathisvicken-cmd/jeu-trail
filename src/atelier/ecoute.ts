@@ -9,7 +9,7 @@ const B = import.meta.env.BASE_URL, avis: Record<string, string> = (() => { try 
 son.onended = () => { joue = ''; dessiner(); };
 const ecouter = (u: string) => { if (joue === u) { son.pause(); joue = ''; } else { joue = u; son.src = u; void son.play().catch(() => { joue = ''; dessiner(); }); } dessiner(); };
 const noter = (id: string, v: string) => { avis[id] = avis[id] === v ? '' : v; try { localStorage.setItem('encore-un-col:voix', JSON.stringify(avis)); } catch { /* pas de stockage : l'avis vit le temps de la visite */ } copie = ''; dessiner(); };
-const CHOIX: [string, string][] = [['avant', 'Avant'], ['apres', 'Après'], ['aucune', 'Aucune des deux']];
+const CHOIX: [string, string][] = [['avant', 'Je préfère avant'], ['apres', 'Je préfère après'], ['aucune', 'Aucune des deux']];
 const copier = async () => { const t = ['Essai de voix :', ...ESSAIS.map(e => `- ${REPLIQUES[e]?.qui ?? e} (${e}) : ${CHOIX.find(c => c[0] === avis[e])?.[1] ?? 'pas d’avis'}`)].join('\n'); try { await navigator.clipboard.writeText(t); copie = 'Copié. Colle-le dans la conversation.'; } catch { copie = t; } dessiner(); };
 const bouton = (u: string, nom: string) => html`<button class="btn petit-btn ${joue === u ? 'or' : ''}" @click=${() => ecouter(u)}>${joue === u ? 'Arrêter' : nom}</button>`;
 const TEXTES: [string, string, string][] = [

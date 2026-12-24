@@ -20,6 +20,11 @@ export const CARTES: CarteVie[] = [
     { nom: 'Marmotte 3, bonnes partout', cout: { argent: 95 }, effet: { chaussure: 'marmotte', moral: 4, texte: 'Elles sentent le neuf. Tu fais le tour du salon avec, deux fois.' } },
     { nom: 'Sanglier Boue, faites pour la pluie', cout: { argent: 100 }, effet: { chaussure: 'sanglier', moral: 4, texte: 'Le carrelage de l’entrée s’en souviendra.' } },
     { nom: 'Garder les vieilles, garder l’argent', effet: { moral: -1, texte: 'Le vendeur les regarde une dernière fois, avec respect. Ou pitié.' } } ] },
+  // La visite chez l'ami de la promesse : une fois, au milieu de la première préparation.
+  { id: 'noe', qui: 'Noé', texte: '« Entre, pose-toi. Pas là, c’est la place de la jambe. Alors… montre-moi comment tu descends. »', choix: [
+    { nom: 'Refaire le parcours sur sa vieille carte', effet: { proches: 5, moral: 4, charge: 0.9, comp: { allure: 2.2, descente: 1.2 }, texte: 'Il connaît chaque virage. Son doigt suit le trait, puis s’arrête, toujours au même endroit.' } },
+    { nom: 'Descendre son escalier, vingt fois', effet: { moral: 3, casse: 7, fatigue: 4, comp: { descente: 2.8 }, texte: '« Regarde loin. Tes pieds savent. » À la vingtième, il applaudit avec sa canne.' } },
+    { nom: 'Lui demander ce qui s’est passé là-haut', effet: { moral: -4, proches: 6, sommeil: -3, comp: { mental: 2.4 }, texte: '« Je sais plus. » Il regarde la fenêtre. « Y avait quelqu’un qui sifflait. »' } } ] },
   { id: 'anniversaire', qui: 'Inès', texte: '« Samedi c’est mon anniversaire. Et non, une sortie de deux heures avant le gâteau, ça ne compte pas comme être là. »', choix: [
     { nom: 'Être là, vraiment', cout: { argent: 20 }, effet: { proches: 14, moral: 5, sommeil: -4, charge: 0.75, texte: 'Pas de sortie longue cette semaine. Beaucoup de gâteau. Aucun regret.' } },
     { nom: 'Courir le matin, arriver au dessert', effet: { proches: -13, moral: -3, suite: { id: 'discussion', dans: 2 }, texte: 'Tu manges ta part debout, montre au poignet. Elle a vu.' } } ] },

@@ -14,6 +14,7 @@
 | Clameur de l'arrivée (`fond-clameur`, `fond-cloches`, `cris`) | Joseph Sardin, BigSoundBank.com, superposés par `outils/clameur.py` | CC0 |
 | Sifflotement du dossard 118 (`public/sons/sifflote.mp3`) | Air et son calculés, `outils/sifflote.py` | Projet |
 | Voix (`public/voix/`) | Voix artificielles fabriquées avec Qwen3-TTS (Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), chaque personnage décrit en mots dans `outils/repliques.py`, sans copier la voix de personne ; coupées et égalisées par `outils/voix.py` | Apache 2.0 |
+| Essai de voix (`public/essai/`, page `ecoute.html`) | Dix répliques refaites avec VoxCPM2 (openbmb/VoxCPM2) à partir de nos propres voix artificielles, sans copier la voix de personne ; respirations ajoutées par `outils/voix.py` | Apache 2.0 |
 | Three.js (moteur 3D) et son décodeur meshoptimizer | Auteurs de Three.js ; Arseny Kapoulkine | MIT |
 
 ### Fichiers 3D (`public/3d/`)

@@ -1,6 +1,6 @@
 import { BoxGeometry, CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight } from 'three';
 /** Ce que le début du jeu a de plus que les courses : une lampe sous l'arche, un banc. Tout est chargé d'un bloc, à la demande. */
-export { Monde, tranche } from './scene'; export { lieuDe, ELAN } from './direct'; export { Plateau } from './scenes'; export { AMBIANCES } from './ciel';
+export { Monde, tranche } from './scene'; export { lieuDe, ELAN } from './direct'; export { Plateau } from './scenes'; export { AMBIANCES } from './ciel'; export { salete } from './traits';
 export const lampe = (): PointLight => new PointLight('#ffd9a0', 90, 46, 1.6);
 export function banc(): Group {
   const g = new Group(), bois = new MeshStandardMaterial({ color: '#8a6a45', roughness: 0.85 }), fonce = new MeshStandardMaterial({ color: '#5d4a35', roughness: 0.9 }), a = (geo: BoxGeometry | CylinderGeometry | PlaneGeometry, mat: MeshStandardMaterial, x: number, y: number, z: number, rx = 0, rz = 0) => { const o = new Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); o.castShadow = o.receiveShadow = true; g.add(o); return o; };

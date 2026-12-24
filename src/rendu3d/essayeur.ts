@@ -9,7 +9,7 @@ import type { Textures } from './terrain';
  * Il sert à l'atelier (où Mathis juge) et aux tests (qui mesurent) : tout le monde regarde la même chose.
  * Même graine, même résultat : on peut revenir à une image précise.
  */
-export interface Reglages { femme: boolean; gilet: boolean; veste: boolean; batons: boolean; casquette: boolean; /** Pente en part : 0,2 = 20 %. */ pente: number; /** m/s ; sans valeur, celle du geste. */ vitesse: number | null; fatigue: number; main: 'l' | 'r'; graine: number }
+export interface Reglages { femme: boolean; gilet: boolean; veste: boolean; batons: boolean; casquette: boolean; /** Pente en part : 0,2 = 20 %. */ pente: number; /** m/s ; sans valeur, celle du geste. */ vitesse: number | null; fatigue: number; main: 'l' | 'r'; graine: number; /** Pour essayer un visage ou une tenue. */ look?: Partial<Allures> }
 export const NORMAL: Reglages = { femme: false, gilet: true, veste: false, batons: false, casquette: false, pente: 0, vitesse: null, fatigue: 0.2, main: 'r', graine: 1 };
 export type Famille = 'Avancer' | 'Boire' | 'Manger' | 'Avec les mains' | 'S’arrêter' | 'Franchir et tomber' | 'Avec les bâtons';
 export interface Fiche { id: string; famille: Famille; nom: string; /** Durée du geste, sans l'élan. */ dur: number; /** Vitesse d'avant et d'après. */ v: number; /** Pendant le geste. */ v1?: number; /** Allure à atteindre pendant le geste, en courant. */ v2?: number; trebuche?: number; course?: boolean; geste?: Geste; objet?: string; bras?: 'salut' | 'pouce' | 'tape' | 'tendre'; mains?: number; virage?: number; batons?: boolean; pente?: number; /** À relever quand le geste est refait : les anciens avis deviennent « à revoir ». */ n?: number }
@@ -36,7 +36,7 @@ export class Essayeur {
   constructor(modele: Object3D, tx: Textures, readonly F: Fiche, readonly r: Reglages) {
     this.alea = { g: r.graine * 7919 + 13 }; const f = r.femme;
     const look: Allures = { femme: f, peau: f ? '#e0ac86' : '#dca37a', tenue: '#e4572e', short: '#22303a', gilet: r.gilet ? '#1f5560' : '', accent: '#f2b632', chaussures: '#f2b632', cheveux: '#46301f', casquette: r.casquette, coiffure: f ? 'braid01' : 'short02' };
-    this.c = avecGraine(this.alea, () => new Coureur(modele, tx, look)); this.c.pres.value = 0.01; this.c.foulee.fete = F.id === 'joie'; const o = F.objet;
+    this.c = avecGraine(this.alea, () => new Coureur(modele, tx, { ...look, ...r.look })); this.c.pres.value = 0.01; this.c.foulee.fete = F.id === 'joie'; const o = F.objet;
     this.c.equiper({ eau: 500, plein: 500, aliments: r.gilet ? { gel: 2, barre: 1, compote: o === 'compote' ? 1 : 0 } : { gel: 1, [o === 'compote' ? 'compote' : 'barre']: 1 }, batons: r.batons && !F.batons, veste: !r.veste && r.gilet, montre: true, gilet: r.gilet, dossard: 119 });
     this.c.veste.value = r.veste ? 1 : 0; if (F.batons || r.batons) this.c.sortirBatons(true); this.c.foulee.sol = (_, z) => z * this.pente; this.v = this.vitesse; while (this.t < -1e-6) this.pas(1 / 60);
   }

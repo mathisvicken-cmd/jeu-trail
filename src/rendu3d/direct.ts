@@ -15,6 +15,7 @@ import { Monde, tranche, type Etat, type Fenetre, type Lieu, type Qualite } from
 import { NEUTRE, Tenir, type Effort } from '../affichage/tenir';
 import { sprintGagne } from '../simulation/rival';
 import { Duel } from './duel';
+import { salete } from './traits';
 import { ACTIONS, apresLigne, auTelephone, avantDepart, gorgee, manger, Plateau, RAVITO, REMEDES_VUS, type Pas } from './scenes';
 
 /**
@@ -196,9 +197,15 @@ export class Direct {
     return { v, marche: q.marche, etat: { d: this.cote, geste: q.geste && (!stop || this.a.vitesse < 0.45) ? q.geste : undefined, duree, vers: q.vers ? [A.ancre + q.vers[0], q.vers[1]] : q.avec && A.plateau.court[q.avec] ? [A.plateau.court[q.avec].s, A.plateau.court[q.avec].d] : undefined, cadre: q.cadre, main: q.main, tMain: A.t, dMain: q.dur, bruit: q.son, tape: q.tape, regard: q.regard, tete: q.tete, leve: q.leve, angle: q.angle, zoom: q.zoom, bas: q.bas, siege: q.siege && [A.ancre + q.siege[0], q.siege[1]] } };
   }
 
+  /** La course se lit sur lui : la terre monte sur les mollets, plus vite sous la pluie ; un genou garde la trace d'une chute. */
+  private salir() {
+    const m = this.m, me = m.e.meteo, neige = !!this.monde.decor.neige; salete.value = Math.min(0.62, (this.d / 10000) * (neige ? 0.12 : me.pluie ? 0.62 : 0.34));
+    this.monde.heros.traces.value.y = m.etat.chutes > 0 ? 1 : 0; this.monde.froid = neige || me.temperature <= 7;
+  }
   /** Une image. Fait avancer la simulation au rythme des mètres courus à l'écran. */
   image(dt: number, o: { pause: boolean; rythme: number }) {
     this.duel.maj(o.pause ? 0 : Math.min(dt, 0.1)); if (!o.pause) this.effort(Math.min(dt, 0.1)); if (this.vol) return this.voler(dt, o);
+    this.salir();
     const m = this.m, e = m.etat, p = this.monde.parcours, a = this.a, ligne = e.d === 0 && !!m.demande, arrive = this.arrive, d = Math.min(dt, 0.1), question = !!m.demande && !ligne && !this.occupe;
     // Pendant une décision, le monde ralentit jusqu'à presque s'arrêter, sans se figer tout à fait.
     const vise = o.pause ? 0 : question ? 0.05 : 1; this.temps += (vise - this.temps) * (1 - Math.exp(-(vise < this.temps ? 3.2 : 2) * d)); if (o.pause && this.temps < 0.02) this.temps = 0;

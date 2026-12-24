@@ -17,15 +17,15 @@ import { DUREE } from './voixTable';
  * « Un an plus tôt. » Un banc, un ami, une promesse. Puis la création du coureur. Moins de deux minutes, aucun prénom.
  * Le texte vient de docs/histoire.md ; les phrases sont dans donnees/repliques.json (`nuit.*`, `banc.*`).
  */
-type Silhouette = Pick<Coureur, 'tenue' | 'peau' | 'coiffure' | 'cheveux' | 'femme'>;
+type Silhouette = Pick<Coureur, 'tenue' | 'peau' | 'coiffure' | 'cheveux' | 'femme' | 'visage'>;
 type Temps = 'charge' | 'nuit' | 'tombe' | 'noir' | 'banc' | 'fin' | 'lire';
 const VU = 'encore-un-col:prologue';
 export const dejaVu = (): boolean => { try { return !!localStorage.getItem(VU); } catch { return true; } };
 let soi: Silhouette, fini: () => void = () => {}, temps: Temps = 'charge', t = 0, tour = 0, part = 0, image = 0, avant = 0, dessin = 0, M: Monde | null = null, scene: HTMLElement | null = null;
 let s = 0, arche = 0, lui: Autre | null = null, penche: Autre['c'] | null = null, ami: Fixe | null = null, jour: Fenetre | null = null, plan = 0, sBanc = 0, effort: Tenir | null = null, file: string[] = [], dit = '', repit = 0, page = 0, eclat = 0; let K: typeof import('../rendu3d/prologue') | null = null, lampe: ReturnType<typeof import('../rendu3d/prologue').lampe> | null = null;
 const allure = { course: 1, vitesse: 1.7, pente: 0, fatigue: 1, mains: 0, trebuche: 0 }, genre = () => (soi.femme ? 'F' : 'H');
-const LUI: Partial<Allures> & { femme: boolean } = { femme: false, coiffure: 'afro01', peau: '#a86f48', cheveux: '#1d1713', tenue: '#7a9a4c', gilet: '#22333b', short: '#20262c', accent: '#f0c93a', chaussures: '#e8543a', chaussettes: '#f7c81e', casquette: false, dossard: 118 };
-const AMI: Allures = { femme: false, peau: '#d9a07a', coiffure: 'short02', cheveux: '#3a261a', tenue: '#41627a', manches: '#41627a', gilet: '', short: '#4d4a42', pantalon: '#4d4a42', accent: '#e9e7e1', chaussures: '#5a4a3a', chaussettes: '#2b3238', casquette: false };
+const LUI: Partial<Allures> & { femme: boolean } = { figure: { traits: [0.35, 0.6, 0.2, -0.5], barbe: 0.55 }, femme: false, coiffure: 'afro01', peau: '#a86f48', cheveux: '#1d1713', tenue: '#7a9a4c', gilet: '#22333b', short: '#20262c', accent: '#f0c93a', chaussures: '#e8543a', chaussettes: '#f7c81e', casquette: false, dossard: 118 };
+const AMI: Allures = { figure: { traits: [0.55, 0.3, 0.6, -0.9], barbe: 0.35 }, femme: false, peau: '#d9a07a', coiffure: 'short02', cheveux: '#3a261a', tenue: '#41627a', manches: '#41627a', gilet: '', short: '#4d4a42', pantalon: '#4d4a42', accent: '#e9e7e1', chaussures: '#5a4a3a', chaussettes: '#2b3238', casquette: false };
 const NUIT = () => ['nuit.1', `nuit.moi.${genre()}`, 'nuit.2'], BANC = () => ['banc.1', `banc.moi1.${genre()}`, 'banc.2', `banc.moi2.${genre()}`, 'banc.3', `banc.moi3.${genre()}`];
 
 export function ouvrirPrologue(qui: Silhouette, f: () => void): void {
@@ -95,7 +95,7 @@ function boucle(x: number) {
 }
 /** Un an plus tôt : un banc au-dessus du village, un ami, une canne, un dossard qui ne servira pas. */
 function asseoir() {
-  const m = M!, P = new K!.Plateau(m, 'banc', sBanc, sBanc); if (penche) { penche.racine.visible = false; m.fixes.length = 0; penche = null; } m.installer(jour!); s = sBanc; m.regler(K!.AMBIANCES.matin, 0, 0.7); m.heros.equiper({ eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: false, dossard: undefined }); const sac = m.heros.racine.getObjectByName('gilet'); if (sac) sac.visible = false; m.heros.foulee.essouffle = 0; m.couper(sBanc); (m as unknown as { ecart: number }).ecart = 3.6; if (lampe) lampe.intensity = 0;
+  const m = M!, P = new K!.Plateau(m, 'banc', sBanc, sBanc); if (penche) { penche.racine.visible = false; m.fixes.length = 0; penche = null; } K!.salete.value = 0; m.heros.traces.value.set(0, 0, 0, 0); m.installer(jour!); s = sBanc; m.regler(K!.AMBIANCES.matin, 0, 0.7); m.heros.equiper({ eau: 0, plein: 0, aliments: {}, batons: false, veste: false, montre: false, gilet: false, dossard: undefined }); const sac = m.heros.racine.getObjectByName('gilet'); if (sac) sac.visible = false; m.heros.foulee.essouffle = 0; m.couper(sBanc); (m as unknown as { ecart: number }).ecart = 3.6; if (lampe) lampe.intensity = 0;
   for (const o of m.autres) { o.la = false; o.attente = 1e9; o.c.racine.visible = false; } const q = P.point(0, 4.05), y = m.parcours.poser(q.x, q.z), g = K!.banc(); g.position.set(q.x, y, q.z); g.rotation.y = q.cap + Math.PI / 2; m.scene.add(g);
   ami = P.gens('ami', AMI, -0.42, 4.05, { geste: 'assis', tour: Math.PI / 2 - 0.35 }); ami.c.fondu.value = 1; ami.c.pres.value = 0.7;
 }

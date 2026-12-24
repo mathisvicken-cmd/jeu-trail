@@ -19,18 +19,21 @@ import { aller, garder, jeu, maj } from './jeu';
 import { dejaVu, ecranPrologue, ouvrirPrologue, tableauPrologue, touchePrologue } from './prologue';
 import { cleOuverture, ecranOuverture, ouvrir, tableauOuverture, toucheOuverture } from './ouverture';
 import { eclats, passer } from './passages';
-import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine, vueDuSac } from './preparation';
+import { ecranCompteRendu, ecranMateriel, ecranOrientation, ecranSemaine, toucher, vueDuSac } from './preparation';
 import { QUALITES, reglages, retenir } from './reglages';
 import { exporter, importer } from './sauvegarde';
-import { brancher, volume } from './sons';
+import { brancher, ouverture, volume } from './sons';
+import { parole } from './voix';
 import { equipementDe, habiller } from './tenue';
-import { gestuelle, installer, montrer, type Tableau } from './toile';
+import { chezSoi, lieuDe } from './lieux';
+import { gestuelle, installer, montrer, parlant, cliquer, type Tableau } from './toile';
 
 const TENUES = ['#e4572e', '#2a9d8f', '#f2b632', '#5b6ee1', '#d6508b', '#3d4a52'], PEAUX = ['#f3cba8', '#dca37a', '#a86f48', '#6b4430'], CHEVEUX = ['#46301f', '#1d1713', '#8a5530', '#c79a5a', '#a33d22', '#b9b4ab'];
 const COUPES = { homme: [['court', 'Courts'], ['long', 'Mi-longs'], ['boucle', 'Bouclés']], femme: [['court', 'Carré'], ['queue', 'Queue'], ['long', 'Tresse'], ['boucle', 'Bouclés']] } as const;
 const PRENOMS = ['Camille', 'Sacha', 'Noa', 'Lou', 'Alix', 'Charlie', 'Eden', 'Andrea', 'Maé', 'Robin', 'Yaël', 'Marlow'], de = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
-const neuf = { prenom: '', tenue: TENUES[0], peau: PEAUX[1], coiffure: 'court', cheveux: CHEVEUX[0], femme: Math.random() < 0.5, temperament: '' as TemperamentId | '', passe: '' };
-let etape = 0, choisie = 'calanques';
+const neuf = { prenom: '', tenue: TENUES[0], peau: PEAUX[1], coiffure: 'court', cheveux: CHEVEUX[0], femme: Math.random() < 0.5, temperament: '' as TemperamentId | '', passe: '', visage: 'net', barbe: false };
+const VISAGES = [['net', 'Net'], ['anguleux', 'Anguleux'], ['rond', 'Rond'], ['long', 'Long'], ['taches', 'Taches']] as const;
+let pres = false, etape = 0, choisie = 'calanques';
 
 function finDeCourse(m: MoteurCourse) {
   const p = jeu.partie!, k = p.carriere, r = m.resultat();
@@ -52,14 +55,15 @@ const menu = () => html`<div class="menu"><h1><span>Encore</span><span>un col</s
 const ETAPES = ['Allure', 'Passé', 'Caractère'];
 const creation = () => {
   const red = () => jeu.dessiner(), pret = [true, !!neuf.passe, !!neuf.temperament][etape], coupes = COUPES[neuf.femme ? 'femme' : 'homme'];
-  const rond = (l: string[], cle: 'tenue' | 'peau' | 'cheveux', n: string) => html`<div class="champ"><span>${n}</span><div class="rang">${l.map((c, i) => html`<button class="pastille ${neuf[cle] === c ? 'pris' : ''}" style="--c:${c}" aria-label="${n} ${i + 1}" aria-pressed=${neuf[cle] === c} @click=${() => { neuf[cle] = c; red(); }}></button>`)}</div></div>`;
+  const rond = (l: string[], cle: 'tenue' | 'peau' | 'cheveux', n: string) => html`<div class="champ"><span>${n}</span><div class="rang">${l.map((c, i) => html`<button class="pastille ${neuf[cle] === c ? 'pris' : ''}" style="--c:${c}" aria-label="${n} ${i + 1}" aria-pressed=${neuf[cle] === c} @click=${() => { neuf[cle] = c; pres = cle !== 'tenue'; red(); }}></button>`)}</div></div>`;
   const signes = (b: string[], m: string[]) => html`<span class="signes">${b.map(x => html`<i class="plus">${x}</i>`)}${m.map(x => html`<i class="moins">${x}</i>`)}</span>`;
   const partir = () => { if (etape < 2) { etape++; gestuelle(etape === 1 ? 'scruter' : 'hanches'); red(); return; } gestuelle('joie', 2); jeu.partie = { carriere: nouvelleCarriere({ ...neuf, prenom: neuf.prenom.trim() || de(PRENOMS), temperament: neuf.temperament as TemperamentId, graine: (Math.random() * 2 ** 31) | 0 }), course: null, fin: null }; jeu.ecran = 'jeu'; maj(); window.scrollTo(0, 0); };
   return html`<div class="ecran"><section class="volet"><ol class="etapes">${ETAPES.map((n, i) => html`<li class=${i === etape ? 'ici' : i < etape ? 'fait' : ''}><button ?disabled=${i > etape && !(i === 1 || neuf.passe)} @click=${() => { etape = i; red(); }}><b>${i + 1}</b>${n}</button></li>`)}</ol>
     ${etape === 0 ? html`<h2>Qui prend le départ ?</h2><div class="panneau pile large">
         <div class="champ"><label for="prenom">Prénom</label><div class="rang"><input id="prenom" type="text" maxlength="16" autocomplete="off" placeholder="Au hasard" .value=${neuf.prenom} @input=${(e: Event) => { neuf.prenom = (e.target as HTMLInputElement).value; }}><button class="btn petit-btn rond" aria-label="Un prénom au hasard" @click=${() => { neuf.prenom = de(PRENOMS.filter(x => x !== neuf.prenom)); red(); }}>${icone('de')}</button></div></div>
-        <div class="champ"><span>Silhouette</span><div class="bascule">${([['Homme', false], ['Femme', true]] as const).map(([n, f]) => html`<button class=${neuf.femme === f ? 'pris' : ''} aria-pressed=${neuf.femme === f} @click=${() => { neuf.femme = f; if (!COUPES[f ? 'femme' : 'homme'].some(c => c[0] === neuf.coiffure)) neuf.coiffure = 'court'; red(); }}>${n}</button>`)}</div></div>
-        <div class="champ"><span>Coupe</span><div class="bascule">${coupes.map(([id, n]) => html`<button class=${neuf.coiffure === id ? 'pris' : ''} aria-pressed=${neuf.coiffure === id} @click=${() => { neuf.coiffure = id; red(); }}>${n}</button>`)}</div></div>
+        <div class="champ"><span>Silhouette</span><div class="bascule">${([['Homme', false], ['Femme', true]] as const).map(([n, f]) => html`<button class=${neuf.femme === f ? 'pris' : ''} aria-pressed=${neuf.femme === f} @click=${() => { neuf.femme = f; pres = false; if (!COUPES[f ? 'femme' : 'homme'].some(c => c[0] === neuf.coiffure)) neuf.coiffure = 'court'; red(); }}>${n}</button>`)}</div></div>
+        <div class="champ"><span>Coupe</span><div class="bascule">${coupes.map(([id, n]) => html`<button class=${neuf.coiffure === id ? 'pris' : ''} aria-pressed=${neuf.coiffure === id} @click=${() => { neuf.coiffure = id; pres = true; red(); }}>${n}</button>`)}</div></div>
+        <div class="champ"><span>Visage</span><div class="rang"><div class="bascule">${VISAGES.map(([id, n]) => html`<button data-visage=${id} class=${neuf.visage === id ? 'pris' : ''} aria-pressed=${neuf.visage === id} @click=${() => { neuf.visage = id; pres = true; red(); }}>${n}</button>`)}</div>${neuf.femme ? '' : html`<div class="bascule"><button data-barbe class=${neuf.barbe ? 'pris' : ''} aria-pressed=${neuf.barbe} @click=${() => { neuf.barbe = !neuf.barbe; pres = true; red(); }}>Barbe</button></div>`}</div></div>
         ${rond(CHEVEUX, 'cheveux', 'Cheveux')}${rond(PEAUX, 'peau', 'Peau')}${rond(TENUES, 'tenue', 'Maillot')}</div>`
       : etape === 1 ? html`<h2>Avant le trail, c’était…</h2><div class="bibs un">${PASSES.map(p => html`<button class="bib couche ${neuf.passe === p.id ? 'pris' : ''}" data-passe=${p.id} aria-pressed=${neuf.passe === p.id} @click=${() => { neuf.passe = p.id; gestuelle(p.id === 'foot' ? 'etirer' : p.id === 'rando' ? 'scruter' : 'hanches'); red(); }}>${icone(p.id)}<b>${p.court}</b>${signes(p.bons, p.faibles)}</button>`)}</div>`
       : html`<h2>Et dans la tête ?</h2><div class="bibs un">${Object.values(TEMPERAMENTS).map(t => html`<button class="bib couche ${neuf.temperament === t.id ? 'pris' : ''}" data-temperament=${t.id} aria-pressed=${neuf.temperament === t.id} @click=${() => { neuf.temperament = t.id; gestuelle(t.id === 'solaire' ? 'joie' : t.id === 'fonceur' ? 'court' : t.id === 'solitaire' ? 'scruter' : 'hanches', 2.4); red(); }}>${icone(t.id)}<b>${t.nom}</b>${signes([t.court[0]], [t.court[1]])}</button>`)}</div>`}
@@ -98,10 +102,10 @@ const ecranJeu = () => {
 function tableau(): Tableau | null {
   const k = jeu.partie?.carriere, e = jeu.ecran; if (e === 'ouverture') return tableauOuverture(); if (e === 'prologue') return tableauPrologue(); if (e === 'jeu' && k) {
     const pays = k.courseId, nu = { ...k.sac, objets: [] as string[] }; if (k.phase === 'course') return document.body.classList.contains('en3d') ? null : { pays, vue: 'entier', look: null };
-    if (k.phase === 'materiel') return { pays, vue: vueDuSac(), look: habiller(k.coureur, k.sac), eq: equipementDe(k.coureur.objets, k.sac) };
-    if (k.phase === 'bilan' || k.phase === 'reussite') return { pays, vue: 'entier', look: null }; return { pays, vue: k.phase === 'orientation' ? 'entier' : 'loin', look: habiller(k.coureur, nu) };
+    if (k.phase === 'materiel') return { pays, vue: vueDuSac(), look: habiller(k.coureur, k.sac), eq: equipementDe(k.coureur.objets, k.sac), ...lieuDe(k) };
+    if (k.phase === 'bilan' || k.phase === 'reussite') return { pays, vue: 'entier', look: null }; return { pays, vue: k.phase === 'orientation' ? 'entier' : 'loin', look: chezSoi(k, habiller(k.coureur, nu)), ...lieuDe(k) };
   }
-  if (e === 'creation') return { pays: 'melezes', vue: etape === 0 ? 'entier' : etape === 1 ? 'entier' : 'buste', look: habiller(neuf) }; const c = k?.coureur ?? neuf;
+  if (e === 'creation') return { pays: 'melezes', vue: etape === 0 ? (pres ? 'visage' : 'entier') : etape === 1 ? 'entier' : 'buste', look: habiller(neuf) }; const c = k?.coureur ?? neuf;
   return { pays: e === 'libre' ? choisie : k?.courseId ?? 'melezes', vue: e === 'menu' ? 'menu' : 'entier', miroir: e === 'menu', look: habiller(c) };
 }
 const RANGS = { menu: 0, prologue: 0, ouverture: 0, options: 1, credits: 1, creation: 1, libre: 1, jeu: 10 }, PHASES = ['orientation', 'semaine', 'compte-rendu', 'materiel', 'course', 'bilan', 'reussite'];
@@ -112,7 +116,7 @@ jeu.dessiner = () => {
   if (enCours()) return peindre(); if (e === 'prologue') return passer('prologue', 0.4, peindre); if (e === 'ouverture') return passer(...cleOuverture(), peindre); ambianceEcran(e, k?.phase);
   passer(e === 'creation' ? `creation${etape}` : e === 'jeu' && k ? `jeu:${k.phase}:${k.semaine}:${k.tentative}` : e, RANGS[e] + (e === 'creation' ? etape * 0.1 : e === 'jeu' && k ? (k.tentative * 100 + k.semaine * 2 + ph) * 0.01 + (ph > 2 ? 1 : 0) : 0), peindre);
 };
-installer(); eclats(); brancher();
+installer(); cliquer(id => { if (jeu.partie?.carriere.phase === 'materiel') toucher(id); }); parlant(() => (parole?.id.startsWith('vie.') ? ouverture() * 0.72 : 0)); eclats(); brancher();
 addEventListener('keyup', e => { if (jeu.ecran === 'prologue') touchePrologue(e, false); });
 addEventListener('keydown', e => { if (jeu.ecran === 'prologue') touchePrologue(e); else if (jeu.ecran === 'ouverture') toucheOuverture(e); else touche(e); });
 // Deux débuts à comparer : ?debut=a et ?debut=b. Sans paramètre, le jeu s'ouvre sur son menu.
